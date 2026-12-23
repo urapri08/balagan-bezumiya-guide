@@ -1301,7 +1301,7 @@ export function HeroAdvisor({
                         style={{ color: 'var(--accent)' }}
                       >
                         {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                        <span>{isOpen ? 'Скрыть сборку' : 'Из чего собирается'}</span>
+                        <span>Сборка</span>
                       </button>
 
                       {isOpen && (
@@ -1827,11 +1827,11 @@ export function HeroAdvisor({
       <Check className="w-3.5 h-3.5 shrink-0" />
       {compactMobile ? (
         <>
-          <span className="hidden sm:inline">{isCompleted ? 'Победа ✓' : 'Отметить победу'}</span>
-          <span className="sm:hidden">{isCompleted ? 'Победа ✓' : 'Победа'}</span>
+          <span className="hidden sm:inline">{isCompleted ? 'Победа' : 'Отметить победу'}</span>
+          <span className="sm:hidden">Победа</span>
         </>
       ) : (
-        <span>{isCompleted ? 'Победа ✓' : 'Отметить победу'}</span>
+        <span>{isCompleted ? 'Победа' : 'Отметить победу'}</span>
       )}
     </button>
   );
