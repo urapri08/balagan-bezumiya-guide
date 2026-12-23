@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+/* =====================================================================
+   TYPE SCALE (6 токенов кеглей): 12 / 13 / 15 / 16 / 18 / 24px
+   - 12px: подписи / бейджи / метрики
+   - 13px: вторичный текст / подсказки
+   - 15px: основной текст (body)
+   - 16px: H3 в «Подробной» / H2 в «HUD»
+   - 18px: H2 в «Подробной» / компактный H1
+   - 24px: H1 (PT Serif 700 — акцент бренда и заголовка страницы)
+   ===================================================================== */
+
+:root {
+  --ok: #34d399;
+  --ok-soft: rgba(16, 185, 129, 0.16);
+  --warn: #fbbf24;
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --danger: #fda4af;
+  --danger-soft: rgba(244, 63, 94, 0.16);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.16);
+}
+
+/* =====================================================================
+   STYLE 1: DARK CARNIVAL — Crisp deep charcoal + vibrant antique gold
+   (High contrast between bg, cards, panels & borders — rich & vivid!)
+   ===================================================================== */
+[data-theme="carnival"] {
+  --bg-page: #0a0a0e;
+  --bg-pattern: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(196, 58, 78, 0.24), transparent 68%),
+                radial-gradient(circle at 90% 6%, rgba(244, 190, 79, 0.16), transparent 38%),
+                linear-gradient(180deg, #0d0c12 0%, #09090d 100%);
+  --bg-size: cover;
+  --surface: #17161f;
+  --surface-elevated: #211f2c;
+  --surface-hover: #2a2738;
+  --border-subtle: rgba(244, 190, 79, 0.22);
+  --border-strong: rgba(244, 190, 79, 0.62);
+  --text-main: #faf7f0;
+  --text-muted: #aaa4bb;
+  --accent: #f4be4f;
+  --accent-soft: rgba(244, 190, 79, 0.18);
+  --accent-text: #161004;
+  --secondary: #f06a7c;
+  --secondary-soft: rgba(240, 106, 124, 0.18);
+  --ok: #34d399;
+  --ok-soft: rgba(16, 185, 129, 0.16);
+  --warn: #fbbf24;
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --danger: #fda4af;
+  --danger-soft: rgba(244, 63, 94, 0.16);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.16);
+  --radius-card: 14px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+  --heading-font: "PT Serif", Georgia, "Times New Roman", serif;
+  --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 224, 158, 0.10);
+}
+
+/* =====================================================================
+   STYLE 2: HUD — Та же тёплая золотая палитра, но компактная геометрия
+   (Для второго монитора: 3 колонки, плотные отступы, ноль голубого неона!)
+   ===================================================================== */
+[data-theme="esports"] {
+  --bg-page: #0a0a0e;
+  --bg-pattern: radial-gradient(ellipse 75% 40% at 50% -12%, rgba(196, 58, 78, 0.18), transparent 68%),
+                radial-gradient(circle at 90% 6%, rgba(244, 190, 79, 0.12), transparent 38%),
+                linear-gradient(180deg, #0d0c12 0%, #09090d 100%);
+  --bg-size: cover;
+  --surface: #17161f;
+  --surface-elevated: #211f2c;
+  --surface-hover: #2a2738;
+  --border-subtle: rgba(244, 190, 79, 0.20);
+  --border-strong: rgba(244, 190, 79, 0.58);
+  --text-main: #faf7f0;
+  --text-muted: #aaa4bb;
+  --accent: #f4be4f;
+  --accent-soft: rgba(244, 190, 79, 0.16);
+  --accent-text: #161004;
+  --secondary: #f06a7c;
+  --secondary-soft: rgba(240, 106, 124, 0.16);
+  --ok: #34d399;
+  --ok-soft: rgba(16, 185, 129, 0.16);
+  --warn: #fbbf24;
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --danger: #fda4af;
+  --danger-soft: rgba(244, 63, 94, 0.16);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.16);
+  --radius-card: 10px;
+  --radius-sm: 8px;
+  --radius-pill: 8px;
+  --heading-font: "Golos Text", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --card-shadow: 0 6px 18px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 224, 158, 0.08);
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-page);
+  background-image: var(--bg-pattern);
+  background-size: var(--bg-size);
+  color: var(--text-main);
+  font-family: "Golos Text", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.15s ease;
+}
+
+.font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.theme-heading {
+  font-family: var(--heading-font);
+  letter-spacing: -0.01em;
+}
+
+.t-card {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.15s ease, transform 0.14s ease, background 0.15s ease;
+}
+
+[data-theme="carnival"] .t-card-featured {
+  border-color: var(--border-strong);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 224, 158, 0.16);
+}
+
+[data-theme="esports"] .t-card-featured {
+  border-color: var(--border-strong);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(244, 190, 79, 0.14);
+}
+
+.t-panel {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.t-pill {
+  border-radius: var(--radius-pill);
+}
+
+.hero-tile {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.hero-tile:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.inv-chip {
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  transition: all 0.13s ease;
+}
+.inv-chip:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+.inv-chip.owned {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.tier-S { background: linear-gradient(135deg, #fbbf24, #d97706); color: #160c02; }
+.tier-A { background: linear-gradient(135deg, #a78bfa, #7c3aed); color: #ffffff; }
+.tier-B { background: rgba(92, 200, 255, 0.22); color: #bae6fd; border: 1px solid rgba(92, 200, 255, 0.45); }
+.tier-C { background: rgba(148, 163, 184, 0.20); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+
+.score-crit { background: linear-gradient(135deg, #f97316, #dc2626); color: #fff; }
+.score-high { background: var(--accent); color: var(--accent-text); }
+.score-med  { background: rgba(240, 106, 124, 0.16); color: #ff98a6; border: 1px solid rgba(240, 106, 124, 0.50); }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.32); border-radius: 99px; }

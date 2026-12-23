@@ -1,0 +1,23 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Local editor / env
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Internal AI / audit / draft files (kept locally only)
+.agent/
+audit/
+docs/
+prototype/

@@ -1,0 +1,2371 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowUp,
+  ArrowUpCircle,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Coins,
+  Cog,
+  ExternalLink,
+  Eye,
+  Gift,
+  Plus,
+  RotateCcw,
+  ShieldAlert,
+  Skull,
+  Target,
+  Undo2,
+  Users,
+  X,
+  Zap,
+} from 'lucide-react';
+import { HEROES } from '../data/heroes';
+import { ITEMS } from '../data/items';
+import { SOUVENIRS } from '../data/souvenirs';
+import {
+  computeHeroAdvisor,
+  getAffixStacks,
+  gradeLabel,
+  pluralRu,
+} from '../engine/advisor';
+import { UpgradeLadder } from './UpgradeLadder';
+import { SouvenirChooserModal } from './SouvenirChooserModal';
+import { SkillBuildGrid } from './SkillBuildGrid';
+import { EntityIcon, PersonalSouvenirCard, SouvenirChip, renderScoreBadge } from './SouvenirCard';
+import type { HeroEntry, RunLoadout, SouvenirEntry, ThemeMode, Wave1HeroGuide } from '../types/game';
+
+export type HeroSubTab = 'advisor' | 'progression' | 'encounters';
+
+interface HeroAdvisorProps {
+  hero: HeroEntry;
+  guide: Wave1HeroGuide;
+  theme: ThemeMode;
+  showHints: boolean;
+  loadout: RunLoadout;
+  isCompleted: boolean;
+  activeSubTab?: HeroSubTab;
+  onChangeSubTab?: (tab: HeroSubTab) => void;
+  onOpenGrades?: () => void;
+  onToggleCompleted: () => void;
+  onUpdateLoadout: (next: RunLoadout) => void;
+  onBack: () => void;
+  onSwitchHero: (heroId: string) => void;
+  onOpenBosses: () => void;
+}
+
+interface StoredUndo {
+  label: string;
+  prev: RunLoadout;
+}
+
+const SHOP_LEVELS = [1, 2, 3, 4] as const;
+
+function getAffixMaxLv(af: { maxGrade?: number; level4Cap?: boolean }): number {
+  return af.maxGrade ?? (af.level4Cap ? 4 : 7);
+}
+
+function isSouvenirAllowedForHero(
+  s: SouvenirEntry | undefined,
+  heroId: string
+): s is SouvenirEntry {
+  return Boolean(s && !s.disabledGlobally && !s.disabledForHeroes?.includes(heroId));
+}
+
+function readStoredUndo(heroId: string): StoredUndo | null {
+  try {
+    const raw = window.localStorage.getItem(`bb_undo_${heroId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredUndo;
+    if (parsed && typeof parsed.label === 'string' && parsed.prev) {
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function writeStoredUndo(heroId: string, val: StoredUndo | null) {
+  try {
+    if (val) {
+      window.localStorage.setItem(`bb_undo_${heroId}`, JSON.stringify(val));
+    } else {
+      window.localStorage.removeItem(`bb_undo_${heroId}`);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function HeroAdvisor({
+  hero,
+  guide,
+  theme,
+  showHints,
+  loadout,
+  isCompleted,
+  activeSubTab,
+  onChangeSubTab,
+  onOpenGrades,
+  onToggleCompleted,
+  onUpdateLoadout,
+  onBack,
+  onSwitchHero,
+  onOpenBosses,
+}: HeroAdvisorProps) {
+  const [openRecipes, setOpenRecipes] = useState<Record<string, boolean>>({});
+  const [internalTab, setInternalTab] = useState<HeroSubTab>('advisor');
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const [inventoryOpen, setInventoryOpen] = useState(true);
+  const [inspectedSouvenirId, setInspectedSouvenirId] = useState<string | null>(null);
+  const [manualItemsOpen, setManualItemsOpen] = useState(false);
+  const [showAllItems, setShowAllItems] = useState(false);
+  const [highlightedAffixId, setHighlightedAffixId] = useState<string | null>(null);
+  const [undoState, setUndoState] = useState<StoredUndo | null>(() => readStoredUndo(hero.id));
+
+  const spotlightRef = useRef<HTMLDivElement>(null);
+  const highlightTimerRef = useRef<number | null>(null);
+
+  const heroTab: HeroSubTab = activeSubTab ?? internalTab;
+  const setHeroTab = (tab: HeroSubTab) => {
+    setInternalTab(tab);
+    onChangeSubTab?.(tab);
+  };
+
+  const isEsports = theme === 'esports';
+  const wave1Heroes = useMemo(() => HEROES.filter((h) => h.wave1Ready), []);
+
+  const advisor = useMemo(() => computeHeroAdvisor(guide, loadout), [guide, loadout]);
+  const affixStacks = useMemo(() => getAffixStacks(loadout), [loadout]);
+
+  const ownedS = useMemo(() => new Set(loadout.souvenirs), [loadout.souvenirs]);
+  const ownedI = useMemo(() => new Set(loadout.items), [loadout.items]);
+
+  // B2: Aghanim's Shard НЕ занимает слот инвентаря
+  const hasShard = ownedI.has('aghanims-shard');
+  const slotItems = useMemo(
+    () => loadout.items.filter((id) => id !== 'aghanims-shard'),
+    [loadout.items]
+  );
+
+  // B9: отключаем «Сравнить 3», если осталось < 2 некупленных кандидатов (с учётом банов героя)
+  const unownedCandidateCount = useMemo(() => {
+    const ids = [...guide.personalSouvenirIds, ...guide.sharedSouvenirIds];
+    return ids.filter((id) => isSouvenirAllowedForHero(SOUVENIRS[id], hero.id) && !ownedS.has(id)).length;
+  }, [guide.personalSouvenirIds, guide.sharedSouvenirIds, hero.id, ownedS]);
+  const canCompare = unownedCandidateCount >= 2;
+
+  // Сброс локального UI и загрузка Undo при смене героя (B6: Undo БЕЗ таймера, из localStorage)
+  useEffect(() => {
+    setInspectedSouvenirId(null);
+    setManualItemsOpen(false);
+    setHighlightedAffixId(null);
+    setUndoState(readStoredUndo(hero.id));
+  }, [hero.id]);
+
+  // Очистка таймера подсветки карточки примочки
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+    };
+  }, []);
+
+  const totalMarked =
+    loadout.souvenirs.length +
+    loadout.items.length +
+    Object.values(affixStacks).reduce((s, a) => s + a.length, 0);
+
+  const cloneLoadout = (src: RunLoadout): RunLoadout => {
+    const st = getAffixStacks(src);
+    const clonedStacks: Record<string, number[]> = {};
+    for (const [k, v] of Object.entries(st)) clonedStacks[k] = [...v];
+    return {
+      souvenirs: [...src.souvenirs],
+      items: [...src.items],
+      affixStacks: clonedStacks,
+    };
+  };
+
+  const clearUndo = () => {
+    setUndoState(null);
+    writeStoredUndo(hero.id, null);
+  };
+
+  const saveUndo = (label: string, prev: RunLoadout) => {
+    const next: StoredUndo = { label, prev: cloneLoadout(prev) };
+    setUndoState(next);
+    writeStoredUndo(hero.id, next);
+  };
+
+  const commitManualUpdate = (next: RunLoadout) => {
+    if (undoState) clearUndo();
+    onUpdateLoadout(next);
+  };
+
+  const toggleList = (bucket: 'souvenirs' | 'items', id: string) => {
+    const prev = loadout[bucket];
+    const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+    commitManualUpdate({
+      souvenirs: bucket === 'souvenirs' ? next : loadout.souvenirs,
+      items: bucket === 'items' ? next : loadout.items,
+      affixStacks,
+    });
+  };
+
+  // B5: не сбрасываем inspectedSouvenirId молча при клике toggle на сувенире
+  const handleToggleSouvenir = (id: string) => {
+    toggleList('souvenirs', id);
+  };
+
+  const handleInspectSouvenir = (id: string) => {
+    setInspectedSouvenirId((prev) => {
+      const next = prev === id ? null : id;
+      if (next && window.innerWidth <= 1024) {
+        window.requestAnimationFrame(() => {
+          spotlightRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      }
+      return next;
+    });
+  };
+
+  const scrollToAffixCard = (affixId: string) => {
+    const el = document.getElementById(`affix-card-${affixId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    setHighlightedAffixId(affixId);
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+    }
+    highlightTimerRef.current = window.setTimeout(() => {
+      setHighlightedAffixId((prev) => (prev === affixId ? null : prev));
+    }, 1500);
+  };
+
+  const addAffixCopy = (affixId: string, level: number) => {
+    const current = affixStacks[affixId] ?? [];
+    commitManualUpdate({
+      souvenirs: loadout.souvenirs,
+      items: loadout.items,
+      affixStacks: {
+        ...affixStacks,
+        [affixId]: [...current, level],
+      },
+    });
+  };
+
+  /** Повысить уровень конкретной копии примочки на +1 (учитывает maxGrade / level4Cap) */
+  const upgradeAffixCopy = (affixId: string, copyIndex: number) => {
+    const current = affixStacks[affixId] ?? [];
+    if (copyIndex < 0 || copyIndex >= current.length) return;
+    const targetAf = advisor.allSelectableAffixes.find((a) => a.id === affixId);
+    const maxLv = targetAf ? getAffixMaxLv(targetAf) : 7;
+    if (current[copyIndex] >= maxLv) return;
+    const updated = current.map((lv, i) => (i === copyIndex ? Math.min(maxLv, lv + 1) : lv));
+    commitManualUpdate({
+      souvenirs: loadout.souvenirs,
+      items: loadout.items,
+      affixStacks: {
+        ...affixStacks,
+        [affixId]: updated,
+      },
+    });
+  };
+
+  /** Апнуть лучшую копию целевой примочки прямо из блока Улучшалки (не выше maxGrade) */
+  const upgradeBestCopyOf = (affixId: string) => {
+    const current = affixStacks[affixId] ?? [];
+    const targetAf = advisor.allSelectableAffixes.find((a) => a.id === affixId);
+    const maxLv = targetAf ? getAffixMaxLv(targetAf) : 7;
+    let bestIdx = -1;
+    let bestLv = -1;
+    current.forEach((lv, i) => {
+      if (lv < maxLv && lv > bestLv) {
+        bestLv = lv;
+        bestIdx = i;
+      }
+    });
+    if (bestIdx !== -1) upgradeAffixCopy(affixId, bestIdx);
+  };
+
+  const removeAffixCopy = (affixId: string, copyIndex: number) => {
+    const current = affixStacks[affixId] ?? [];
+    const filtered = current.filter((_, idx) => idx !== copyIndex);
+    const nextStacks: Record<string, number[]> = { ...affixStacks };
+    if (filtered.length === 0) delete nextStacks[affixId];
+    else nextStacks[affixId] = filtered;
+    commitManualUpdate({
+      souvenirs: loadout.souvenirs,
+      items: loadout.items,
+      affixStacks: nextStacks,
+    });
+  };
+
+  const resetRun = () => {
+    if (totalMarked > 0) {
+      saveUndo('Выбор сброшен', loadout);
+    }
+    setInspectedSouvenirId(null);
+    onUpdateLoadout({ souvenirs: [], items: [], affixStacks: {} });
+  };
+
+  const toggleRecipe = (id: string) => {
+    setOpenRecipes((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  // A9: семантические токены вместо разрозненных hex
+  const accentColor =
+    advisor.accentKind === 'amber'
+      ? 'var(--warn)'
+      : advisor.accentKind === 'emerald'
+        ? 'var(--ok)'
+        : advisor.accentKind === 'gold'
+          ? 'var(--accent)'
+          : 'var(--info)';
+
+  // Реальные игровые цвета грейдов примочек «Балагана безумия»:
+  // 1 Зелёная → 2 Синяя → 3 Розовая → 4 Легендарная (золотая) → 5 Древняя (красная) → 6 Божеств. (бирюз.) → 7 Бессм. (фиолет.)
+  const levelColor = (lv: number) => {
+    if (lv >= 7) return '#c084fc'; // Бессмертная (фиолетовая)
+    if (lv === 6) return '#22d3ee'; // Божественная (бирюзовая)
+    if (lv === 5) return '#f05a28'; // Древняя (красная)
+    if (lv === 4) return '#e8a23a'; // Легендарная (золотая)
+    if (lv === 3) return '#f073d8'; // Редкая (розовая)
+    if (lv === 2) return '#4a9eff'; // Необычная (синяя)
+    return '#38c94e'; // Обычная (зелёная)
+  };
+
+  const ultLv1SouvId = useMemo(
+    () => guide.ultLv1SouvenirIds.find((id) => ownedS.has(id)) ?? null,
+    [guide.ultLv1SouvenirIds, ownedS]
+  );
+
+  const ultPlus1Ids = useMemo(() => {
+    if (guide.ultMaxLvPlus1SouvenirIds) {
+      return new Set(guide.ultMaxLvPlus1SouvenirIds);
+    }
+    return new Set(
+      guide.ultLv1SouvenirIds.filter((id) => Boolean(SOUVENIRS[id]?.grantsUltMaxLvPlus1))
+    );
+  }, [guide.ultMaxLvPlus1SouvenirIds, guide.ultLv1SouvenirIds]);
+
+  const ultMaxLvPlus1 = Boolean(ultLv1SouvId && ultPlus1Ids.has(ultLv1SouvId));
+
+  const ultOnlyLv1Names = guide.ultLv1SouvenirIds
+    .filter((id) => !ultPlus1Ids.has(id))
+    .map((id) => SOUVENIRS[id]?.name)
+    .filter(Boolean)
+    .join(' или ');
+
+  const ultPlus1Names = guide.ultLv1SouvenirIds
+    .filter((id) => ultPlus1Ids.has(id))
+    .map((id) => SOUVENIRS[id]?.name)
+    .filter(Boolean)
+    .join(' или ');
+
+  const ultLv1Hint = ultLv1SouvId && advisor.ultAtLv1SouvenirName
+    ? ultMaxLvPlus1
+      ? `Активен ${advisor.ultAtLv1SouvenirName}: ультимейт открывается с 1-го уровня и получает +1 к макс. уровню (4 ранга).`
+      : `Активен ${advisor.ultAtLv1SouvenirName}: ультимейт открывается с 1-го уровня (без +1 к макс. уровню — 3 ранга: 1, 6, 12).`
+    : ultOnlyLv1Names && ultPlus1Names
+      ? `${ultOnlyLv1Names} открывает ультимейт с 1-го уровня (без +1 к макс. уровню — 3 ранга). ${ultPlus1Names} открывает с 1-го уровня и даёт +1 к макс. уровню (4 ранга).`
+      : ultPlus1Names
+        ? `При выпадении ${ultPlus1Names} ультимейт открывается сразу на 1-м уровне и получает +1 к макс. уровню (4 ранга).`
+        : ultOnlyLv1Names
+          ? `При выпадении ${ultOnlyLv1Names} ультимейт открывается сразу на 1-м уровне (без +1 к макс. уровню — 3 ранга: 1, 6, 12).`
+          : 'Сетка автоматически подстраивается под выбранные сувениры.';
+
+  const ownedAffixEntries = useMemo(() => {
+    return advisor.allSelectableAffixes
+      .map((af) => ({ af, stacks: affixStacks[af.id] ?? [] }))
+      .filter((x) => x.stacks.length > 0);
+  }, [advisor.allSelectableAffixes, affixStacks]);
+
+  const portraitImgClass = (imgPath: string) => {
+    if (imgPath.endsWith('.svg')) return 'w-9 h-9 object-contain';
+    if (imgPath.includes('theme-') || imgPath.includes('/grades/')) return 'w-full h-full object-contain p-1.5';
+    if (imgPath.includes('_vert.jpg')) return 'w-full h-full object-cover object-top';
+    return 'w-full h-full object-cover object-center';
+  };
+
+  const visibleRecommendedItems = showAllItems
+    ? advisor.recommendedItems
+    : advisor.recommendedItems.slice(0, 6);
+
+  const visibleRecommendedItemIds = useMemo(
+    () => new Set(visibleRecommendedItems.map((r) => r.entry.id)),
+    [visibleRecommendedItems]
+  );
+
+  // B2: внутри «+ Вручную» скрываем предметы, уже показанные в «Что покупать дальше»
+  const manualOnlyItems = useMemo(
+    () => guide.itemIds.filter((id) => !ownedI.has(id) && !visibleRecommendedItemIds.has(id)),
+    [guide.itemIds, ownedI, visibleRecommendedItemIds]
+  );
+
+  const { featuredPersonalSouvenirIds, sortedSharedSouvenirIds } = useMemo(() => {
+    const allowedPersonal = guide.personalSouvenirIds.filter((id) =>
+      isSouvenirAllowedForHero(SOUVENIRS[id], hero.id)
+    );
+    const uniqueOnly = allowedPersonal.filter((id) => SOUVENIRS[id]?.isHeroOnly);
+    const featured = uniqueOnly.length >= 4 ? uniqueOnly.slice(0, 4) : allowedPersonal.slice(0, 4);
+    const featuredSet = new Set(featured);
+    const extraPersonal = allowedPersonal.filter((id) => !featuredSet.has(id));
+
+    const combinedSet = new Set<string>([...extraPersonal, ...guide.sharedSouvenirIds]);
+    const compact = [...combinedSet]
+      .filter((id) => !featuredSet.has(id) && isSouvenirAllowedForHero(SOUVENIRS[id], hero.id))
+      .sort((a, b) => {
+        const aOwned = ownedS.has(a) ? 1 : 0;
+        const bOwned = ownedS.has(b) ? 1 : 0;
+        if (aOwned !== bOwned) return bOwned - aOwned;
+        return (advisor.souvenirScores[b]?.score ?? 0) - (advisor.souvenirScores[a]?.score ?? 0);
+      });
+
+    return { featuredPersonalSouvenirIds: featured, sortedSharedSouvenirIds: compact };
+  }, [guide.personalSouvenirIds, guide.sharedSouvenirIds, hero.id, ownedS, advisor.souvenirScores]);
+
+  const topNextSouvenir = advisor.recommendedSouvenirs[0] ?? null;
+  const activeSpotlight = useMemo(() => {
+    if (inspectedSouvenirId && SOUVENIRS[inspectedSouvenirId]) {
+      const entry = SOUVENIRS[inspectedSouvenirId];
+      const info = advisor.souvenirScores[inspectedSouvenirId];
+      return {
+        entry,
+        score: info?.score ?? (entry.heroId === hero.id ? 84 : 60),
+        reason: info?.reason ?? entry.description,
+        isOwned: ownedS.has(inspectedSouvenirId),
+        isInspected: true,
+      };
+    }
+    if (topNextSouvenir) {
+      return {
+        entry: topNextSouvenir.entry,
+        score: topNextSouvenir.score,
+        reason: topNextSouvenir.reason,
+        isOwned: false,
+        isInspected: false,
+      };
+    }
+    return null;
+  }, [inspectedSouvenirId, advisor.souvenirScores, hero.id, ownedS, topNextSouvenir]);
+
+  // Метрики берём напрямую из advisor.ts (Shard уже исключён из «Слоты: X/6» и выведен отдельно)
+  const displayMetrics = advisor.metrics;
+
+  // ==================== REUSABLE BLOCKS ====================
+
+  const abilityStrip = (
+    <div className="flex items-center gap-1 flex-nowrap sm:flex-wrap">
+      {guide.abilities.map((ab) => (
+        <div
+          key={ab.name}
+          className={`relative ${isEsports ? 'w-7 h-7 sm:w-8 sm:h-8' : 'w-8 h-8 sm:w-9 sm:h-9'} rounded overflow-hidden border shrink-0`}
+          style={{ borderColor: ab.priority === 1 ? 'var(--accent)' : 'var(--border-subtle)' }}
+          title={`${ab.name} (${ab.key}) — приоритет #${ab.priority}: ${ab.note}`}
+        >
+          <img src={ab.img} alt={ab.name} className="w-full h-full object-cover" />
+          <span
+            className="absolute bottom-0 right-0 px-0.5 font-extrabold leading-none text-xs rounded-tl"
+            style={{ background: 'rgba(0,0,0,0.88)', color: 'var(--accent)' }}
+          >
+            {ab.key}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+
+  const ownedItemsSection = (
+    <div className="space-y-1 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+          {isEsports ? 'Предметы' : 'Купленные предметы'}
+        </span>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span
+            className="text-xs font-mono font-bold px-1.5 py-0.5 rounded whitespace-nowrap"
+            style={{
+              background: slotItems.length > 6 ? 'var(--danger-soft)' : 'var(--bg-page)',
+              color: slotItems.length > 6 ? 'var(--danger)' : 'var(--accent)',
+              border: `1px solid ${slotItems.length > 6 ? 'var(--danger)' : 'var(--border-subtle)'}`,
+            }}
+            title="В Dota 2 у героя 6 основных слотов (Aghanim's Shard слот не занимает)"
+          >
+            Слоты: {slotItems.length}/6
+          </span>
+          {slotItems.length > 6 && (
+            <span
+              className="text-xs font-extrabold px-1.5 py-0.5 t-pill whitespace-nowrap leading-none"
+              style={{
+                background: 'var(--danger-soft)',
+                color: 'var(--danger)',
+                border: '1px solid var(--danger)',
+              }}
+            >
+              +{slotItems.length - 6} лишних
+            </span>
+          )}
+          {hasShard && (
+            <span
+              className="text-xs font-extrabold px-1.5 py-0.5 t-pill whitespace-nowrap leading-none"
+              style={{
+                background: 'var(--ok-soft)',
+                color: 'var(--ok)',
+                border: '1px solid var(--ok)',
+              }}
+              title="Aghanim's Shard не занимает слот инвентаря"
+            >
+              Shard ✓
+            </span>
+          )}
+          {manualOnlyItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setManualItemsOpen((v) => !v)}
+              className="px-2 py-0.5 min-h-[36px] sm:min-h-[28px] text-[13px] font-bold t-pill cursor-pointer border transition"
+              style={{
+                background: manualItemsOpen ? 'var(--accent-soft)' : 'var(--bg-page)',
+                borderColor: manualItemsOpen ? 'var(--border-strong)' : 'var(--border-subtle)',
+                color: manualItemsOpen ? 'var(--accent)' : 'var(--text-muted)',
+              }}
+            >
+              {manualItemsOpen ? 'Скрыть' : `+ Вручную (${manualOnlyItems.length})`}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {loadout.items.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {loadout.items.map((id) => {
+            const it = ITEMS[id];
+            if (!it) return null;
+            const isShard = id === 'aghanims-shard';
+            return (
+              <button
+                key={`owned-${id}`}
+                type="button"
+                onClick={() => toggleList('items', id)}
+                title={isShard ? "Aghanim's Shard (не занимает слот) — убрать" : 'Убрать предмет'}
+                className="inv-chip owned px-2 py-0.5 min-h-[36px] sm:min-h-[28px] flex items-center gap-1.5 cursor-pointer max-w-full"
+              >
+                <EntityIcon
+                  src={it.img}
+                  alt={it.name}
+                  fallbackIcon="package"
+                  glyphOnly
+                  className="w-5 h-3.5 object-cover rounded-sm shrink-0"
+                />
+                <span className="text-[13px] font-bold truncate" style={{ color: 'var(--accent)' }}>
+                  {it.name}
+                </span>
+                <X className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        isEsports &&
+        showHints &&
+        !manualItemsOpen && (
+          <p className="text-[13px] leading-snug m-0" style={{ color: 'var(--text-muted)' }}>
+            Отмечайте кнопкой «+ Взял» в списке предметов.
+          </p>
+        )
+      )}
+
+      {manualItemsOpen && manualOnlyItems.length > 0 && (
+        <div
+          className="flex flex-wrap gap-1.5 pt-1.5 border-t"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          {manualOnlyItems.map((id) => {
+            const it = ITEMS[id];
+            if (!it) return null;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => toggleList('items', id)}
+                className="inv-chip px-2 py-0.5 min-h-[36px] sm:min-h-[28px] flex items-center gap-1.5 cursor-pointer max-w-full"
+              >
+                <EntityIcon
+                  src={it.img}
+                  alt={it.name}
+                  fallbackIcon="package"
+                  glyphOnly
+                  className="w-5 h-3.5 object-cover rounded-sm shrink-0"
+                />
+                <span className="text-[13px] font-semibold truncate" style={{ color: 'var(--text-main)' }}>
+                  {it.name}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  // B10: В инвентаре чипы вставленных примочек — read-only (без дублирующих ↑/×!)
+  // Клик скроллит и на 1.5 сек подсвечивает карточку примочки справа
+  const socketedAffixesSection = ownedAffixEntries.length > 0 && (
+    <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+      <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--accent)' }}>
+        Вставленные примочки{showHints ? ' (клик — перейти к карточке)' : ''}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {ownedAffixEntries.map(({ af, stacks }) =>
+          stacks.map((lv, idx) => (
+            <button
+              key={`${af.id}-${idx}`}
+              type="button"
+              onClick={() => scrollToAffixCard(af.id)}
+              title={`Перейти к карточке «${af.abilityName} — ${af.stat}»`}
+              className="px-2 py-1 min-h-[32px] sm:min-h-[28px] rounded flex items-center gap-1.5 border text-[13px] font-semibold cursor-pointer transition hover:opacity-90"
+              style={{
+                background: 'var(--bg-page)',
+                borderColor: `${levelColor(lv)}80`,
+                color: 'var(--text-main)',
+              }}
+            >
+              <EntityIcon
+                src={af.abilityImg}
+                alt={af.abilityName}
+                fallbackIcon="sparkles"
+                glyphOnly
+                className="w-4 h-4 object-cover rounded-sm shrink-0"
+              />
+              <span className="max-w-[130px] truncate">{af.abilityName}</span>
+              <span
+                className="px-1.5 py-0.5 rounded font-mono font-extrabold text-xs leading-none"
+                style={{ background: levelColor(lv), color: '#0c0f15' }}
+              >
+                Ур.{lv}
+              </span>
+            </button>
+          ))
+        )}
+      </div>
+    </div>
+  );
+
+  // ==================== HEADER & NAV ====================
+
+  // ==================== SHARED SPOTLIGHT BLOCK (B5, A8) ====================
+  const renderSpotlightBlock = (compact: boolean) => {
+    if (!activeSpotlight) {
+      return (
+        <div
+          ref={spotlightRef}
+          className={`t-panel ${compact ? 'px-2.5 py-2' : 'px-3 py-2'} flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold`}
+          style={{ borderLeft: '3px solid var(--ok)', color: 'var(--ok)' }}
+        >
+          <span>✓ Все рекомендованные сувениры выбраны</span>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        ref={spotlightRef}
+        className={`t-panel t-card-featured ${compact ? 'p-2.5 space-y-1.5' : 'px-3 py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2'}`}
+        style={{ borderLeft: '3px solid var(--accent)' }}
+      >
+        <div className={`flex items-start ${compact ? 'gap-2' : 'sm:items-center gap-2'} min-w-0 flex-1`}>
+          <EntityIcon
+            src={activeSpotlight.entry.img}
+            alt={activeSpotlight.entry.name}
+            className="w-8 h-8 object-cover rounded border shrink-0"
+            style={{ borderColor: 'var(--border-strong)' }}
+          />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span
+                  className="text-xs font-extrabold uppercase tracking-wide px-1.5 py-0.5 t-pill whitespace-nowrap leading-none"
+                  style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                >
+                  {activeSpotlight.isInspected
+                    ? `Разбор: ${activeSpotlight.entry.name}`
+                    : 'Добор #1'}
+                </span>
+                {!activeSpotlight.isInspected && (
+                  <span className="text-[13px] font-bold" style={{ color: 'var(--text-main)' }}>
+                    {activeSpotlight.entry.name}
+                  </span>
+                )}
+                {!compact && (
+                  <span
+                    className="text-xs px-1.5 py-0.5 rounded font-mono"
+                    style={{ background: 'var(--bg-page)', color: 'var(--text-muted)' }}
+                  >
+                    {activeSpotlight.entry.heroId === hero.id ? 'Личный' : 'Общий'}
+                  </span>
+                )}
+                {activeSpotlight.isOwned ? (
+                  <span
+                    className="text-xs font-extrabold px-1.5 py-0.5 t-pill whitespace-nowrap leading-none"
+                    style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}
+                  >
+                    ✓ Взят
+                  </span>
+                ) : (
+                  renderScoreBadge(activeSpotlight.score, compact)
+                )}
+              </div>
+
+              {activeSpotlight.isInspected && (
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setInspectedSouvenirId(null)}
+                    className="px-2 py-0.5 min-h-[36px] sm:min-h-[26px] text-xs font-bold t-pill cursor-pointer border whitespace-nowrap"
+                    style={{
+                      background: 'var(--bg-page)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    ← к Добор #1
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Закрыть разбор сувенира"
+                    title="Закрыть разбор"
+                    onClick={() => setInspectedSouvenirId(null)}
+                    className="min-w-[36px] min-h-[36px] sm:min-w-[26px] sm:min-h-[26px] t-pill flex items-center justify-center cursor-pointer border shrink-0"
+                    style={{
+                      background: 'var(--bg-page)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <p
+              className={`text-[13px] m-0 leading-snug ${activeSpotlight.isInspected ? '' : compact ? 'line-clamp-2' : 'line-clamp-2 lg:line-clamp-1'}`}
+              style={{ color: 'var(--text-main)' }}
+            >
+              {activeSpotlight.reason}
+            </p>
+          </div>
+        </div>
+
+        <div className={`flex flex-wrap items-center gap-1.5 shrink-0 ${compact ? 'pt-0.5' : ''}`}>
+          <button
+            type="button"
+            onClick={() => handleToggleSouvenir(activeSpotlight.entry.id)}
+            className={`${compact ? 'flex-1' : ''} px-3 py-1 min-h-[44px] sm:min-h-[32px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1 border`}
+            style={
+              activeSpotlight.isOwned
+                ? {
+                    background: 'var(--danger-soft)',
+                    borderColor: 'var(--danger)',
+                    color: 'var(--danger)',
+                  }
+                : {
+                    background: 'var(--accent)',
+                    borderColor: 'var(--accent)',
+                    color: 'var(--accent-text)',
+                  }
+            }
+          >
+            {activeSpotlight.isOwned ? (
+              <>
+                <X className="w-3.5 h-3.5" />
+                <span>Убрать</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Взял</span>
+              </>
+            )}
+          </button>
+
+          {compact && (
+            <button
+              type="button"
+              disabled={!canCompare}
+              title={canCompare ? 'Сравнить до 3 предложенных сувениров' : 'Осталось меньше 2 доступных сувениров'}
+              onClick={() => setChooserOpen(true)}
+              className="px-2.5 py-1 min-h-[44px] sm:min-h-[32px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{
+                background: 'var(--bg-page)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--accent)',
+              }}
+            >
+              <Gift className="w-3.5 h-3.5" />
+              <span>Сравнить 3</span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // ==================== HUD SIDEBAR INVENTORY (3-колоночный боевой режим) ====================
+  const hudInventorySidebar = (
+    <aside className="t-card p-2.5 space-y-2.5">
+      {/* Sidebar Header — A3: HUD H2 = text-base (16px) */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className="theme-heading text-base font-bold m-0 whitespace-nowrap">Инвентарь</h2>
+          {!inventoryOpen && (
+            <span className="lg:hidden text-xs font-semibold truncate" style={{ color: 'var(--text-muted)' }}>
+              Сув.: <strong style={{ color: 'var(--accent)' }}>{loadout.souvenirs.length}</strong> •{' '}
+              <strong style={{ color: 'var(--accent)' }}>{slotItems.length}/6</strong>
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {totalMarked > 0 && (
+            <button
+              type="button"
+              onClick={resetRun}
+              className="px-2.5 py-1 min-h-[44px] sm:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
+              style={{
+                background: 'var(--danger-soft)',
+                borderColor: 'var(--danger)',
+                color: 'var(--danger)',
+              }}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Сбросить</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setInventoryOpen((v) => !v)}
+            className="lg:hidden px-2.5 py-1 min-h-[44px] sm:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
+            style={{
+              background: 'var(--bg-page)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <span>{inventoryOpen ? 'Свернуть' : 'Развернуть'}</span>
+            {inventoryOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+      </div>
+
+      <div className={`${inventoryOpen ? 'block' : 'hidden lg:block'} space-y-2.5`}>
+        {/* 1. Личные сувениры — A6: grid-cols-1 sm:grid-cols-2 */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-1">
+            <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--accent)' }}>
+              Личные сувениры
+            </div>
+            {showHints && (
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                i — разбор
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {featuredPersonalSouvenirIds.map((id) => {
+              const s = SOUVENIRS[id];
+              if (!isSouvenirAllowedForHero(s, hero.id)) return null;
+              const info = advisor.souvenirScores[id];
+              return (
+                <PersonalSouvenirCard
+                  key={id}
+                  souvenir={s}
+                  active={ownedS.has(id)}
+                  isInspected={inspectedSouvenirId === id}
+                  score={info?.score ?? 84}
+                  reason={info?.reason ?? s.description}
+                  compact
+                  onToggle={() => handleToggleSouvenir(id)}
+                  onInspect={() => handleInspectSouvenir(id)}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 2. Общие и остальные сувениры */}
+        <div className="space-y-1.5 pt-1.5 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+            Общие и остальные сувениры
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {sortedSharedSouvenirIds.map((id) => {
+              const s = SOUVENIRS[id];
+              if (!s) return null;
+              const info = advisor.souvenirScores[id];
+              return (
+                <SouvenirChip
+                  key={id}
+                  souvenir={s}
+                  active={ownedS.has(id)}
+                  isInspected={inspectedSouvenirId === id}
+                  score={info?.score ?? 60}
+                  reason={info?.reason ?? s.description}
+                  compact
+                  onToggle={() => handleToggleSouvenir(id)}
+                  onInspect={() => handleInspectSouvenir(id)}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 3. Spotlight */}
+        {renderSpotlightBlock(true)}
+
+        {/* 4. Купленные предметы */}
+        <div className="pt-1.5 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+          {ownedItemsSection}
+        </div>
+
+        {/* 5. Вставленные примочки (read-only) */}
+        {socketedAffixesSection}
+      </div>
+    </aside>
+  );
+
+  // ==================== FULL-WIDTH INVENTORY («Подробная», A7 merged status!) ====================
+  const detailedInventoryPanel = (
+    <div className="t-card p-2.5 space-y-1.5">
+      {/* A3: H2 = text-lg (18px), A7: merged compact statusBanner in header row */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h2 className="theme-heading text-lg font-bold m-0 whitespace-nowrap leading-tight">
+            Сборка героя
+          </h2>
+          <span
+            className="text-xs font-extrabold px-2 py-0.5 t-pill whitespace-nowrap leading-none"
+            style={{ background: accentColor, color: '#0c0f15' }}
+          >
+            {advisor.badge}
+          </span>
+          <span
+            title={advisor.summary}
+            className="text-[13px] font-semibold truncate max-w-[240px] sm:max-w-none"
+            style={{ color: 'var(--text-main)' }}
+          >
+            {advisor.title}
+          </span>
+          <button
+            type="button"
+            onClick={() => setHeroTab('progression')}
+            className="hidden sm:inline text-xs font-bold underline bg-transparent border-0 p-0 cursor-pointer shrink-0 whitespace-nowrap"
+            style={{ color: 'var(--accent)' }}
+          >
+            Сетка 1–15 →
+          </button>
+          {!inventoryOpen && (
+            <span className="text-[13px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+              Сув.: <strong style={{ color: 'var(--accent)' }}>{loadout.souvenirs.length}</strong> • Слоты:{' '}
+              <strong style={{ color: 'var(--accent)' }}>{slotItems.length}/6</strong>
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {displayMetrics.slice(0, 2).map((m) => (
+            <span
+              key={m.label}
+              className="hidden lg:inline-flex items-center text-xs px-2 py-0.5 t-pill whitespace-nowrap"
+              style={{ background: 'var(--bg-page)', border: '1px solid var(--border-subtle)' }}
+            >
+              <span style={{ color: 'var(--text-muted)' }}>{m.label}:&nbsp;</span>
+              <strong style={{ color: 'var(--accent)' }}>{m.value}</strong>
+            </span>
+          ))}
+          {totalMarked > 0 && (
+            <button
+              type="button"
+              onClick={resetRun}
+              className="px-2.5 py-0.5 min-h-[44px] sm:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
+              style={{
+                background: 'var(--danger-soft)',
+                borderColor: 'var(--danger)',
+                color: 'var(--danger)',
+              }}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Сбросить</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setInventoryOpen((v) => !v)}
+            className="px-2.5 py-0.5 min-h-[44px] sm:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
+            style={{
+              background: 'var(--bg-page)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <span>{inventoryOpen ? 'Свернуть' : 'Развернуть'}</span>
+            {inventoryOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Компактная 1-строчная сводка показывается только при активной сборке, чтобы экономить высоту первого экрана */}
+      {totalMarked > 0 && (
+        <div
+          className="px-2.5 py-1 rounded-lg flex items-center gap-2 text-[13px]"
+          style={{
+            background: 'var(--surface-elevated)',
+            borderLeft: `3px solid ${accentColor}`,
+          }}
+        >
+          <p className="m-0 leading-snug flex-1 min-w-0 line-clamp-2 sm:line-clamp-1" style={{ color: 'var(--text-main)' }}>
+            {advisor.summary}
+          </p>
+        </div>
+      )}
+
+      {inventoryOpen && (
+        <div className="space-y-1.5">
+          {/* Личные сувениры — A6: grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 */}
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--accent)' }}>
+                Личные сувениры {hero.name}
+              </div>
+              {showHints && (
+                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  Клик — взять • <span style={{ color: 'var(--accent)' }}>i</span> — разбор
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-1.5">
+              {featuredPersonalSouvenirIds.map((id, idx) => {
+                const s = SOUVENIRS[id];
+                if (!isSouvenirAllowedForHero(s, hero.id)) return null;
+                const info = advisor.souvenirScores[id];
+                const subtitle = `${idx < 3 ? `Топ #${idx + 1}` : '4-й'}${s.pickRate ? ` • ${s.pickRate}` : ''}`;
+                return (
+                  <PersonalSouvenirCard
+                    key={id}
+                    souvenir={s}
+                    active={ownedS.has(id)}
+                    isInspected={inspectedSouvenirId === id}
+                    score={info?.score ?? 84}
+                    reason={info?.reason ?? s.description}
+                    subtitle={subtitle}
+                    onToggle={() => handleToggleSouvenir(id)}
+                    onInspect={() => handleInspectSouvenir(id)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Общие и остальные сувениры компактными чипами */}
+          <div
+            className="space-y-1 pt-1.5 border-t"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+              Общие и остальные сувениры
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {sortedSharedSouvenirIds.map((id) => {
+                const s = SOUVENIRS[id];
+                if (!s) return null;
+                const info = advisor.souvenirScores[id];
+                return (
+                  <SouvenirChip
+                    key={id}
+                    souvenir={s}
+                    active={ownedS.has(id)}
+                    isInspected={inspectedSouvenirId === id}
+                    score={info?.score ?? 60}
+                    reason={info?.reason ?? s.description}
+                    compact
+                    onToggle={() => handleToggleSouvenir(id)}
+                    onInspect={() => handleInspectSouvenir(id)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Купленные предметы — компактная строка на всю ширину */}
+          <div className="pt-1.5 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+            {ownedItemsSection}
+          </div>
+
+          {/* Spotlight Bar */}
+          {renderSpotlightBlock(false)}
+
+          {/* Read-only socketed affixes */}
+          {socketedAffixesSection}
+        </div>
+      )}
+    </div>
+  );
+
+  // ==================== STATUS BANNER (only used in HUD mode; merged in Detailed) ====================
+  const showStatusSummary = totalMarked > 0 || showHints;
+
+  const hudStatusBanner = (
+    <div
+      className="t-card t-card-featured px-2.5 py-2 space-y-1"
+      style={{
+        borderColor: accentColor,
+        background: 'var(--surface-elevated)',
+      }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          <span
+            className="text-xs font-extrabold px-2 py-0.5 t-pill whitespace-nowrap leading-none"
+            style={{ background: accentColor, color: '#0c0f15' }}
+          >
+            {advisor.badge}
+          </span>
+          <h3 className="theme-heading text-[15px] font-bold m-0">
+            {advisor.title}
+          </h3>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {displayMetrics.map((m) => (
+            <span
+              key={m.label}
+              className="text-xs px-2 py-0.5 t-pill whitespace-nowrap"
+              style={{ background: 'var(--bg-page)', border: '1px solid var(--border-subtle)' }}
+            >
+              <span style={{ color: 'var(--text-muted)' }}>{m.label}: </span>
+              <strong style={{ color: 'var(--accent)' }}>{m.value}</strong>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {showStatusSummary && (
+        <p className="m-0 text-[13px] leading-snug" style={{ color: 'var(--text-main)' }}>
+          {advisor.summary}
+        </p>
+      )}
+
+      <div
+        className="text-[13px] pt-1 border-t flex flex-wrap items-center justify-between gap-2"
+        style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+      >
+        <div className="min-w-0 truncate">
+          <strong style={{ color: 'var(--accent)' }}>Способности: </strong>
+          <span style={{ color: 'var(--text-main)' }}>{advisor.skillNote}</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setHeroTab('progression')}
+          className="text-[13px] font-bold underline bg-transparent border-0 p-0 cursor-pointer shrink-0"
+          style={{ color: 'var(--accent)' }}
+        >
+          Сетка 1–15 →
+        </button>
+      </div>
+    </div>
+  );
+
+  // ==================== ITEMS PANEL ====================
+  const itemsPanel = (
+    <div className={`t-card ${isEsports ? 'p-2.5 space-y-2' : 'p-3.5 space-y-2.5'}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* A3: Подробная H3 = text-base (16px), HUD H3 = text-[15px] */}
+        <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+          {isEsports ? 'Предметы' : 'Что покупать дальше'}
+        </h3>
+      </div>
+
+      <div className={isEsports ? 'space-y-2' : 'space-y-2.5'}>
+        {visibleRecommendedItems.map(({ entry: it, score, reason }, idx) => {
+          const isOpen = openRecipes[it.id] ?? (isEsports ? idx === 0 : idx < 2);
+          return (
+            <div key={it.id} className={`t-panel ${isEsports ? 'p-2 space-y-1.5' : 'p-3 space-y-2'}`}>
+              <div className={`flex items-start ${isEsports ? 'gap-2' : 'gap-2.5'}`}>
+                <div className="relative shrink-0">
+                  <EntityIcon
+                    src={it.img}
+                    alt={it.name}
+                    fallbackIcon="package"
+                    className={`${isEsports ? 'w-11 h-8' : 'w-14 h-10'} object-cover rounded border`}
+                    style={{ borderColor: idx === 0 ? 'var(--accent)' : 'var(--border-subtle)' }}
+                  />
+                  <span
+                    className="absolute -top-1.5 -left-1.5 w-5 h-5 text-xs t-pill flex items-center justify-center font-extrabold leading-none"
+                    style={{
+                      background: 'var(--bg-page)',
+                      border: '1px solid var(--border-strong)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    {idx + 1}
+                  </span>
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                      <span className={`font-bold ${isEsports ? 'text-[13px]' : 'text-[15px]'} truncate`}>
+                        {it.name}
+                      </span>
+                      <span
+                        className="text-xs px-1.5 py-0.5 rounded flex items-center gap-0.5 font-mono shrink-0"
+                        style={{ background: 'var(--bg-page)', color: 'var(--accent)' }}
+                      >
+                        <Coins className="w-3 h-3" />
+                        {it.cost}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {renderScoreBadge(score, isEsports)}
+                      <button
+                        type="button"
+                        onClick={() => toggleList('items', it.id)}
+                        className="px-2.5 py-1 min-h-[44px] sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-0.5"
+                        style={{
+                          background: 'var(--bg-page)',
+                          border: '1px solid var(--border-strong)',
+                          color: 'var(--accent)',
+                        }}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Взял</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {it.stats.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {it.stats.slice(0, isEsports ? 3 : 4).map((st, sIdx) => (
+                        <span
+                          key={`${it.id}-st-${sIdx}`}
+                          className="text-xs px-1.5 py-0.5 rounded"
+                          style={{
+                            background: 'var(--bg-page)',
+                            border: '1px solid var(--border-subtle)',
+                            color: 'var(--text-main)',
+                          }}
+                        >
+                          {st}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {it.invisWarning && (
+                    <div
+                      title={it.invisWarning}
+                      className="mt-1.5 px-2 py-1 rounded text-xs font-semibold flex items-start gap-1.5 leading-snug"
+                      style={{
+                        background: 'var(--warn-soft)',
+                        border: '1px solid var(--warn)',
+                        color: 'var(--warn)',
+                      }}
+                    >
+                      <Eye className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>
+                        True Sight 3500 у боссов
+                        {!isEsports && (
+                          <span style={{ color: 'var(--text-main)' }}> — {it.invisWarning}</span>
+                        )}
+                      </span>
+                    </div>
+                  )}
+
+                  <p
+                    className={`${isEsports ? 'text-[13px] leading-snug line-clamp-3' : 'text-[15px] leading-relaxed'} m-0 mt-1.5`}
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    {reason}
+                  </p>
+
+                  {it.recipeParts && it.recipeParts.length > 0 && (
+                    <div className="mt-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleRecipe(it.id)}
+                        className="text-[13px] min-h-[36px] sm:min-h-[28px] font-semibold cursor-pointer flex items-center gap-1 bg-transparent border-0 p-0"
+                        style={{ color: 'var(--accent)' }}
+                      >
+                        {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                        <span>{isOpen ? 'Скрыть сборку' : 'Из чего собирается'}</span>
+                      </button>
+
+                      {isOpen && (
+                        <div
+                          className="mt-1 p-1.5 rounded flex flex-wrap items-center gap-1"
+                          style={{ background: 'var(--bg-page)', border: '1px solid var(--border-subtle)' }}
+                        >
+                          {it.recipeParts.map((part, pIdx) => (
+                            <div key={`${part.name}-${pIdx}`} className="flex items-center gap-1">
+                              {pIdx > 0 && (
+                                <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
+                                  +
+                                </span>
+                              )}
+                              <div
+                                className="flex items-center gap-1 px-1.5 py-0.5 rounded"
+                                style={{ background: 'var(--surface)', border: '1px solid var(--border-subtle)' }}
+                              >
+                                <EntityIcon
+                                  src={part.img}
+                                  alt={part.name}
+                                  fallbackIcon="package"
+                                  glyphOnly
+                                  className="w-6 h-4 object-cover rounded-sm shrink-0"
+                                />
+                                <span className="text-xs font-semibold" style={{ color: 'var(--text-main)' }}>
+                                  {part.name}
+                                </span>
+                                {part.cost && (
+                                  <span className="font-mono text-xs" style={{ color: 'var(--accent)' }}>
+                                    ({part.cost})
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {advisor.recommendedItems.length > 6 && (
+        <button
+          type="button"
+          onClick={() => setShowAllItems((v) => !v)}
+          className="w-full py-2 min-h-[44px] sm:min-h-[36px] text-[13px] font-bold t-pill cursor-pointer border"
+          style={{
+            background: 'var(--bg-page)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--accent)',
+          }}
+        >
+          {showAllItems
+            ? 'Показать топ-6 предметов'
+            : `Показать ещё ситуативные предметы (+${advisor.recommendedItems.length - 6})`}
+        </button>
+      )}
+    </div>
+  );
+
+  // ==================== AFFIXES & UPGRADER PANEL (B3, B10, B12, A8) ====================
+  const upg = advisor.upgraderAdvice;
+  const upgColor =
+    upg.verdict === 'BUY_NOW'
+      ? 'var(--ok)'
+      : upg.verdict === 'SAVE_OR_WAIT'
+        ? 'var(--warn)'
+        : 'var(--text-muted)';
+
+  const affixesPanel = (
+    <div className={`t-card ${isEsports ? 'p-2.5 space-y-2' : 'p-3.5 space-y-3'}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* A3: Подробная H3 = text-base (16px), HUD H3 = text-[15px] */}
+          <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+            Примочки и Улучшалка
+          </h3>
+          {onOpenGrades && (
+            <button
+              type="button"
+              onClick={onOpenGrades}
+              className="text-xs font-bold underline bg-transparent border-0 p-0 cursor-pointer whitespace-nowrap"
+              style={{ color: 'var(--accent)' }}
+            >
+              Грейды 1–7 ↗
+            </button>
+          )}
+        </div>
+        {showHints && (
+          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            +1..+4 лавка • +5 Улучшалка
+          </span>
+        )}
+      </div>
+
+      {/* СОВЕТ ПО УЛУЧШАЛКЕ ПРИМОЧЕК — B3: explanation показывается ВСЕГДА, включая SKIP_EARLY */}
+      <div
+        className={`t-panel ${isEsports ? 'p-2' : 'p-3'} space-y-1`}
+        style={{
+          borderColor:
+            upg.verdict === 'BUY_NOW'
+              ? 'var(--ok)'
+              : upg.verdict === 'SAVE_OR_WAIT'
+                ? 'var(--warn)'
+                : 'var(--border-subtle)',
+          background:
+            upg.verdict === 'BUY_NOW'
+              ? 'var(--ok-soft)'
+              : upg.verdict === 'SAVE_OR_WAIT'
+                ? 'var(--warn-soft)'
+                : 'var(--bg-page)',
+        }}
+      >
+        <div className={`flex items-start ${isEsports ? 'gap-2' : 'gap-2.5'}`}>
+          {upg.targetImg ? (
+            <img
+              src={upg.targetImg}
+              alt={upg.targetName ?? 'Улучшалка'}
+              className={`${isEsports ? 'w-8 h-8' : 'w-10 h-10'} object-cover rounded-lg border shrink-0`}
+              style={{ borderColor: upgColor }}
+            />
+          ) : (
+            <div
+              className={`${isEsports ? 'w-8 h-8' : 'w-10 h-10'} rounded-lg border shrink-0 flex items-center justify-center`}
+              style={{ background: 'var(--surface)', borderColor: upgColor }}
+            >
+              <ArrowUpCircle className="w-4 h-4" style={{ color: upgColor }} />
+            </div>
+          )}
+
+          <div className="flex-1 min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <div className="flex flex-wrap items-center gap-1">
+                <span
+                  className="text-xs font-extrabold px-2 py-0.5 t-pill flex items-center gap-1 leading-none"
+                  style={{
+                    background: upg.verdict === 'SKIP_EARLY' ? 'var(--surface-elevated)' : upgColor,
+                    color: upg.verdict === 'SKIP_EARLY' ? 'var(--text-main)' : '#07140d',
+                  }}
+                >
+                  <ArrowUpCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Улучшалка: {upg.badge}</span>
+                </span>
+                {upg.upgradePath && (
+                  <span
+                    className="text-xs font-mono font-bold px-1.5 py-0.5 rounded"
+                    style={{ background: 'var(--bg-page)', color: 'var(--accent)', border: '1px solid var(--border-subtle)' }}
+                  >
+                    {upg.upgradePath}
+                  </span>
+                )}
+              </div>
+
+              {upg.targetAffixId && upg.verdict === 'BUY_NOW' && (
+                <button
+                  type="button"
+                  onClick={() => upgradeBestCopyOf(upg.targetAffixId!)}
+                  className="px-2.5 py-1 min-h-[44px] sm:min-h-[30px] text-[13px] font-extrabold t-pill cursor-pointer flex items-center gap-1"
+                  style={{ background: 'var(--ok)', color: '#031a10' }}
+                >
+                  <ArrowUp className="w-3.5 h-3.5" />
+                  <span>Апнуть +1 ур.</span>
+                </button>
+              )}
+            </div>
+            <div className={`${isEsports ? 'text-[13px]' : 'text-[15px]'} font-bold leading-snug`} style={{ color: 'var(--text-main)' }}>
+              {upg.headline}
+            </div>
+            <p className={`${isEsports ? 'text-[13px] leading-snug' : 'text-[15px] leading-relaxed'} m-0`} style={{ color: 'var(--text-muted)' }}>
+              {upg.explanation}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* СТАБИЛЬНЫЙ СПИСОК ПРИМОЧЕК */}
+      <div className={isEsports ? 'space-y-2' : 'space-y-2.5'}>
+        {advisor.recommendedAffixes.map(
+          ({ entry: af, score, reason, currentStacks, recommendedMinLevel, minLevelLabel }) => {
+            const isSouv = af.sourceKind === 'souvenir';
+            const stacks = currentStacks ?? [];
+            const maxLv = getAffixMaxLv(af);
+            const isLevel4Cap = maxLv === 4;
+            const allowedShopLevels = SHOP_LEVELS.filter((lv) => {
+              if (af.minGrade && lv < af.minGrade) return false;
+              const val = af.values[lv - 1];
+              return Boolean(val && val.trim() !== '' && val.trim() !== '—');
+            });
+            const hasMultiStats = Boolean(af.stats && af.stats.length > 1);
+
+            const isHighlighted = highlightedAffixId === af.id;
+            const maxOwnedLv = stacks.length > 0 ? Math.max(...stacks) : 0;
+            const extraLevels =
+              maxOwnedLv >= 5 && maxLv >= 5
+                ? ([5, 6, 7] as const).filter((lv) => lv <= maxOwnedLv && lv <= maxLv)
+                : [];
+
+            return (
+              <div
+                key={af.id}
+                id={`affix-card-${af.id}`}
+                className={`t-panel ${isEsports ? 'p-2 gap-2' : 'p-3 gap-2.5'} flex items-start transition-shadow`}
+                style={
+                  isHighlighted
+                    ? {
+                        borderColor: 'var(--accent)',
+                        boxShadow: '0 0 0 2px var(--accent)',
+                      }
+                    : stacks.length > 0
+                      ? { borderColor: 'var(--accent)' }
+                      : isSouv
+                        ? { borderColor: 'var(--border-strong)' }
+                        : undefined
+                }
+              >
+                <EntityIcon
+                  src={af.abilityImg}
+                  alt={af.abilityName}
+                  fallbackIcon={isSouv ? 'gift' : 'sparkles'}
+                  className={`${isEsports ? 'w-8 h-8' : 'w-10 h-10'} object-cover rounded border shrink-0`}
+                  style={{ borderColor: isSouv ? 'var(--accent)' : 'var(--border-subtle)' }}
+                />
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <div className={`${isEsports ? 'text-[13px]' : 'text-[15px]'} font-bold flex items-center gap-1.5 flex-wrap min-w-0`}>
+                      {isSouv && (
+                        <span
+                          className="px-1.5 py-0.5 rounded font-extrabold text-xs leading-none"
+                          style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}
+                        >
+                          СУВЕНИР
+                        </span>
+                      )}
+                      <span style={{ color: 'var(--accent)' }}>{af.abilityName}</span>
+                      <span>— {af.stat}</span>
+                    </div>
+                    {renderScoreBadge(score, isEsports)}
+                  </div>
+
+                  {/* Структурированные теги примочки (CRIT-14 / CRIT-16) */}
+                  {(af.requiresShard || af.requiresScepter || af.isInnate || isLevel4Cap) && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      {af.requiresShard && (
+                        <span
+                          className="text-xs font-bold px-1.5 py-0.5 rounded leading-none"
+                          style={{
+                            background: 'rgba(244,190,79,0.14)',
+                            border: '1px solid rgba(244,190,79,0.45)',
+                            color: 'var(--accent)',
+                          }}
+                        >
+                          Shard
+                        </span>
+                      )}
+                      {af.requiresScepter && (
+                        <span
+                          className="text-xs font-bold px-1.5 py-0.5 rounded leading-none"
+                          style={{
+                            background: 'rgba(216,170,82,0.2)',
+                            border: '1px solid var(--border-strong)',
+                            color: 'var(--accent)',
+                          }}
+                        >
+                          Scepter
+                        </span>
+                      )}
+                      {af.isInnate && (
+                        <span
+                          className="text-xs font-semibold px-1.5 py-0.5 rounded leading-none"
+                          style={{
+                            background: 'var(--surface-elevated)',
+                            border: '1px solid var(--border-subtle)',
+                            color: 'var(--text-main)',
+                          }}
+                        >
+                          Врождённая
+                        </span>
+                      )}
+                      {isLevel4Cap && (
+                        <span
+                          className="text-xs font-bold px-1.5 py-0.5 rounded leading-none"
+                          style={{
+                            background: 'var(--warn-soft)',
+                            border: '1px solid var(--warn)',
+                            color: 'var(--warn)',
+                          }}
+                        >
+                          Потолок: Ур. 4
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* A8: +1..+4 нейтральные, цветом выделяем ТОЛЬКО рекомендуемый уровень; B10: +5 скрыт при потолке Ур.4 */}
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    {minLevelLabel && (
+                      <span
+                        className="text-xs font-semibold flex items-center gap-1 px-1.5 py-0.5 rounded"
+                        style={{
+                          background: 'var(--bg-page)',
+                          color: levelColor(Math.min(maxLv, recommendedMinLevel ?? 3)),
+                          border: '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        <Target className="w-3 h-3 shrink-0" />
+                        <span>{minLevelLabel}</span>
+                      </span>
+                    )}
+
+                    <div className="flex items-center gap-1 flex-wrap">
+                      {allowedShopLevels.map((lv) => {
+                        const isBestTarget = lv === recommendedMinLevel;
+                        return (
+                          <button
+                            key={lv}
+                            type="button"
+                            onClick={() => addAffixCopy(af.id, lv)}
+                            title={`Добавить копию Ур.${lv}${isBestTarget ? ' (рекомендуемый уровень)' : ''}`}
+                            className="min-h-[36px] min-w-[36px] sm:min-h-[28px] sm:min-w-[34px] px-2 text-xs rounded font-mono font-bold cursor-pointer transition border hover:opacity-90"
+                            style={{
+                              background: isBestTarget ? `${levelColor(lv)}22` : 'var(--bg-page)',
+                              color: isBestTarget ? levelColor(lv) : 'var(--text-main)',
+                              borderColor: isBestTarget ? levelColor(lv) : 'var(--border-subtle)',
+                            }}
+                          >
+                            +{lv}
+                          </button>
+                        );
+                      })}
+
+                      {maxLv >= 5 && (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="w-px h-5 mx-0.5"
+                            style={{ background: 'var(--border-subtle)' }}
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => addAffixCopy(af.id, 5)}
+                            title="Получено Улучшалкой (выше лавки)"
+                            className="min-h-[36px] sm:min-h-[28px] px-2 text-xs rounded font-mono font-bold cursor-pointer transition border inline-flex items-center gap-1 hover:opacity-90"
+                            style={{
+                              background: recommendedMinLevel === 5 ? `${levelColor(5)}22` : 'var(--bg-page)',
+                              color: recommendedMinLevel === 5 ? levelColor(5) : 'var(--text-main)',
+                              borderColor: recommendedMinLevel === 5 ? levelColor(5) : 'var(--border-subtle)',
+                            }}
+                          >
+                            <ArrowUpCircle className="w-3 h-3 shrink-0" style={{ color: levelColor(5) }} />
+                            <span>+5</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Вставленные копии: ↑ (апгрейд до maxLv: Ур.4 или Ур.7) и × (удалить) ТОЛЬКО здесь (B10) */}
+                  {stacks.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                        У вас ({stacks.length} шт.):
+                      </span>
+                      {stacks.map((lv, idx) => (
+                        <div
+                          key={`${af.id}-st-${idx}`}
+                          className="inline-flex items-center rounded overflow-hidden border"
+                          style={{ borderColor: levelColor(lv), background: 'var(--bg-page)' }}
+                        >
+                          <span
+                            className="px-2 py-1 font-mono text-xs font-extrabold leading-none"
+                            style={{ background: levelColor(lv), color: '#0c0f15' }}
+                            title={gradeLabel(lv)}
+                          >
+                            Ур.{lv}
+                          </span>
+                          {lv < maxLv && (
+                            <button
+                              type="button"
+                              aria-label={`Повысить до Ур.${lv + 1}`}
+                              title={`Апнуть Улучшалкой до ${gradeLabel(lv + 1)}`}
+                              onClick={() => upgradeAffixCopy(af.id, idx)}
+                              className="w-9 h-9 sm:w-7 sm:h-7 cursor-pointer border-0 flex items-center justify-center"
+                              style={{ background: 'var(--surface)', color: 'var(--ok)' }}
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            aria-label="Удалить копию"
+                            title="Убрать копию"
+                            onClick={() => removeAffixCopy(af.id, idx)}
+                            className="w-9 h-9 sm:w-7 sm:h-7 cursor-pointer border-0 flex items-center justify-center"
+                            style={{ background: 'var(--bg-page)', color: 'var(--text-muted)' }}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Значения по уровням: поддержка сдвоенных/строенных stats[] (CRIT-16) */}
+                  {hasMultiStats && af.stats ? (
+                    <div className="space-y-1">
+                      {af.stats.map((stLine, stIdx) => (
+                        <div
+                          key={`${af.id}-statline-${stIdx}`}
+                          className="flex flex-wrap items-center gap-1"
+                        >
+                          <span
+                            className="text-xs font-semibold mr-0.5"
+                            style={{ color: 'var(--text-main)' }}
+                          >
+                            {stLine.name}:
+                          </span>
+                          {stLine.values.map((v, i) => {
+                            const lvNum = i + 1;
+                            if (!v || v.trim() === '' || v.trim() === '—') return null;
+                            return (
+                              <span
+                                key={`${stIdx}-${lvNum}`}
+                                className="text-xs px-1.5 py-0.5 rounded font-mono"
+                                style={{
+                                  background: 'var(--bg-page)',
+                                  border: '1px solid var(--border-subtle)',
+                                  color: levelColor(lvNum),
+                                }}
+                              >
+                                Ур.{lvNum}: <strong>{v}</strong>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      ))}
+                      {extraLevels.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1">
+                          {extraLevels.map((lvNum) => (
+                            <span
+                              key={lvNum}
+                              className="text-xs px-1.5 py-0.5 rounded font-mono"
+                              style={{
+                                background: 'var(--bg-page)',
+                                border: '1px dashed var(--border-subtle)',
+                                color: levelColor(lvNum),
+                              }}
+                            >
+                              Ур.{lvNum}: <strong>н/д</strong>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-1">
+                      {af.values.map((v, i) => {
+                        const lvNum = i + 1;
+                        if (!v || v.trim() === '' || v.trim() === '—') return null;
+                        return (
+                          <span
+                            key={i}
+                            className="text-xs px-1.5 py-0.5 rounded font-mono"
+                            style={{
+                              background: 'var(--bg-page)',
+                              border: '1px solid var(--border-subtle)',
+                              color: levelColor(lvNum),
+                            }}
+                          >
+                            Ур.{lvNum}: <strong>{v}</strong>
+                          </span>
+                        );
+                      })}
+                      {extraLevels.map((lvNum) => (
+                        <span
+                          key={lvNum}
+                          className="text-xs px-1.5 py-0.5 rounded font-mono"
+                          style={{
+                            background: 'var(--bg-page)',
+                            border: '1px dashed var(--border-subtle)',
+                            color: levelColor(lvNum),
+                          }}
+                        >
+                          Ур.{lvNum}: <strong>{af.values[lvNum - 1] || 'н/д'}</strong>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <p
+                    className={`${isEsports ? 'text-[13px] leading-snug line-clamp-3' : 'text-[15px] leading-relaxed'} m-0`}
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    {reason}
+                  </p>
+                </div>
+              </div>
+            );
+          }
+        )}
+      </div>
+    </div>
+  );
+
+  // ==================== UNIFIED COMPACT HERO HEADER (A7: 64px figurine, inline back + select, no clipping on 768px) ====================
+  const winButton = (compactMobile: boolean) => (
+    <button
+      type="button"
+      onClick={onToggleCompleted}
+      className={`${compactMobile ? 'px-2.5 min-h-[44px] sm:min-h-[32px]' : 'px-3 min-h-[32px]'} py-1 text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1 border shrink-0 whitespace-nowrap`}
+      style={{
+        background: isCompleted ? 'var(--ok-soft)' : 'var(--bg-page)',
+        borderColor: isCompleted ? 'var(--ok)' : 'var(--border-subtle)',
+        color: isCompleted ? 'var(--ok)' : 'var(--text-muted)',
+      }}
+    >
+      <Check className="w-3.5 h-3.5 shrink-0" />
+      {compactMobile ? (
+        <>
+          <span className="hidden sm:inline">{isCompleted ? 'Победа ✓' : 'Отметить победу'}</span>
+          <span className="sm:hidden">{isCompleted ? 'Победа ✓' : 'Победа'}</span>
+        </>
+      ) : (
+        <span>{isCompleted ? 'Победа ✓' : 'Отметить победу'}</span>
+      )}
+    </button>
+  );
+
+  const heroHeader = (
+    <div className="space-y-2">
+      {/* Отдельная верхняя строка: ← Все герои + компактные кнопки переключения героев */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="px-3 py-1.5 min-h-[38px] sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap transition hover:opacity-90"
+          style={{
+            background: 'var(--surface)',
+            border: '1px solid var(--border-subtle)',
+            color: 'var(--text-main)',
+          }}
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Все герои</span>
+        </button>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5 sm:pb-0">
+          {wave1Heroes.map((h) => {
+            const active = h.id === hero.id;
+            return (
+              <button
+                key={h.id}
+                type="button"
+                onClick={() => onSwitchHero(h.id)}
+                className="px-2.5 py-1 min-h-[36px] sm:min-h-[32px] t-pill border flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap cursor-pointer shrink-0 transition hover:opacity-90"
+                style={
+                  active
+                    ? {
+                        background: 'var(--accent)',
+                        borderColor: 'var(--accent)',
+                        color: 'var(--accent-text)',
+                      }
+                    : {
+                        background: 'var(--surface)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-main)',
+                      }
+                }
+              >
+                <img
+                  src={h.img}
+                  alt={h.name}
+                  className="w-5 h-5 object-cover rounded-full border shrink-0"
+                  style={{ borderColor: active ? 'rgba(0,0,0,0.3)' : 'var(--border-subtle)' }}
+                />
+                <span>{h.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Чистая карточка героя с крупным портретом / фигуркой */}
+      <div className={`t-card ${isEsports ? 'px-3 py-2' : 'px-3 py-2.5 sm:px-4 sm:py-3'}`}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
+            {hero.figureImg ? (
+              <div
+                className={`relative ${isEsports ? 'w-14 h-14 rounded-xl' : 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl'} shrink-0 flex items-end justify-center overflow-hidden border`}
+                style={{
+                  background:
+                    'radial-gradient(circle at 50% 35%, rgba(244,190,79,0.22) 0%, rgba(15,15,20,0.95) 76%)',
+                  borderColor: 'var(--border-strong)',
+                }}
+              >
+                <img
+                  src={hero.figureImg}
+                  alt={hero.name}
+                  className="w-full h-full object-contain object-bottom drop-shadow-[0_4px_12px_rgba(0,0,0,0.75)] select-none"
+                />
+              </div>
+            ) : (
+              <img
+                src={hero.img}
+                alt={hero.name}
+                className={`${isEsports ? 'w-16 h-12' : 'w-24 h-16'} object-cover rounded-xl border shrink-0`}
+                style={{ borderColor: 'var(--border-strong)' }}
+              />
+            )}
+
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <h1 className={`theme-heading ${isEsports ? 'text-lg' : 'text-xl sm:text-2xl'} font-bold m-0 leading-tight`}>
+                  {hero.name}
+                </h1>
+                <span className={`tier-${hero.tier} text-xs font-extrabold px-2 py-0.5 rounded leading-none shrink-0`}>
+                  {hero.tier}-тир
+                </span>
+                <span
+                  className="text-xs px-2 py-0.5 t-pill font-semibold whitespace-nowrap shrink-0"
+                  style={{ background: 'var(--ok-soft)', color: 'var(--ok)' }}
+                >
+                  {hero.cost === 0 ? 'Бесплатный' : '100 шест.'}
+                </span>
+              </div>
+              <div className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+                {hero.attr} • {hero.role}
+              </div>
+              <div className="flex items-center gap-2">{abilityStrip}</div>
+            </div>
+          </div>
+
+          <div className="shrink-0 self-start sm:self-center">{winButton(false)}</div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-2">
+      {/* Undo Banner — B6: БЕЗ таймера, сохраняется в localStorage */}
+      {undoState && (
+        <div
+          className="t-card px-3.5 py-2 flex flex-wrap items-center justify-between gap-2"
+          style={{ borderColor: 'var(--warn)', background: 'var(--warn-soft)' }}
+        >
+          <span className="text-[13px] sm:text-[15px] font-semibold" style={{ color: 'var(--warn)' }}>
+            {undoState.label}. Предыдущую сборку можно вернуть.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onUpdateLoadout(undoState.prev);
+                clearUndo();
+              }}
+              className="px-3 py-1.5 min-h-[44px] sm:min-h-[34px] text-[13px] font-extrabold t-pill cursor-pointer flex items-center gap-1"
+              style={{ background: 'var(--warn)', color: '#140c02' }}
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+              <span>Отменить</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Закрыть уведомление"
+              onClick={clearUndo}
+              className="w-9 h-9 sm:w-8 sm:h-8 t-pill flex items-center justify-center cursor-pointer border-0"
+              style={{ background: 'var(--bg-page)', color: 'var(--text-main)' }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Hero Header */}
+      {heroHeader}
+
+      {/* HERO SUB-NAV TABS — без скроллбара и без обрезания на 375px / 768px */}
+      <div
+        className="t-card p-1 flex flex-wrap items-center justify-between gap-1"
+        style={{ background: 'var(--surface)' }}
+      >
+        <div className="flex flex-wrap items-center gap-1">
+          {(
+            [
+              { id: 'advisor', label: 'Советник в катке', shortLabel: 'Советник', icon: Zap },
+              { id: 'progression', label: 'Прокачка, шестерёнки и План Б', shortLabel: 'Прокачка', icon: Cog },
+              {
+                id: 'encounters',
+                label: `Гости и капитаны (${guide.guestPicks.length + guide.dangerousCaptains.length})`,
+                shortLabel: 'Гости',
+                icon: Users,
+              },
+            ] as const
+          ).map(({ id, label, shortLabel, icon: Icon }) => {
+            const active = heroTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setHeroTab(id)}
+                className="px-2 sm:px-2.5 lg:px-3 py-1 min-h-[44px] sm:min-h-[34px] text-[13px] t-pill cursor-pointer flex items-center gap-1 sm:gap-1.5 font-bold transition border whitespace-nowrap"
+                style={
+                  active
+                    ? {
+                        background: 'var(--accent)',
+                        color: 'var(--accent-text)',
+                        borderColor: 'var(--accent)',
+                      }
+                    : {
+                        background: 'var(--bg-page)',
+                        color: 'var(--text-main)',
+                        borderColor: 'var(--border-subtle)',
+                      }
+                }
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0 hidden sm:block" />
+                <span className="hidden lg:inline">{label}</span>
+                <span className="lg:hidden">{shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          disabled={!canCompare}
+          title={
+            canCompare
+              ? 'Сравнить до 3 предложенных сувениров'
+              : 'Осталось меньше 2 некупленных сувениров для сравнения'
+          }
+          onClick={() => setChooserOpen(true)}
+          className="px-2 sm:px-2.5 lg:px-3 py-1 min-h-[44px] sm:min-h-[34px] text-[13px] font-extrabold t-pill cursor-pointer flex items-center gap-1 sm:gap-1.5 border transition hover:opacity-90 whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{
+            background: 'var(--accent-soft)',
+            borderColor: 'var(--border-strong)',
+            color: 'var(--accent)',
+          }}
+        >
+          <Gift className="w-3.5 h-3.5 shrink-0" />
+          <span className="hidden lg:inline">Сравнить 3 сувенира</span>
+          <span className="lg:hidden">Сравнить 3</span>
+        </button>
+      </div>
+
+      {/* TAB 1: LIVE MATCH ADVISOR */}
+      {heroTab === 'advisor' &&
+        (isEsports ? (
+          <div className="space-y-2">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
+              <div className="lg:col-span-4">{hudInventorySidebar}</div>
+              <div className="lg:col-span-8 space-y-2">
+                {hudStatusBanner}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start">
+                  {itemsPanel}
+                  {affixesPanel}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {detailedInventoryPanel}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
+              {itemsPanel}
+              {affixesPanel}
+            </div>
+          </div>
+        ))}
+
+      {/* TAB 2: SKILL BUILD (1-15) + COG UPGRADES + PLAN B + TIPS */}
+      {heroTab === 'progression' && (
+        <div className="space-y-4">
+          <SkillBuildGrid
+            abilities={guide.abilities}
+            skillBuildDefault={guide.skillBuildDefault}
+            skillBuildUltLv1={guide.skillBuildUltLv1}
+            ultAtLv1SouvenirName={advisor.ultAtLv1SouvenirName}
+            ultMaxLvPlus1={ultMaxLvPlus1}
+            ultLv1Hint={ultLv1Hint}
+            showHints={showHints}
+            compact={isEsports}
+          />
+
+          <div className="t-card p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Cog className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+              <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+                Улучшения за шестерёнки до начала катки ({hero.name})
+              </h3>
+            </div>
+            <UpgradeLadder plan={guide.cogUpgrades} />
+          </div>
+
+          <div className="t-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="text-xs font-extrabold px-2.5 py-0.5 t-pill"
+                style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}
+              >
+                Универсальная сборка / План Б
+              </span>
+              <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+                {guide.planB.title}
+              </h3>
+            </div>
+
+            <p className="text-[15px] m-0 leading-relaxed" style={{ color: 'var(--text-main)' }}>
+              {guide.planB.summary}
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[13px]">
+              <div className="t-panel p-3 space-y-2">
+                <div className="font-bold" style={{ color: 'var(--accent)' }}>
+                  Универсальное ядро предметов:
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(guide.planB.keyItems).map(([itemId, info]) => {
+                    const it = ITEMS[itemId];
+                    if (!it) return null;
+                    return (
+                      <div
+                        key={itemId}
+                        title={info.reason}
+                        className="inline-flex items-center gap-1.5 px-2 py-1 rounded"
+                        style={{ background: 'var(--bg-page)', border: '1px solid var(--border-subtle)' }}
+                      >
+                        <EntityIcon
+                          src={it.img}
+                          alt={it.name}
+                          fallbackIcon="package"
+                          glyphOnly
+                          className="w-6 h-4 object-cover rounded-sm shrink-0"
+                        />
+                        <span className="font-semibold" style={{ color: 'var(--text-main)' }}>
+                          {it.name}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="t-panel p-3 space-y-2">
+                <div className="font-bold" style={{ color: 'var(--accent)' }}>
+                  Лучшие общие сувениры и цель у Помятыша:
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(guide.planB.keySouvenirs).map(([souvId, info]) => {
+                    const s = SOUVENIRS[souvId];
+                    if (!s) return null;
+                    return (
+                      <div
+                        key={souvId}
+                        title={info.reason}
+                        className="inline-flex items-center gap-1.5 px-2 py-1 rounded"
+                        style={{ background: 'var(--bg-page)', border: '1px solid var(--border-subtle)' }}
+                      >
+                        <EntityIcon
+                          src={s.img}
+                          alt={s.name}
+                          glyphOnly
+                          className="w-5 h-5 object-cover rounded-sm shrink-0"
+                        />
+                        <span className="font-semibold" style={{ color: 'var(--text-main)' }}>
+                          {s.name}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="text-[15px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              <strong style={{ color: 'var(--accent)' }}>Способности без личного сувенира: </strong>
+              {guide.planB.skillNote}
+            </div>
+          </div>
+
+          <div className="t-card p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+              <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+                Первые лавки и фишки игры за {hero.name}
+              </h3>
+            </div>
+            <div className="t-panel p-3 text-[15px] leading-relaxed" style={{ color: 'var(--text-main)' }}>
+              <strong style={{ color: 'var(--accent)' }}>Первые лавки: </strong>
+              {guide.firstShopTip}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              {guide.tips.map((t) => (
+                <div key={t.title} className="t-panel p-3 space-y-1.5">
+                  <div className="font-bold text-[15px]" style={{ color: 'var(--text-main)' }}>
+                    {t.title}
+                  </div>
+                  <p className="text-[15px] m-0 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    {t.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: BACKSTAGE GUESTS + DANGEROUS CAPTAINS */}
+      {heroTab === 'encounters' && (
+        <div className="space-y-3">
+          {showHints ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 t-panel px-3.5 py-2.5 text-[13px]">
+              <span style={{ color: 'var(--text-muted)' }}>
+                Ниже показаны рекомендации именно для <strong style={{ color: 'var(--text-main)' }}>{hero.name}</strong>.
+              </span>
+              <button
+                type="button"
+                onClick={onOpenBosses}
+                className="font-bold flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer min-h-[36px] sm:min-h-[28px]"
+                style={{ color: 'var(--accent)' }}
+              >
+                <span>Полный справочник боссов и гостей</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={onOpenBosses}
+                className="px-3 py-1.5 min-h-[44px] sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1.5 border"
+                style={{
+                  background: 'var(--surface)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--accent)',
+                }}
+              >
+                <span>Полный справочник боссов и гостей</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            {/* Guests */}
+            <div className="t-card p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                  <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+                    Гости после волн (кого брать)
+                  </h3>
+                </div>
+                <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+                  {guide.guestPicks.length}{' '}
+                  {pluralRu(guide.guestPicks.length, 'гость', 'гостя', 'гостей')}
+                </span>
+              </div>
+
+              <div className="space-y-2.5 text-[15px]">
+                {guide.guestPicks.map((g) => (
+                  <div key={g.npcName} className="t-panel p-3 flex items-start gap-3">
+                    <div
+                      className="w-14 h-14 rounded-xl border shrink-0 overflow-hidden flex items-center justify-center"
+                      style={{ background: 'var(--bg-page)', borderColor: 'var(--border-strong)' }}
+                    >
+                      <img src={g.img} alt={g.npcName} className={portraitImgClass(g.img)} />
+                    </div>
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="font-bold text-[15px]" style={{ color: 'var(--accent)' }}>
+                        {g.npcName}
+                      </div>
+                      <div className="font-semibold" style={{ color: 'var(--text-main)' }}>
+                        Что брать: {g.pick}
+                      </div>
+                      <p className="m-0 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                        {g.why}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Dangerous Captains */}
+            <div className="t-card p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Skull className="w-4 h-4" style={{ color: 'var(--danger)' }} />
+                  <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+                    Опасные капитаны против {hero.name}
+                  </h3>
+                </div>
+                <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+                  {guide.dangerousCaptains.length}{' '}
+                  {pluralRu(guide.dangerousCaptains.length, 'угроза', 'угрозы', 'угроз')}
+                </span>
+              </div>
+
+              <div className="space-y-2.5 text-[15px]">
+                {guide.dangerousCaptains.map((cap) => (
+                  <div
+                    key={cap.nameEn}
+                    className="t-panel p-3 flex items-start gap-3"
+                    style={{ borderColor: 'var(--danger-soft)' }}
+                  >
+                    <div
+                      className="w-14 h-14 rounded-xl border shrink-0 overflow-hidden flex items-center justify-center"
+                      style={{ background: 'var(--bg-page)', borderColor: 'var(--danger)' }}
+                    >
+                      <img src={cap.img} alt={cap.nameRu} className={portraitImgClass(cap.img)} />
+                    </div>
+                    <div className="space-y-1.5 min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-bold text-[15px]" style={{ color: 'var(--danger)' }}>
+                          {cap.nameRu}{' '}
+                          <span className="font-normal text-[13px]" style={{ color: 'var(--text-muted)' }}>
+                            ({cap.nameEn})
+                          </span>
+                        </span>
+                        <span className="px-2 py-0.5 rounded font-semibold text-xs" style={{ background: 'var(--bg-page)', color: 'var(--accent)' }}>
+                          {cap.rounds}
+                        </span>
+                      </div>
+                      <p className="m-0 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                        <strong style={{ color: 'var(--danger)' }}>Чем опасен: </strong>
+                        {cap.danger}
+                      </p>
+                      <p className="m-0 leading-relaxed" style={{ color: 'var(--text-main)' }}>
+                        <strong style={{ color: 'var(--ok)' }}>Что делать: </strong>
+                        {cap.counter}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {chooserOpen && (
+        <SouvenirChooserModal
+          hero={hero}
+          guide={guide}
+          loadout={loadout}
+          showHints={showHints}
+          onPickWinner={(sid) => {
+            if (!ownedS.has(sid)) {
+              toggleList('souvenirs', sid);
+            }
+            setInspectedSouvenirId(null);
+          }}
+          onClose={() => setChooserOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
