@@ -1,4 +1,5 @@
 export type ThemeMode = 'carnival' | 'esports';
+export type FontPreset = 'dota' | 'classic';
 export type AppTab = 'heroes' | 'items' | 'bosses';
 export type HeroTier = 'S' | 'A' | 'B' | 'C';
 export type HeroAttr = 'Сила' | 'Ловкость' | 'Интеллект' | 'Универсал';

@@ -1,9 +1,11 @@
-import { BookOpen, Database, HelpCircle, Shield, Swords, Zap, Sparkles } from 'lucide-react';
-import type { AppTab, ThemeMode } from '../types/game';
+import { BookOpen, Database, HelpCircle, Shield, Swords, Type, Zap, Sparkles } from 'lucide-react';
+import type { AppTab, FontPreset, ThemeMode } from '../types/game';
 
 interface HeaderProps {
   theme: ThemeMode;
   onChangeTheme: (theme: ThemeMode) => void;
+  fontPreset: FontPreset;
+  onToggleFont: () => void;
   showHints: boolean;
   onToggleHints: () => void;
   activeTab: AppTab;
@@ -15,6 +17,8 @@ interface HeaderProps {
 export function Header({
   theme,
   onChangeTheme,
+  fontPreset,
+  onToggleFont,
   showHints,
   onToggleHints,
   activeTab,
@@ -112,7 +116,7 @@ export function Header({
           })}
         </nav>
 
-        {/* Right: Sources + Hints Toggle + View Density Switcher (Подробная / HUD, only on Heroes tab) */}
+        {/* Right: Sources + Font Toggle + Hints Toggle + View Density Switcher (Подробная / HUD, only on Heroes tab) */}
         <div className="order-2 lg:order-3 flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
@@ -128,6 +132,26 @@ export function Header({
           >
             <Database className="w-4 h-4 xl:w-3.5 xl:h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
             <span className="hidden xl:inline">Источники</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleFont}
+            aria-label="Переключить шрифт"
+            title={
+              fontPreset === 'dota'
+                ? 'Шрифт: Dota 2 (Reaver + Radiance). Нажмите, чтобы переключить на Spectral + Golos Text'
+                : 'Шрифт: Классика (Spectral + Golos Text). Нажмите, чтобы переключить на Dota 2 (Reaver + Radiance)'
+            }
+            className="w-9 h-9 xl:w-auto xl:h-auto xl:px-2.5 xl:py-1.5 xl:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
+            style={{
+              background: 'var(--surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-main)',
+            }}
+          >
+            <Type className="w-4 h-4 xl:w-3.5 xl:h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+            <span className="hidden xl:inline">{fontPreset === 'dota' ? 'Dota' : 'Классика'}</span>
           </button>
 
           <button

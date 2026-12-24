@@ -8,7 +8,7 @@ import { HeroAdvisor } from './components/HeroAdvisor';
 import { ItemsCatalog } from './components/ItemsCatalog';
 import { BossesRounds } from './components/BossesRounds';
 import { DataSourcesModal } from './components/DataSourcesModal';
-import type { AppTab, RunLoadout, ThemeMode } from './types/game';
+import type { AppTab, FontPreset, RunLoadout, ThemeMode } from './types/game';
 
 const EMPTY_LOADOUT: RunLoadout = { souvenirs: [], items: [], affixStacks: {} };
 
@@ -99,6 +99,7 @@ function writeHashRoute(route: {
 
 export function App() {
   const [theme, setTheme] = usePersistentState<ThemeMode>('bb_theme_v1', 'carnival');
+  const [fontPreset, setFontPreset] = usePersistentState<FontPreset>('bb_font_v1', 'dota');
   const [showHints, setShowHints] = usePersistentState<boolean>('bb_hints_v1', true);
   const [completedHeroes, setCompletedHeroes] = usePersistentState<string[]>('bb_completed_heroes_v1', []);
   const [runByHero, setRunByHero] = usePersistentState<Record<string, RunLoadout>>('bb_runs_v1', {});
@@ -117,6 +118,10 @@ export function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-font', fontPreset);
+  }, [fontPreset]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -217,6 +222,8 @@ export function App() {
       <Header
         theme={theme}
         onChangeTheme={setTheme}
+        fontPreset={fontPreset}
+        onToggleFont={() => setFontPreset((f) => (f === 'dota' ? 'classic' : 'dota'))}
         showHints={showHints}
         onToggleHints={() => setShowHints((v) => !v)}
         activeTab={activeTab}
