@@ -99,7 +99,7 @@ function writeHashRoute(route: {
 
 export function App() {
   const [theme, setTheme] = usePersistentState<ThemeMode>('bb_theme_v1', 'carnival');
-  const [fontPreset, setFontPreset] = usePersistentState<FontPreset>('bb_font_v1', 'dota');
+  const [fontPreset, setFontPreset] = usePersistentState<FontPreset>('bb_font_v2', 'hybrid');
   const [showHints, setShowHints] = usePersistentState<boolean>('bb_hints_v1', true);
   const [completedHeroes, setCompletedHeroes] = usePersistentState<string[]>('bb_completed_heroes_v1', []);
   const [runByHero, setRunByHero] = usePersistentState<Record<string, RunLoadout>>('bb_runs_v1', {});
@@ -223,7 +223,9 @@ export function App() {
         theme={theme}
         onChangeTheme={setTheme}
         fontPreset={fontPreset}
-        onToggleFont={() => setFontPreset((f) => (f === 'dota' ? 'classic' : 'dota'))}
+        onToggleFont={() =>
+          setFontPreset((f) => (f === 'hybrid' ? 'dota' : f === 'dota' ? 'classic' : 'hybrid'))
+        }
         showHints={showHints}
         onToggleHints={() => setShowHints((v) => !v)}
         activeTab={activeTab}

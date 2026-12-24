@@ -139,9 +139,11 @@ export function Header({
             onClick={onToggleFont}
             aria-label="Переключить шрифт"
             title={
-              fontPreset === 'dota'
-                ? 'Шрифт: Dota 2 (Reaver + Radiance). Нажмите, чтобы переключить на Spectral + Golos Text'
-                : 'Шрифт: Классика (Spectral + Golos Text). Нажмите, чтобы переключить на Dota 2 (Reaver + Radiance)'
+              fontPreset === 'hybrid'
+                ? 'Шрифт: Гибрид (русский — Dota, английский — Классика). Клик → Dota'
+                : fontPreset === 'dota'
+                  ? 'Шрифт: Dota 2 (Reaver + Radiance). Клик → Классика'
+                  : 'Шрифт: Классика (Spectral + Golos Text). Клик → Гибрид'
             }
             className="w-9 h-9 xl:w-auto xl:h-auto xl:px-2.5 xl:py-1.5 xl:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
             style={{
@@ -151,7 +153,9 @@ export function Header({
             }}
           >
             <Type className="w-4 h-4 xl:w-3.5 xl:h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
-            <span className="hidden xl:inline">{fontPreset === 'dota' ? 'Dota' : 'Классика'}</span>
+            <span className="hidden xl:inline">
+              {fontPreset === 'hybrid' ? 'Гибрид' : fontPreset === 'dota' ? 'Dota' : 'Классика'}
+            </span>
           </button>
 
           <button
