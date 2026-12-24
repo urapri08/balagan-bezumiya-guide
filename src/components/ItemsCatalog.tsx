@@ -371,12 +371,16 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                   <img
                     src="./assets/grades/reroll.webp"
                     alt="Обновление лавки"
+                    loading="lazy"
+                    decoding="async"
                     className="w-10 h-10 object-contain rounded border p-1"
                     style={{ background: 'var(--bg-page)', borderColor: 'var(--border-subtle)' }}
                   />
                   <img
                     src="./assets/grades/life.webp"
                     alt="Дополнительная жизнь"
+                    loading="lazy"
+                    decoding="async"
                     className="w-10 h-10 object-contain rounded border p-1"
                     style={{ background: 'var(--bg-page)', borderColor: 'var(--border-subtle)' }}
                   />
@@ -453,6 +457,8 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                   <img
                     src={g.img}
                     alt={g.nameRu}
+                    loading="lazy"
+                    decoding="async"
                     className="w-12 h-12 object-contain rounded-lg p-1 shrink-0"
                     style={{ background: 'var(--bg-page)', border: `1px solid ${g.color}55` }}
                   />
@@ -663,7 +669,7 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                     : { background: 'var(--bg-page)', color: 'var(--text-muted)', border: '1px solid var(--border-subtle)' }
                 }
               >
-                <img src={h.img} alt={h.name} className="w-5 h-3.5 object-cover rounded-sm" />
+                <img src={h.img} alt={h.name} loading="lazy" decoding="async" className="w-5 h-3.5 object-cover rounded-sm" />
                 <span>{h.name}</span>
               </button>
             ))}
@@ -734,6 +740,8 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                         <img
                           src={item.img}
                           alt={item.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-16 h-12 object-cover rounded border shrink-0"
                           style={{ borderColor: item.category === 'Реликвия' ? 'var(--border-strong)' : 'var(--border-subtle)' }}
                         />
@@ -832,7 +840,7 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                               style={{ background: 'var(--bg-page)', border: '1px solid var(--border-subtle)' }}
                             >
                               {part.img ? (
-                                <img src={part.img} alt={part.name} className="w-7 h-5 object-cover rounded-sm" />
+                                <img src={part.img} alt={part.name} loading="lazy" decoding="async" className="w-7 h-5 object-cover rounded-sm" />
                               ) : (
                                 <span
                                   className="w-7 h-5 rounded-sm flex items-center justify-center text-xs font-bold font-mono"

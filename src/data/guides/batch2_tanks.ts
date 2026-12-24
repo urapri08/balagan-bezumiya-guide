@@ -244,8 +244,8 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex выключает каст Ghostship и атаки Tidebringer.', counter: 'Фокусируйте шаманов первыми сразу после начала волны.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.jpg', rounds: 'Раунд 11', danger: 'Крадёт силу через Decay, снижая и запас HP, и урон Tidebringer.', counter: 'Ломайте Tombstone и не задерживайтесь в зоне Decay.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, сбивая ритм Torrent и Ghostship.', counter: 'Выходите из купола и держите Black King Bar наготове.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Крадёт силу через Decay, снижая и запас HP, и урон Tidebringer.', counter: 'Ломайте Tombstone и не задерживайтесь в зоне Decay.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, сбивая ритм Torrent и Ghostship.', counter: 'Выходите из купола и держите Black King Bar наготове.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash в ближнем бою может пробить даже под Admiral\'s Rum.', counter: 'Отходите из радиуса 310 во время замаха и оглушайте через Torrent / Ghostship.' },
     ],
     tips: [
@@ -485,7 +485,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает Bulwark и контроль в самый опасный момент.', counter: 'Убирайте шаманов первым копьём или фокусом команды.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.jpg', rounds: 'Раунд 11', danger: 'Decay снижает силу, уменьшая запас HP и урон God\'s Rebuke.', counter: 'Держите дистанцию Spear of Mars и быстро сносите Tombstone.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay снижает силу, уменьшая запас HP и урон God\'s Rebuke.', counter: 'Держите дистанцию Spear of Mars и быстро сносите Tombstone.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash может нанести огромный урон, если обойдёт угол щита Bulwark.', counter: 'Поворачивайтесь к Надзирателю лицом и выходите из радиуса 310 при замахе.' },
     ],
     tips: [
@@ -726,7 +726,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Запрещает использовать Timber Chain для побега и лечения через Bloodstone.', counter: 'Убивайте шаманов в первую очередь сразу при выходе.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, выключая спам Whirling Death и цепи.', counter: 'Улетайте из зоны сразу через Timber Chain до срабатывания купола.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, выключая спам Whirling Death и цепи.', counter: 'Улетайте из зоны сразу через Timber Chain до срабатывания купола.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash опасен, если вы стоите без набитых стаков Reactive Armor.', counter: 'Держите дистанцию, накидывайте пилы и отходите из радиуса 310 при замахе.' },
     ],
     tips: [
@@ -963,7 +963,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Hex мешает нажать Raging Rotor и выключает выживаемость.', counter: 'Прыгайте на шаманов первыми и запирайте в Call.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.jpg', rounds: 'Раунд 11', danger: 'Крадёт силу через Decay, обесценивая бонусы HP.', counter: 'Сносите Tombstone и держите Satanic на случай просадки.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Крадёт силу через Decay, обесценивая бонусы HP.', counter: 'Сносите Tombstone и держите Satanic на случай просадки.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный Smash в упор может пробить даже под бонусной бронёй Call.', counter: 'Не провоцируйте Надзирателя во время замаха — отходите за 310.' },
     ],
     tips: [
@@ -1200,7 +1200,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает атаки под Solar Battery и не даёт взлететь в Solar Guardian.', counter: 'Оглушайте шаманов через Starbreaker и добивайте первыми.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Режет скорость атаки на 60%, почти полностью выключая 5-секундное окно Solar Battery.', counter: 'Не включайте Solar Battery внутри купола; сначала выходите или жмите BKB.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Режет скорость атаки на 60%, почти полностью выключая 5-секундное окно Solar Battery.', counter: 'Не включайте Solar Battery внутри купола; сначала выходите или жмите BKB.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash может прервать канал Starbreaker.', counter: 'Отходите из радиуса 310 при замахе и накрывайте босса оглушением.' },
     ],
     tips: [

@@ -75,6 +75,8 @@ export function EntityIcon({
     <img
       src={trimmed}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       className={className}
       style={style}
       onError={() => setFailed(true)}

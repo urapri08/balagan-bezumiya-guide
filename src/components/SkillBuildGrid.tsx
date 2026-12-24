@@ -186,7 +186,7 @@ export function SkillBuildGrid({
                         borderColor: isUlt ? 'var(--accent)' : 'var(--border-subtle)',
                       }}
                     >
-                      <img src={ab.img} alt={ab.name} className="w-full h-full object-cover" />
+                      <img src={ab.img} alt={ab.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                       <span
                         className="absolute bottom-0 right-0 px-1 font-extrabold leading-none text-xs"
                         style={{ background: 'rgba(0,0,0,0.88)', color: 'var(--accent)' }}

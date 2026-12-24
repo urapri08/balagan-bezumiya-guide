@@ -228,9 +228,9 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex выключает касты и обнуляет вашу мобильность на критичные секунды.', counter: 'Держите максимальную дистанцию и сбивайте шаманов первыми через Dragon Slave + Light Strike Array.' },
-      { nameRu: 'Король-паук', nameEn: 'Broodmother (мини-босс)', img: './assets/captains/broodmother_vert.jpg', rounds: 'Раунд 9–11', danger: 'Быстро сближается и заваливает хрупкую Lina паучками.', counter: 'Отбегайте вдоль арены, сбрасывайте волну взрывом Dragon Slave и держите Wind Waker / Hurricane Pike.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone режет скорость кастов и перезарядки на 50%, а скорость атаки на 60%.', counter: 'Выходите из купола сразу и заранее держите Black King Bar.' },
-      { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.png', rounds: 'Раунд 12–13', danger: 'Рывок Onslaught легко догоняет и мгновенно стирает тонкую Lina.', counter: 'Не стойте на одной линии с боссом; держите Wind Waker, Hurricane Pike или Unicycle.' },
+      { nameRu: 'Король-паук', nameEn: 'Broodmother (мини-босс)', img: './assets/captains/broodmother_vert.webp', rounds: 'Раунд 9–11', danger: 'Быстро сближается и заваливает хрупкую Lina паучками.', counter: 'Отбегайте вдоль арены, сбрасывайте волну взрывом Dragon Slave и держите Wind Waker / Hurricane Pike.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость кастов и перезарядки на 50%, а скорость атаки на 60%.', counter: 'Выходите из купола сразу и заранее держите Black King Bar.' },
+      { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12–13', danger: 'Рывок Onslaught легко догоняет и мгновенно стирает тонкую Lina.', counter: 'Не стойте на одной линии с боссом; держите Wind Waker, Hurricane Pike или Unicycle.' },
     ],
     tips: [
       { title: 'Всегда держите заряды Fiery Soul', text: 'Используйте Dragon Slave по краю волны даже при переходе между целями — скорость бега спасает от большинства атак капитанов.' },
@@ -455,7 +455,7 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Мешает вовремя обновлять Snakekiss и ставить тотемы.', counter: 'Ставьте Plague Ward впереди, чтобы сбить фокус, и держите дистанцию.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.jpg', rounds: 'Раунд 11', danger: 'Толпа зомби и срез силы могут быстро просадить героя.', counter: 'Кидайте Venomous Gale + Noxious Plague в Tombstone и держите дистанцию.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Толпа зомби и срез силы могут быстро просадить героя.', counter: 'Кидайте Venomous Gale + Noxious Plague в Tombstone и держите дистанцию.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Опасный удар Smash в ближнем бою (до 2750 урона на дистанции до 310).', counter: 'Блокируйте его тотемами и никогда не подходите ближе 400.' },
       { nameRu: 'Клоуны-берсерки', nameEn: 'Circus Clowns', img: './assets/captains/theme-clowns.webp', rounds: 'Раунд 7–10', danger: 'Окружают со всех сторон, если уйти далеко от команды.', counter: 'Заливайте проход Venomous Gale и держитесь рядом с союзниками.' },
     ],
@@ -681,8 +681,8 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Мгновенно сбивает Freezing Field и выключает ваш контроль.', counter: 'Всегда держите Black King Bar перед заходом с ультимейтом.' },
-      { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.png', rounds: 'Раунд 12–13', danger: 'Легко догоняет медленную Crystal Maiden и сбивает каст.', counter: 'Используйте Wind Waker, Crystal Clone (Shard) и не стойте на линии рывка.' },
-      { nameRu: 'Клык (морж)', nameEn: 'Tusk', img: './assets/captains/tusk_vert.jpg', rounds: 'Раунд 11–12', danger: 'Снежок и удар Walrus Punch мгновенно обрывают ультимейт.', counter: 'Держите Frostbite и дистанцию; не начинайте Freezing Field без BKB.' },
+      { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12–13', danger: 'Легко догоняет медленную Crystal Maiden и сбивает каст.', counter: 'Используйте Wind Waker, Crystal Clone (Shard) и не стойте на линии рывка.' },
+      { nameRu: 'Клык (морж)', nameEn: 'Tusk', img: './assets/captains/tusk_vert.webp', rounds: 'Раунд 11–12', danger: 'Снежок и удар Walrus Punch мгновенно обрывают ультимейт.', counter: 'Держите Frostbite и дистанцию; не начинайте Freezing Field без BKB.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Удар Smash в радиусе 310 ваншотит Crystal Maiden без барьера.', counter: 'Держите дистанцию, используйте Crystal Nova и Frostbite издалека.' },
     ],
     tips: [
@@ -941,9 +941,9 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Сбивает ритм комбинаций Invoke и выключает вас на критичные секунды.', counter: 'Кидайте Tornado / Deafening Blast издалека и держите дистанцию.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone режет перезарядки и скорость атаки, полностью ломая прокасты.', counter: 'Выходите из купола сразу и заранее держите Black King Bar.' },
-      { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.png', rounds: 'Раунд 12–13', danger: 'Рывок легко срывает позиционирование и стирает мага.', counter: 'Держите Wind Waker или Hurricane Pike.' },
-      { nameRu: 'Король-паук', nameEn: 'Broodmother (мини-босс)', img: './assets/captains/broodmother_vert.jpg', rounds: 'Раунд 9–11', danger: 'Большое число мелких пауков перегружает одиночный контроль.', counter: 'Заранее готовьте Chaos Meteor или круговой Deafening Blast.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone режет перезарядки и скорость атаки, полностью ломая прокасты.', counter: 'Выходите из купола сразу и заранее держите Black King Bar.' },
+      { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12–13', danger: 'Рывок легко срывает позиционирование и стирает мага.', counter: 'Держите Wind Waker или Hurricane Pike.' },
+      { nameRu: 'Король-паук', nameEn: 'Broodmother (мини-босс)', img: './assets/captains/broodmother_vert.webp', rounds: 'Раунд 9–11', danger: 'Большое число мелких пауков перегружает одиночный контроль.', counter: 'Заранее готовьте Chaos Meteor или круговой Deafening Blast.' },
     ],
     tips: [
       { title: 'Не полагайтесь на Ghost Walk против боссов', text: 'После патча 17 декабря все боссы имеют True Sight радиусом 3500 — невидимость не спасёт от атак босса.' },
@@ -1171,7 +1171,7 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает кнопки после прыжка Blast Off!, оставляя героя беззащитным.', counter: 'Убивайте шаманов Sticky Bomb издалека, не прыгайте прямо в них.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.jpg', rounds: 'Раунд 11', danger: 'Крадёт силу и быстро пробивает героя после траты здоровья на Blast Off!.', counter: 'Минируйте Tombstone и держите дистанцию.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Крадёт силу и быстро пробивает героя после траты здоровья на Blast Off!.', counter: 'Минируйте Tombstone и держите дистанцию.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Удар Smash в ближнем бою опасен при неполном здоровье.', counter: 'Заранее закладывайте Proximity Mines на пути и бейте Sticky Bomb издалека.' },
       { nameRu: 'Клоуны-берсерки', nameEn: 'Circus Clowns', img: './assets/captains/theme-clowns.webp', rounds: 'Раунд 7–10', danger: 'Быстро окружают героя в узких проходах.', counter: 'Кидайте Sticky Bomb под ноги и включайте Reactive Tazer.' },
     ],

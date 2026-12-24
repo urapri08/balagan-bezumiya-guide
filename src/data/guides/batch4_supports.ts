@@ -231,7 +231,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Превращает в рыбу и мешает вовремя нажать False Promise или Fate\'s Edict.', counter: 'Держите дистанцию, используйте Fortune\'s End для снятия контроля с союзников.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, ломая ваш ритм спасения.', counter: 'Не заходите в купол и держите Black King Bar или Wind Waker на случай фокуса.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, ломая ваш ритм спасения.', counter: 'Не заходите в купол и держите Black King Bar или Wind Waker на случай фокуса.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Мощный удар Smash (дальность 310) способен мгновенно убить хрупкого саппорта.', counter: 'Всегда держите дистанцию больше 310 и прикрывайте союзников Fate\'s Edict.' },
     ],
     tips: [
@@ -457,8 +457,8 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Hex мешает вовремя нажать Shallow Grave на падающего союзника.', counter: 'Держите дистанцию и убивайте шаманов в первую очередь.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.jpg', rounds: 'Раунд 11', danger: 'Decay крадёт силу и режет максимум здоровья, вынуждая раньше тратить Shallow Grave.', counter: 'Не стойте в куче и держите Shadow Wave наготове.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, создавая опасное окно без креста.', counter: 'Выходите из зоны купола и используйте BKB или Wind Waker.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay крадёт силу и режет максимум здоровья, вынуждая раньше тратить Shallow Grave.', counter: 'Не стойте в куче и держите Shadow Wave наготове.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, создавая опасное окно без креста.', counter: 'Выходите из зоны купола и используйте BKB или Wind Waker.' },
     ],
     tips: [
       { title: 'Shadow Wave бьёт вокруг каждого союзника', text: 'Просите танков и суммонов стоять вплотную к боссу — урон каждой волны складывается.' },
@@ -678,7 +678,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен)', why: 'Позволяет быстрее собрать дорогой Aghanim\'s Scepter и Octarine Core.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки и мешает спасать команду волнами.', counter: 'Держите большую дистанцию и используйте Wind Waker / BKB.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки и мешает спасать команду волнами.', counter: 'Держите большую дистанцию и используйте Wind Waker / BKB.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash (дальность 310) мгновенно наказывает за близкую позицию.', counter: 'Кастуйте Illuminate издалека и отталкивайте врагов Blinding Light.' },
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Превращает в рыбу во время зарядки волн.', counter: 'Сначала сбивайте шаманов Illuminate и Will-O-Wisp.' },
     ],
@@ -901,8 +901,8 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash вблизи (310) опасен во время стяжки.', counter: 'Кидайте Vacuum издалека и выходите под Surge.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки и скорость.', counter: 'Держите BKB или выбегайте под Surge до начала каста.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.jpg', rounds: 'Раунд 11', danger: 'Decay снижает прочность в ближнем бою.', counter: 'Вешайте Ion Shell на союзников и не стойте на месте.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки и скорость.', counter: 'Держите BKB или выбегайте под Surge до начала каста.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay снижает прочность в ближнем бою.', counter: 'Вешайте Ion Shell на союзников и не стойте на месте.' },
     ],
     tips: [
       { title: 'Vacuum + Wall of Replica', text: 'Стягивайте врагов прямо на линию стены — копии создаются мгновенно и задерживают волну.' },
@@ -1122,8 +1122,8 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Мощный удар Smash вблизи (310) опасен для парного героя.', counter: 'Блокируйте его Cosmic Horrors и выходите под барьером The Howling Mass.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки и режет скорость атаки Ужасов.', counter: 'Держите BKB и призывайте Ужасы вне купола.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.jpg', rounds: 'Раунд 11', danger: 'Decay крадёт силу в плотной схватке.', counter: 'Быстро стирайте его заклинаниями и ставьте Ужасов впереди себя.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки и режет скорость атаки Ужасов.', counter: 'Держите BKB и призывайте Ужасы вне купола.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay крадёт силу в плотной схватке.', counter: 'Быстро стирайте его заклинаниями и ставьте Ужасов впереди себя.' },
     ],
     tips: [
       { title: 'Потолок Ур. 4 у всех 22 примочек', text: 'Как и у Keeper of the Light, все примочки Bex & Bogg ограничены 4-м грейдом — сразу берите подходящие.' },
@@ -1346,7 +1346,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен)', why: 'Ускоряет покупку Octarine Core и Sange and Yasha.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone режет скорость и перезарядки, ослабляя урон Greater Bash.', counter: 'Включайте Bulldoze и BKB до входа в купол.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость и перезарядки, ослабляя урон Greater Bash.', counter: 'Включайте Bulldoze и BKB до входа в купол.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash (дальность 310) опасен при прямой остановке в упор.', counter: 'Пролетайте сквозь него Charge of Darkness и не стойте перед замахом.' },
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Hex прерывает инициацию без Bulldoze.', counter: 'Всегда нажимайте Bulldoze перед влётом в группу с шаманами.' },
     ],

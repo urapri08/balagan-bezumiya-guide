@@ -274,8 +274,8 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex выключает Windrun и прерывает стрельбу под Focus Fire.', counter: 'Держите дистанцию, фокусите шаманов первыми через Powershot + Focus Fire.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone резко режет скорость атаки и перезарядку, сводя на нет мобильность и Focus Fire.', counter: 'Сразу выходите через Windrun / Hurricane Pike и включайте BKB.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.jpg', rounds: 'Раунд 11', danger: 'Decay снимает силу (урон универсала и HP), а зомби с Tombstone мешают кайтить.', counter: 'Сносите Tombstone в приоритете и держите расстояние через Ballista.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone резко режет скорость атаки и перезарядку, сводя на нет мобильность и Focus Fire.', counter: 'Сразу выходите через Windrun / Hurricane Pike и включайте BKB.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay снимает силу (урон универсала и HP), а зомби с Tombstone мешают кайтить.', counter: 'Сносите Tombstone в приоритете и держите расстояние через Ballista.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Тяжёлый удар Smash в упор может мгновенно пробить Windranger сквозь небольшое HP.', counter: 'Не подпускайте ближе 310 — отталкивайте Ballista и Gale Force.' },
     ],
     tips: [
@@ -544,8 +544,8 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex не даёт вовремя нажать Raptor Dance или парирование Shodo Sai.', counter: 'Вырезайте шаманов первым Echo Slash.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone режет скорость атаки и перезарядку в ближнем бою.', counter: 'Вылетайте через Grappling Claw / Echo Slash и жмите BKB.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.jpg', rounds: 'Раунд 11', danger: 'Decay снижает запас здоровья и мешает безопасно стоять в толпе.', counter: 'Убивайте Tombstone и держите Raptor Dance для снятия дебаффов.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость атаки и перезарядку в ближнем бою.', counter: 'Вылетайте через Grappling Claw / Echo Slash и жмите BKB.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay снижает запас здоровья и мешает безопасно стоять в толпе.', counter: 'Убивайте Tombstone и держите Raptor Dance для снятия дебаффов.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Мощный Smash в ближнем бою может ваншотнуть Kez без Satanic/BKB.', counter: 'Не стойте прямо перед ним во время замаха — обходите через Echo Slash.' },
     ],
     tips: [
@@ -818,8 +818,8 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex выключает вампиризм Bodyguard и прерывает активный Unleash.', counter: 'Прыгайте в шаманов через Rebound и стирайте их первыми.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone замедляет атаки и перезарядку на 5 с, ломая темп Unleash.', counter: 'Выпрыгивайте из зоны Rebound или пережидайте под BKB.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.jpg', rounds: 'Раунд 11', danger: 'Decay крадёт силу, ослабляя урон универсала и запас здоровья.', counter: 'Сносите Tombstone и держите Satanic на случай просадки.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет атаки и перезарядку на 5 с, ломая темп Unleash.', counter: 'Выпрыгивайте из зоны Rebound или пережидайте под BKB.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay крадёт силу, ослабляя урон универсала и запас здоровья.', counter: 'Сносите Tombstone и держите Satanic на случай просадки.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Smash в упор наносит огромный урон (2500–2750 после правки 17 дек.).', counter: 'Отпрыгивайте Rebound при замахе, не стойте перед лицом Надзирателя.' },
     ],
     tips: [
@@ -1086,10 +1086,10 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен), у Пого — Glass Cannon только в сильной команде', why: 'Если команда держит фронт, Sniper может жадно разгонять урон.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Мать пауков', nameEn: 'Broodmother / быстрые элитные волны', img: './assets/captains/broodmother_vert.jpg', rounds: 'Поздние волны', danger: 'Рой быстрых врагов сбивает стаки Gatling Core и заставляет Sniper отступать.', counter: 'Заранее кладите Shrapnel и отталкивайте через Concussive Grenade / Hurricane Pike.' },
+      { nameRu: 'Мать пауков', nameEn: 'Broodmother / быстрые элитные волны', img: './assets/captains/broodmother_vert.webp', rounds: 'Поздние волны', danger: 'Рой быстрых врагов сбивает стаки Gatling Core и заставляет Sniper отступать.', counter: 'Заранее кладите Shrapnel и отталкивайте через Concussive Grenade / Hurricane Pike.' },
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex ломает позиционирование и выключает стрельбу.', counter: 'Держите максимальную дистанцию Take Aim и снимайте шаманов первыми.' },
-      { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.png', rounds: 'Раунды боссов', danger: 'Рывок резко сокращает дистанцию и может убить хрупкого Sniper.', counter: 'Держите Hurricane Pike / BKB наготове и не стойте на одной линии с командой.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone режет скорость атаки в зоне и полностью ломает Drum Magazine.', counter: 'Не давайте ему подойти — сразу разрывайте дистанцию через Pike.' },
+      { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунды боссов', danger: 'Рывок резко сокращает дистанцию и может убить хрупкого Sniper.', counter: 'Держите Hurricane Pike / BKB наготове и не стойте на одной линии с командой.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость атаки в зоне и полностью ломает Drum Magazine.', counter: 'Не давайте ему подойти — сразу разрывайте дистанцию через Pike.' },
     ],
     tips: [
       { title: 'Не ищите Octarine Core', text: 'В изолированном пуле Sniper нет Octarine Core — снижение перезарядки берётся через Spell Prism (−20%).' },
@@ -1364,9 +1364,9 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex не позволяет нажать Enrage и останавливает серию Overpower.', counter: 'Впрыгивайте через Earthshock и убивайте шаманов первыми.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.jpg', rounds: 'Раунд 12', danger: 'Time Zone замедляет удары и мешает обновлять стаки Fury Swipes.', counter: 'Сразу жмите BKB или выпрыгивайте через Earthshock.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет удары и мешает обновлять стаки Fury Swipes.', counter: 'Сразу жмите BKB или выпрыгивайте через Earthshock.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Мощный удар Smash опасен в упор, если Enrage на перезарядке.', counter: 'Держите Enrage именно под замахи Надзирателя.' },
-      { nameRu: 'Злой клоун', nameEn: 'Клоунская волна / Tusk', img: './assets/captains/tusk_vert.jpg', rounds: 'Поздние волны', danger: 'Контроль вплотную может сбросить темп Overpower и не дать отхилиться.', counter: 'Входите под BKB или заранее призывайте медвежат Bear Scout\'s Sash.' },
+      { nameRu: 'Злой клоун', nameEn: 'Клоунская волна / Tusk', img: './assets/captains/tusk_vert.webp', rounds: 'Поздние волны', danger: 'Контроль вплотную может сбросить темп Overpower и не дать отхилиться.', counter: 'Входите под BKB или заранее призывайте медвежат Bear Scout\'s Sash.' },
     ],
     tips: [
       { title: 'Не ищите Assault Cuirass и Octarine Core', text: 'Оба предмета отсутствуют в пуле Ursa — берите Spell Prism для КД и Desolator / Daedalus для разгона урона.' },

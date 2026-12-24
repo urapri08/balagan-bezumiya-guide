@@ -45,6 +45,8 @@ export function Header({
             <img
               src="./assets/boss/cogliacci.webp"
               alt="Балаган безумия"
+              decoding="async"
+              fetchPriority="high"
               className="w-6 h-6 sm:w-8 sm:h-8 object-cover t-pill border shrink-0"
               style={{ borderColor: 'var(--border-strong)' }}
             />

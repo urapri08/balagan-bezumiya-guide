@@ -125,6 +125,7 @@ export function HeroSwitcher({ heroes, current, onSelect }: HeroSwitcherProps) {
         <img
           src={current.img}
           alt=""
+          decoding="async"
           className="w-6 h-6 object-cover rounded-full border shrink-0"
           style={{ borderColor: 'var(--accent)' }}
         />
@@ -235,6 +236,8 @@ export function HeroSwitcher({ heroes, current, onSelect }: HeroSwitcherProps) {
                     <img
                       src={h.img}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                       className="w-8 h-8 object-cover rounded-full border shrink-0"
                       style={{ borderColor: isCurrent ? 'var(--accent)' : 'var(--border-subtle)' }}
                     />

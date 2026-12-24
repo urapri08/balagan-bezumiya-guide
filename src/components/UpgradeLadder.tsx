@@ -114,7 +114,7 @@ export function UpgradeLadder({ plan }: UpgradeLadderProps) {
                     border: `1px solid color-mix(in srgb, ${branch.color} 45%, transparent)`,
                   }}
                 >
-                  <img src={branch.icon} alt={branch.name} className="w-4 h-4 object-contain" />
+                  <img src={branch.icon} alt={branch.name} loading="lazy" decoding="async" className="w-4 h-4 object-contain" />
                 </div>
                 <span className="font-bold text-[15px] truncate" style={{ color: 'var(--text-main)' }}>
                   {branch.name}

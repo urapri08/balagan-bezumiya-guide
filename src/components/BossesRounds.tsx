@@ -203,7 +203,7 @@ export function BossesRounds({
                           }
                     }
                   >
-                    <img src={b.img} alt={b.nameRu} className="w-7 h-7 object-cover rounded-full shrink-0" />
+                    <img src={b.img} alt={b.nameRu} loading="lazy" decoding="async" className="w-7 h-7 object-cover rounded-full shrink-0" />
                     <span className="text-[13px] font-bold whitespace-nowrap">{b.nameRu}</span>
                   </button>
                 );
@@ -221,6 +221,8 @@ export function BossesRounds({
                   <img
                     src={b.img}
                     alt={b.nameRu}
+                    loading="lazy"
+                    decoding="async"
                     className="w-24 h-24 object-cover rounded-xl border shrink-0"
                     style={{ borderColor: b.id === 'cogliacci' ? 'var(--accent)' : 'var(--border-strong)' }}
                   />
@@ -282,6 +284,8 @@ export function BossesRounds({
                         <img
                           src={ab.img}
                           alt={ab.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-12 h-12 object-cover rounded-lg border shrink-0"
                           style={{ borderColor: 'var(--border-strong)' }}
                         />
@@ -385,6 +389,8 @@ export function BossesRounds({
                       <img
                         src={guest.img}
                         alt={guest.nameRu}
+                        loading="lazy"
+                        decoding="async"
                         className={
                           isSvg
                             ? 'w-9 h-9 object-contain'

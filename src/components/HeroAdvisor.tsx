@@ -476,7 +476,7 @@ export function HeroAdvisor({
           style={{ borderColor: ab.priority === 1 ? 'var(--accent)' : 'var(--border-subtle)' }}
           title={`${ab.name} (${ab.key}) — приоритет #${ab.priority}: ${ab.note}`}
         >
-          <img src={ab.img} alt={ab.name} className="w-full h-full object-cover" />
+          <img src={ab.img} alt={ab.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
           <span
             className="absolute bottom-0 right-0 px-0.5 font-extrabold leading-none text-xs rounded-tl"
             style={{ background: 'rgba(0,0,0,0.88)', color: 'var(--accent)' }}
@@ -1450,6 +1450,8 @@ export function HeroAdvisor({
             <img
               src={upg.targetImg}
               alt={upg.targetName ?? 'Улучшалка'}
+              loading="lazy"
+              decoding="async"
               className={`${isEsports ? 'w-8 h-8' : 'w-10 h-10'} object-cover rounded-lg border shrink-0`}
               style={{ borderColor: upgColor }}
             />
@@ -1897,6 +1899,8 @@ export function HeroAdvisor({
                 <img
                   src={hero.figureImg}
                   alt={hero.name}
+                  decoding="async"
+                  fetchPriority="high"
                   className="w-full h-full object-contain object-bottom drop-shadow-[0_4px_12px_rgba(0,0,0,0.75)] select-none"
                 />
               </div>
@@ -1904,6 +1908,8 @@ export function HeroAdvisor({
               <img
                 src={hero.img}
                 alt={hero.name}
+                decoding="async"
+                fetchPriority="high"
                 className={`${isEsports ? 'w-16 h-12' : 'w-24 h-16'} object-cover rounded-xl border shrink-0`}
                 style={{ borderColor: 'var(--border-strong)' }}
               />
@@ -2281,7 +2287,7 @@ export function HeroAdvisor({
                       className="w-14 h-14 rounded-xl border shrink-0 overflow-hidden flex items-center justify-center"
                       style={{ background: 'var(--bg-page)', borderColor: 'var(--border-strong)' }}
                     >
-                      <img src={g.img} alt={g.npcName} className={portraitImgClass(g.img)} />
+                      <img src={g.img} alt={g.npcName} loading="lazy" decoding="async" className={portraitImgClass(g.img)} />
                     </div>
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="font-bold text-[15px]" style={{ color: 'var(--accent)' }}>
@@ -2325,7 +2331,7 @@ export function HeroAdvisor({
                       className="w-14 h-14 rounded-xl border shrink-0 overflow-hidden flex items-center justify-center"
                       style={{ background: 'var(--bg-page)', borderColor: 'var(--danger)' }}
                     >
-                      <img src={cap.img} alt={cap.nameRu} className={portraitImgClass(cap.img)} />
+                      <img src={cap.img} alt={cap.nameRu} loading="lazy" decoding="async" className={portraitImgClass(cap.img)} />
                     </div>
                     <div className="space-y-1.5 min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2 flex-wrap">

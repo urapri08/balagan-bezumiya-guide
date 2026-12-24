@@ -228,7 +228,7 @@ export function HeroGrid({
         {isEsports ? (
           <>
             <div className="relative aspect-[16/9] w-full bg-black">
-              <img src={h.img} alt={h.name} className="w-full h-full object-cover" />
+              <img src={h.img} alt={h.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
               <span
                 className={`tier-${h.tier} absolute top-1.5 left-1.5 text-xs font-extrabold px-1.5 py-0.5 leading-none rounded`}
               >
@@ -288,7 +288,7 @@ export function HeroGrid({
         ) : (
           <>
             <div className="relative h-28 sm:h-32 w-full bg-black">
-              <img src={h.img} alt={h.name} className="w-full h-full object-cover" />
+              <img src={h.img} alt={h.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
               <div
                 className="absolute inset-0"
                 style={{
@@ -398,7 +398,7 @@ export function HeroGrid({
         }}
       >
         <div className="relative w-14 h-9 rounded overflow-hidden shrink-0 bg-black border" style={{ borderColor: 'var(--border-subtle)' }}>
-          <img src={h.img} alt={h.name} className="w-full h-full object-cover" />
+          <img src={h.img} alt={h.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
           <span
             className={`tier-${h.tier} absolute top-0.5 left-0.5 text-xs font-extrabold px-1 leading-tight rounded`}
           >

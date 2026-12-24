@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HEROES } from './data/heroes';
-import { ALL_HERO_GUIDES } from './data/guides';
+import { hasHeroGuide, loadHeroGuide } from './data/guides';
 import { usePersistentState } from './hooks/usePersistentState';
 import { Header } from './components/Header';
 import { HeroGrid } from './components/HeroGrid';
@@ -8,7 +8,7 @@ import { HeroAdvisor } from './components/HeroAdvisor';
 import { ItemsCatalog } from './components/ItemsCatalog';
 import { BossesRounds } from './components/BossesRounds';
 import { DataSourcesModal } from './components/DataSourcesModal';
-import type { AppTab, FontPreset, RunLoadout, ThemeMode } from './types/game';
+import type { AppTab, FontPreset, RunLoadout, ThemeMode, Wave1HeroGuide } from './types/game';
 
 const EMPTY_LOADOUT: RunLoadout = { souvenirs: [], items: [], affixStacks: {} };
 
@@ -55,7 +55,7 @@ function parseHashRoute(): RouteState {
   }
   if (path.startsWith('hero/')) {
     const [id, rawSub] = path.slice(5).split('/');
-    if (ALL_HERO_GUIDES[id]) {
+    if (hasHeroGuide(id)) {
       const sub = rawSub as HeroSubTab;
       return {
         tab: 'heroes',
@@ -112,8 +112,29 @@ export function App() {
   const [bossesSection, setBossesSection] = useState<BossesSection>(initialRoute.bossesSection);
   const [returnHeroId, setReturnHeroId] = useState<string | null>(null);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [selectedGuide, setSelectedGuide] = useState<Wave1HeroGuide | null>(null);
+  const [guideLoading, setGuideLoading] = useState(false);
 
   const lastViewKeyRef = useRef<string>(`${initialRoute.tab}:${initialRoute.heroId ?? ''}`);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedHeroId || !hasHeroGuide(selectedHeroId)) {
+      setSelectedGuide(null);
+      setGuideLoading(false);
+      return;
+    }
+    setGuideLoading(true);
+    loadHeroGuide(selectedHeroId).then((guide) => {
+      if (!cancelled) {
+        setSelectedGuide(guide);
+        setGuideLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedHeroId]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -214,7 +235,7 @@ export function App() {
   }, []);
 
   const selectedHero = selectedHeroId ? HEROES.find((h) => h.id === selectedHeroId) ?? null : null;
-  const selectedGuide = selectedHeroId ? ALL_HERO_GUIDES[selectedHeroId] ?? null : null;
+  const activeGuide = selectedGuide && selectedGuide.heroId === selectedHeroId ? selectedGuide : null;
   const returnHeroObj = returnHeroId ? HEROES.find((h) => h.id === returnHeroId) ?? null : null;
 
   return (
@@ -237,11 +258,11 @@ export function App() {
       <main
         className={`max-w-[1440px] w-full mx-auto px-3 sm:px-4 ${theme === 'esports' ? 'py-2 sm:py-2.5' : 'py-3 sm:py-4'} pb-14 flex-1`}
       >
-        {activeTab === 'heroes' && selectedHero && selectedGuide ? (
+        {activeTab === 'heroes' && selectedHero && activeGuide ? (
           <HeroAdvisor
             key={selectedHero.id}
             hero={selectedHero}
-            guide={selectedGuide}
+            guide={activeGuide}
             theme={theme}
             showHints={showHints}
             loadout={runByHero[selectedHero.id] ?? EMPTY_LOADOUT}
@@ -260,6 +281,12 @@ export function App() {
             onOpenBosses={handleOpenBossesFromHero}
             onOpenGrades={handleOpenGrades}
           />
+        ) : activeTab === 'heroes' && selectedHero && guideLoading ? (
+          <div className="t-card p-8 text-center space-y-2">
+            <div className="theme-heading text-lg font-bold" style={{ color: 'var(--text-main)' }}>
+              Загружаем гайд: {selectedHero.name}…
+            </div>
+          </div>
         ) : activeTab === 'heroes' ? (
           <HeroGrid
             heroes={HEROES}
