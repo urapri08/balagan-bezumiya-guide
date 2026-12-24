@@ -33,6 +33,7 @@ import {
 import { UpgradeLadder } from './UpgradeLadder';
 import { SouvenirChooserModal } from './SouvenirChooserModal';
 import { SkillBuildGrid } from './SkillBuildGrid';
+import { HeroSwitcher } from './HeroSwitcher';
 import { EntityIcon, PersonalSouvenirCard, SouvenirChip, renderScoreBadge } from './SouvenirCard';
 import type { HeroEntry, RunLoadout, SouvenirEntry, ThemeMode, Wave1HeroGuide } from '../types/game';
 
@@ -413,7 +414,13 @@ export function HeroAdvisor({
       isSouvenirAllowedForHero(SOUVENIRS[id], hero.id)
     );
     const uniqueOnly = allowedPersonal.filter((id) => SOUVENIRS[id]?.isHeroOnly);
-    const featured = uniqueOnly.length >= 4 ? uniqueOnly.slice(0, 4) : allowedPersonal.slice(0, 4);
+    // У большинства героев 4 личных сувенира, у Invoker — 5 (все isHeroOnly)
+    const featured =
+      uniqueOnly.length >= 5
+        ? uniqueOnly.slice(0, 5)
+        : uniqueOnly.length >= 4
+          ? uniqueOnly.slice(0, 4)
+          : allowedPersonal.slice(0, 4);
     const featuredSet = new Set(featured);
     const extraPersonal = allowedPersonal.filter((id) => !featuredSet.has(id));
 
@@ -876,13 +883,17 @@ export function HeroAdvisor({
             )}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            {featuredPersonalSouvenirIds.map((id) => {
+            {featuredPersonalSouvenirIds.map((id, idx) => {
               const s = SOUVENIRS[id];
               if (!isSouvenirAllowedForHero(s, hero.id)) return null;
               const info = advisor.souvenirScores[id];
+              // 5-я карточка (Invoker) растягивается на всю ширину, чтобы не было «сироты» в 2 колонках
+              const spanLast =
+                featuredPersonalSouvenirIds.length % 2 === 1 &&
+                idx === featuredPersonalSouvenirIds.length - 1;
               return (
+                <div key={id} className={`flex flex-col min-w-0 [&>*]:flex-1 ${spanLast ? 'sm:col-span-2' : ''}`}>
                 <PersonalSouvenirCard
-                  key={id}
                   souvenir={s}
                   active={ownedS.has(id)}
                   isInspected={inspectedSouvenirId === id}
@@ -892,6 +903,7 @@ export function HeroAdvisor({
                   onToggle={() => handleToggleSouvenir(id)}
                   onInspect={() => handleInspectSouvenir(id)}
                 />
+                </div>
               );
             })}
           </div>
@@ -1047,15 +1059,26 @@ export function HeroAdvisor({
                 </span>
               )}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-1.5">
+            <div
+              className={`grid grid-cols-1 sm:grid-cols-2 gap-1.5 ${
+                featuredPersonalSouvenirIds.length === 5
+                  ? 'lg:grid-cols-5'
+                  : 'lg:grid-cols-2 xl:grid-cols-4'
+              }`}
+            >
               {featuredPersonalSouvenirIds.map((id, idx) => {
                 const s = SOUVENIRS[id];
                 if (!isSouvenirAllowedForHero(s, hero.id)) return null;
                 const info = advisor.souvenirScores[id];
-                const subtitle = `${idx < 3 ? `Топ #${idx + 1}` : '4-й'}${s.pickRate ? ` • ${s.pickRate}` : ''}`;
+                const subtitle = `${idx < 3 ? `Топ #${idx + 1}` : `${idx + 1}-й`}${s.pickRate ? ` • ${s.pickRate}` : ''}`;
                 return (
-                  <PersonalSouvenirCard
+                  <div
                     key={id}
+                    className={`flex flex-col min-w-0 [&>*]:flex-1 ${
+                      featuredPersonalSouvenirIds.length === 5 && idx === 4 ? 'sm:col-span-2 lg:col-span-1' : ''
+                    }`}
+                  >
+                  <PersonalSouvenirCard
                     souvenir={s}
                     active={ownedS.has(id)}
                     isInspected={inspectedSouvenirId === id}
@@ -1065,6 +1088,7 @@ export function HeroAdvisor({
                     onToggle={() => handleToggleSouvenir(id)}
                     onInspect={() => handleInspectSouvenir(id)}
                   />
+                  </div>
                 );
               })}
             </div>
@@ -1838,8 +1862,8 @@ export function HeroAdvisor({
 
   const heroHeader = (
     <div className="space-y-2">
-      {/* Отдельная верхняя строка: ← Все герои + компактные кнопки переключения героев */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Отдельная верхняя строка: ← Все герои + выпадающий переключатель героев с поиском */}
+      <div className="relative flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={onBack}
@@ -1854,40 +1878,7 @@ export function HeroAdvisor({
           <span>Все герои</span>
         </button>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5 sm:pb-0">
-          {wave1Heroes.map((h) => {
-            const active = h.id === hero.id;
-            return (
-              <button
-                key={h.id}
-                type="button"
-                onClick={() => onSwitchHero(h.id)}
-                className="px-2.5 py-1 min-h-[36px] sm:min-h-[32px] t-pill border flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap cursor-pointer shrink-0 transition hover:opacity-90"
-                style={
-                  active
-                    ? {
-                        background: 'var(--accent)',
-                        borderColor: 'var(--accent)',
-                        color: 'var(--accent-text)',
-                      }
-                    : {
-                        background: 'var(--surface)',
-                        borderColor: 'var(--border-subtle)',
-                        color: 'var(--text-main)',
-                      }
-                }
-              >
-                <img
-                  src={h.img}
-                  alt={h.name}
-                  className="w-5 h-5 object-cover rounded-full border shrink-0"
-                  style={{ borderColor: active ? 'rgba(0,0,0,0.3)' : 'var(--border-subtle)' }}
-                />
-                <span>{h.name}</span>
-              </button>
-            );
-          })}
-        </div>
+        <HeroSwitcher heroes={wave1Heroes} current={hero} onSelect={onSwitchHero} />
       </div>
 
       {/* Чистая карточка героя с крупным портретом / фигуркой */}
@@ -1932,6 +1923,19 @@ export function HeroAdvisor({
                 >
                   {hero.cost === 0 ? 'Бесплатный' : '100 шест.'}
                 </span>
+                {hero.inProgress && (
+                  <span
+                    className="text-xs px-2 py-0.5 t-pill font-bold whitespace-nowrap shrink-0 border"
+                    title="Гайд собран по данным сборки 7041 и находится на доработке — тактики и приоритеты уточняются"
+                    style={{
+                      background: 'var(--warn-soft)',
+                      borderColor: 'var(--warn)',
+                      color: 'var(--warn)',
+                    }}
+                  >
+                    На доработке
+                  </span>
+                )}
               </div>
               <div className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
                 {hero.attr} • {hero.role}
@@ -2092,6 +2096,7 @@ export function HeroAdvisor({
             ultLv1Hint={ultLv1Hint}
             showHints={showHints}
             compact={isEsports}
+            hasUltLv1Option={guide.ultLv1SouvenirIds.length > 0}
           />
 
           <div className="t-card p-4 space-y-3">

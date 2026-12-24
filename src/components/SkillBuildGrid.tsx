@@ -11,6 +11,8 @@ interface SkillBuildGridProps {
   ultLv1Hint: string;
   showHints: boolean;
   compact?: boolean;
+  /** false — у героя нет сувенира «ульт с 1-го ур.»: переключатель и подсказки про него скрываются */
+  hasUltLv1Option?: boolean;
 }
 
 const LEVELS = Array.from({ length: 15 }, (_, i) => i + 1);
@@ -40,11 +42,13 @@ export function SkillBuildGrid({
   ultLv1Hint,
   showHints,
   compact = false,
+  hasUltLv1Option = true,
 }: SkillBuildGridProps) {
   const [manualMode, setManualMode] = useState<'auto' | 'default' | 'ult1'>('auto');
 
   const usingUltLv1 =
-    manualMode === 'ult1' || (manualMode === 'auto' && Boolean(ultAtLv1SouvenirName));
+    hasUltLv1Option &&
+    (manualMode === 'ult1' || (manualMode === 'auto' && Boolean(ultAtLv1SouvenirName)));
   const sequence = !usingUltLv1
     ? skillBuildDefault
     : ultMaxLvPlus1
@@ -63,7 +67,7 @@ export function SkillBuildGrid({
           <h3 className="theme-heading text-base font-bold m-0">
             Прокачка способностей по уровням (1–15)
           </h3>
-          {ultAtLv1SouvenirName && manualMode !== 'default' && (
+          {hasUltLv1Option && ultAtLv1SouvenirName && manualMode !== 'default' && (
             <span
               className="text-xs font-bold px-2.5 py-1 t-pill flex items-center gap-1"
               style={{
@@ -82,6 +86,7 @@ export function SkillBuildGrid({
           )}
         </div>
 
+        {hasUltLv1Option && (
         <div
           className="flex items-center gap-1 p-1 t-pill"
           style={{ background: 'var(--bg-page)', border: '1px solid var(--border-subtle)' }}
@@ -112,6 +117,7 @@ export function SkillBuildGrid({
             Ульт с 1-го ур.
           </button>
         </div>
+        )}
       </div>
 
       {/* Мобильная подсказка горизонтального скролла */}
@@ -239,7 +245,7 @@ export function SkillBuildGrid({
         />
       </div>
 
-      {(showHints || Boolean(ultAtLv1SouvenirName) || manualMode !== 'auto') && (
+      {hasUltLv1Option && (showHints || Boolean(ultAtLv1SouvenirName) || manualMode !== 'auto') && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-[15px] leading-relaxed pt-1" style={{ color: 'var(--text-muted)' }}>
           {(showHints || Boolean(ultAtLv1SouvenirName)) ? (
             <span>

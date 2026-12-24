@@ -27,6 +27,18 @@ const heroesSrc = fs.readFileSync(path.join(ROOT, 'src/data/heroes.ts'), 'utf8')
 const itemsSrc = fs.readFileSync(path.join(ROOT, 'src/data/items.ts'), 'utf8');
 const souvsSrc = fs.readFileSync(path.join(ROOT, 'src/data/souvenirs.ts'), 'utf8');
 const w1Src = fs.readFileSync(path.join(ROOT, 'src/data/wave1Guides.ts'), 'utf8');
+const guidesDir = path.join(ROOT, 'src/data/guides');
+const guideFiles = [
+  { label: 'wave1Guides.ts', src: w1Src },
+  ...(fs.existsSync(guidesDir)
+    ? fs
+        .readdirSync(guidesDir)
+        .filter((f) => f.endsWith('.ts') && f !== 'index.ts' && f !== 'wave2TruthBase.ts')
+        .sort()
+        .map((f) => ({ label: `guides/${f}`, src: fs.readFileSync(path.join(guidesDir, f), 'utf8') }))
+    : []),
+];
+const allGuidesSrc = guideFiles.map((g) => g.src).join('\n');
 const advisorSrc = fs.readFileSync(path.join(ROOT, 'src/engine/advisor.ts'), 'utf8');
 const truthTsPath = path.join(ROOT, 'src/data/generated/truth_7041.ts');
 
@@ -202,20 +214,37 @@ function itemInHeroPool(itemId, heroId) {
   if (/bronze-legion-emblem[\s\S]{0,1800}Wind Waker/.test(advisorSrc)) {
     errs.push("advisor.ts: LC 'bronze-legion-emblem' branch recommends 'Wind Waker' (not in LC shopPool)");
   }
-  // Check itemIds array for each hero block in wave1Guides.ts
-  const guideHeroStarts = [...w1Src.matchAll(/heroId:\s*'([^']+)'/g)];
-  for (let i = 0; i < guideHeroStarts.length; i += 1) {
-    const hid = guideHeroStarts[i][1];
-    const start = guideHeroStarts[i].index;
-    const end = i + 1 < guideHeroStarts.length ? guideHeroStarts[i + 1].index : w1Src.length;
-    const block = w1Src.slice(start, end);
-    const itemIdsMatch = block.match(/itemIds:\s*\[([\s\S]*?)\]/);
-    if (!itemIdsMatch) continue;
-    const ids = [...itemIdsMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-    for (const iid of ids) {
-      if (!itemInHeroPool(iid, hid)) {
-        errs.push(`wave1Guides.ts (${hid}): itemIds contains out-of-pool item '${iid}'`);
+  // Check itemIds and keyItems for EVERY hero block across all 31 hero guides
+  const coveredHeroes = new Set();
+  for (const gf of guideFiles) {
+    const guideHeroStarts = [...gf.src.matchAll(/heroId:\s*'([^']+)'/g)];
+    for (let i = 0; i < guideHeroStarts.length; i += 1) {
+      const hid = guideHeroStarts[i][1];
+      coveredHeroes.add(hid);
+      const start = guideHeroStarts[i].index;
+      const end = i + 1 < guideHeroStarts.length ? guideHeroStarts[i + 1].index : gf.src.length;
+      const block = gf.src.slice(start, end);
+      const itemIdsMatch = block.match(/itemIds:\s*\[([\s\S]*?)\]/);
+      if (itemIdsMatch) {
+        const ids = [...itemIdsMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+        for (const iid of ids) {
+          if (!itemInHeroPool(iid, hid)) {
+            errs.push(`${gf.label} (${hid}): itemIds contains out-of-pool item '${iid}'`);
+          }
+        }
       }
+      for (const km of block.matchAll(/keyItems:\s*\{([\s\S]*?)\n\s*\},/g)) {
+        for (const idm of km[1].matchAll(/^\s*'([^']+)'\s*:/gm)) {
+          if (!itemInHeroPool(idm[1], hid)) {
+            errs.push(`${gf.label} (${hid}): keyItems contains out-of-pool item '${idm[1]}'`);
+          }
+        }
+      }
+    }
+  }
+  for (const h of heroes) {
+    if (!coveredHeroes.has(h.id)) {
+      errs.push(`Missing interactive guide for hero '${h.id}' (${h.name})`);
     }
   }
   record('V03', 'SHOP_POOL_ISOLATION_GUIDES', errs);
@@ -306,12 +335,17 @@ function itemInHeroPool(itemId, heroId) {
       }
     }
   }
-  // Verify referenced asset files exist on disk
-  for (const [fileLabel, src] of [
+  // Verify referenced asset files exist on disk (including all 31 hero guides and wave2TruthBase.ts)
+  const assetCheckFiles = [
     ['heroes.ts', heroesSrc],
     ['items.ts', itemsSrc],
     ['souvenirs.ts', souvsSrc],
-  ]) {
+    ...guideFiles.map((g) => [g.label, g.src]),
+    ...(fs.existsSync(path.join(guidesDir, 'wave2TruthBase.ts'))
+      ? [['guides/wave2TruthBase.ts', fs.readFileSync(path.join(guidesDir, 'wave2TruthBase.ts'), 'utf8')]]
+      : []),
+  ];
+  for (const [fileLabel, src] of assetCheckFiles) {
     for (const m of src.matchAll(/\.\/assets\/[^'"]+/g)) {
       const full = path.join(ROOT, 'public', m[0].slice(2));
       if (!fs.existsSync(full)) errs.push(`${fileLabel}: broken asset path ${m[0]}`);
@@ -377,22 +411,30 @@ function itemInHeroPool(itemId, heroId) {
       if (!souvenirs[sid]) errs.push(`heroes.ts (${h.id}): dangling personalSouvenirId '${sid}'`);
     }
   }
-  // Check wave1Guides.ts references to souvenir IDs exist in SOUVENIRS
-  const guideHeroStarts = [...w1Src.matchAll(/heroId:\s*'([^']+)'/g)];
-  for (let i = 0; i < guideHeroStarts.length; i += 1) {
-    const hid = guideHeroStarts[i][1];
-    const start = guideHeroStarts[i].index;
-    const end = i + 1 < guideHeroStarts.length ? guideHeroStarts[i + 1].index : w1Src.length;
-    const block = w1Src.slice(start, end);
-    const sharedM = block.match(/sharedSouvenirIds:\s*\[([\s\S]*?)\]/);
-    const personalM = block.match(/personalSouvenirIds:\s*\[([\s\S]*?)\]/);
-    for (const m of [sharedM, personalM]) {
-      if (!m) continue;
-      for (const sm of m[1].matchAll(/'([^']+)'/g)) {
-        if (!souvenirs[sm[1]]) errs.push(`wave1Guides.ts (${hid}): dangling souvenirId '${sm[1]}'`);
+  // Check all 31 hero guides references to souvenir IDs exist in SOUVENIRS
+  for (const gf of guideFiles) {
+    const guideHeroStarts = [...gf.src.matchAll(/heroId:\s*'([^']+)'/g)];
+    for (let i = 0; i < guideHeroStarts.length; i += 1) {
+      const hid = guideHeroStarts[i][1];
+      const start = guideHeroStarts[i].index;
+      const end = i + 1 < guideHeroStarts.length ? guideHeroStarts[i + 1].index : gf.src.length;
+      const block = gf.src.slice(start, end);
+      const sharedM = block.match(/sharedSouvenirIds:\s*\[([\s\S]*?)\]/);
+      const personalM = block.match(/personalSouvenirIds:\s*\[([\s\S]*?)\]/);
+      for (const m of [sharedM, personalM]) {
+        if (!m) continue;
+        for (const sm of m[1].matchAll(/'([^']+)'/g)) {
+          if (!souvenirs[sm[1]]) errs.push(`${gf.label} (${hid}): dangling souvenirId '${sm[1]}'`);
+        }
+      }
+      for (const km of block.matchAll(/keySouvenirs:\s*\{([\s\S]*?)\n\s*\},/g)) {
+        for (const idm of km[1].matchAll(/^\s*'([^']+)'\s*:/gm)) {
+          if (!souvenirs[idm[1]]) errs.push(`${gf.label} (${hid}): dangling keySouvenirs '${idm[1]}'`);
+        }
       }
     }
   }
+  if (!allGuidesSrc) errs.push('Empty guides source');
   record('V08', 'REFERENTIAL_INTEGRITY_ZERO_DANGLING', errs);
 }
 

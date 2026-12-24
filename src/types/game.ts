@@ -24,6 +24,7 @@ export interface HeroEntry {
   img: string;
   figureImg?: string; // 480px вырезанная фигурка для режима «Тёмный карнавал»
   wave1Ready: boolean;
+  inProgress?: boolean;
   shortNote: string;
   patchBuild?: number;
   personalSouvenirIds?: string[];

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HEROES } from './data/heroes';
-import { WAVE1_GUIDES } from './data/wave1Guides';
+import { ALL_HERO_GUIDES } from './data/guides';
 import { usePersistentState } from './hooks/usePersistentState';
 import { Header } from './components/Header';
 import { HeroGrid } from './components/HeroGrid';
@@ -55,7 +55,7 @@ function parseHashRoute(): RouteState {
   }
   if (path.startsWith('hero/')) {
     const [id, rawSub] = path.slice(5).split('/');
-    if (WAVE1_GUIDES[id]) {
+    if (ALL_HERO_GUIDES[id]) {
       const sub = rawSub as HeroSubTab;
       return {
         tab: 'heroes',
@@ -214,7 +214,7 @@ export function App() {
   }, []);
 
   const selectedHero = selectedHeroId ? HEROES.find((h) => h.id === selectedHeroId) ?? null : null;
-  const selectedGuide = selectedHeroId ? WAVE1_GUIDES[selectedHeroId] ?? null : null;
+  const selectedGuide = selectedHeroId ? ALL_HERO_GUIDES[selectedHeroId] ?? null : null;
   const returnHeroObj = returnHeroId ? HEROES.find((h) => h.id === returnHeroId) ?? null : null;
 
   return (

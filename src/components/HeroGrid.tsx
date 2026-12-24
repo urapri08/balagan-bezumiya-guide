@@ -138,6 +138,8 @@ export function HeroGrid({
   const readyHeroes = useMemo(() => filtered.filter((h) => h.wave1Ready), [filtered]);
   const rosterHeroes = useMemo(() => filtered.filter((h) => !h.wave1Ready), [filtered]);
 
+  const allHeroesReady = useMemo(() => heroes.every((h) => h.wave1Ready), [heroes]);
+
   const progressPct = Math.round((completedIds.length / heroes.length) * 100);
 
   const shareUrl = useMemo(() => {
@@ -210,6 +212,8 @@ export function HeroGrid({
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
+          // Не перехватываем Enter/Space, нажатые на вложенной кнопке победы
+          if (e.target !== e.currentTarget) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             onOpenHero(h.id);
@@ -230,6 +234,19 @@ export function HeroGrid({
               >
                 {h.tier}
               </span>
+              {h.inProgress && (
+                <span
+                  className="absolute bottom-1.5 left-1.5 text-xs font-bold px-1.5 py-0.5 leading-none rounded border"
+                  title="Гайд уже работает по сборке 7041 и находится на доработке"
+                  style={{
+                    background: 'rgba(18, 13, 6, 0.88)',
+                    borderColor: 'var(--warn)',
+                    color: 'var(--warn)',
+                  }}
+                >
+                  На доработке
+                </span>
+              )}
               <button
                 type="button"
                 aria-label={isDone ? `Снять отметку победы для ${h.name}` : `Отметить победу на ${h.name}`}
@@ -278,9 +295,24 @@ export function HeroGrid({
                   background: 'linear-gradient(180deg, rgba(15,15,19,0.08) 10%, rgba(22,21,27,0.96) 100%)',
                 }}
               />
-              <span className={`tier-${h.tier} absolute top-2 left-2 text-xs font-extrabold px-2 py-0.5 rounded-md shadow`}>
-                {h.tier}-тир
-              </span>
+              <div className="absolute top-2 left-2 flex items-center gap-1.5">
+                <span className={`tier-${h.tier} text-xs font-extrabold px-2 py-0.5 rounded-md shadow`}>
+                  {h.tier}-тир
+                </span>
+                {h.inProgress && (
+                  <span
+                    className="text-xs font-bold px-2 py-0.5 t-pill border shadow"
+                    title="Гайд уже работает по сборке 7041 и находится на доработке"
+                    style={{
+                      background: 'rgba(18, 13, 6, 0.88)',
+                      borderColor: 'var(--warn)',
+                      color: 'var(--warn)',
+                    }}
+                  >
+                    На доработке
+                  </span>
+                )}
+              </div>
 
               <div className="absolute top-1 right-1 flex items-center gap-1">
                 <span
@@ -753,7 +785,9 @@ export function HeroGrid({
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4" style={{ color: 'var(--accent)' }} />
                   <h2 className="theme-heading text-lg font-bold m-0">
-                    Интерактивные советники ({readyHeroes.length})
+                    {allHeroesReady
+                      ? `Все герои (${readyHeroes.length})`
+                      : `Интерактивные советники (${readyHeroes.length})`}
                   </h2>
                 </div>
                 {showHints && (
@@ -766,8 +800,8 @@ export function HeroGrid({
               <div
                 className={
                   isEsports
-                    ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5'
-                    : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5'
+                    ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-6 gap-2.5'
+                    : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5'
                 }
               >
                 {readyHeroes.map((h) => renderReadyCard(h))}

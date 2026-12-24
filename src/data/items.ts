@@ -3637,4 +3637,341 @@ export const ITEMS: Record<string, ItemEntry> = {
       "sniper"
     ]
   },
+  "echo-sabre": {
+    "id": "echo-sabre",
+    "name": "Echo Sabre",
+    "cost": 2700,
+    "category": "Урон",
+    "img": "./assets/items/echo-sabre.webp",
+    "stats": [
+      "+20 урон",
+      "+15 сила",
+      "+1,75 реген маны"
+    ],
+    "components": "Ogre Axe (1000) + Broadsword (1000) + Void Stone (700)",
+    "recipeParts": [
+      { "name": "Ogre Axe", "img": "./assets/items/ogre-axe.webp", "cost": 1000 },
+      { "name": "Broadsword", "img": "./assets/items/broadsword.webp", "cost": 1000 },
+      { "name": "Void Stone", "img": "./assets/items/void-stone.webp", "cost": 700 }
+    ],
+    "poolHeroIds": [
+      "legion_commander", "kunkka", "mars", "troll_warlord", "kez", "marci", "axe", "dawnbreaker", "ursa"
+    ],
+    "isRelic": false,
+    "effect": "Двойная атака в ближнем бою (перезарядка 5 с) с замедлением цели на 100% на 0,8 с; отличный ранний темповый слот и база под Harpoon.",
+    "recommendedFor": [
+      "kez", "marci", "kunkka", "axe", "dawnbreaker", "ursa"
+    ]
+  },
+  "harpoon": {
+    "id": "harpoon",
+    "name": "Harpoon",
+    "cost": 4700,
+    "category": "Урон",
+    "img": "./assets/items/harpoon.webp",
+    "stats": [
+      "+25 урон",
+      "+30 сила",
+      "+15 ловкость",
+      "+25 дальность атаки (ближний бой)",
+      "+2,5 реген маны"
+    ],
+    "components": "Echo Sabre (2700) + Dragon Lance (2000)",
+    "recipeParts": [
+      { "name": "Echo Sabre", "img": "./assets/items/echo-sabre.webp", "cost": 2700 },
+      { "name": "Dragon Lance", "img": "./assets/items/dragon-lance.webp", "cost": 2000 }
+    ],
+    "poolHeroIds": [
+      "legion_commander", "kunkka", "mars", "troll_warlord", "kez", "marci", "axe", "dawnbreaker", "ursa"
+    ],
+    "isRelic": false,
+    "effect": "Улучшение Echo Sabre: двойной удар с замедлением + активный гарпун, притягивающий героя и врага навстречу друг другу.",
+    "recommendedFor": [
+      "kez", "marci", "kunkka", "axe", "dawnbreaker", "ursa"
+    ]
+  },
+  "skadi": {
+    "id": "skadi",
+    "name": "Eye of Skadi",
+    "cost": 5900,
+    "category": "Защита и лечение",
+    "img": "./assets/items/skadi.webp",
+    "stats": [
+      "+32 ко всем атрибутам"
+    ],
+    "components": "Ultimate Orb (2800) + Ultimate Orb (2800) + Orb of Frost (300)",
+    "recipeParts": [
+      { "name": "Ultimate Orb", "img": "./assets/items/ultimate-orb.webp", "cost": 2800 },
+      { "name": "Ultimate Orb", "img": "./assets/items/ultimate-orb.webp", "cost": 2800 },
+      { "name": "Orb of Frost", "img": "./assets/items/orb-of-frost.webp", "cost": 300 }
+    ],
+    "poolHeroIds": [
+      "sniper", "windranger", "kunkka", "troll_warlord", "kez", "gyrocopter", "ursa", "arc_warden"
+    ],
+    "isRelic": false,
+    "effect": "Атаки замедляют передвижение врагов на 20%/40%, скорость атаки на 25 и режут восстановление здоровья на 50% на 3 с.",
+    "recommendedFor": [
+      "kez", "sniper", "kunkka", "gyrocopter", "ursa", "arc_warden"
+    ]
+  },
+  "cyclone": {
+    "id": "cyclone",
+    "name": "Eul's Scepter of Divinity",
+    "cost": 2600,
+    "category": "Магия и КД",
+    "img": "./assets/items/cyclone.webp",
+    "stats": [
+      "+10 интеллект",
+      "+2,5 реген маны",
+      "+20 скорость передвижения"
+    ],
+    "components": "Staff of Wizardry (1000) + Void Stone (700) + Wind Lace (225) + Рецепт (675)",
+    "recipeParts": [
+      { "name": "Staff of Wizardry", "img": "./assets/items/staff-of-wizardry.webp", "cost": 1000 },
+      { "name": "Void Stone", "img": "./assets/items/void-stone.webp", "cost": 700 },
+      { "name": "Wind Lace", "img": "./assets/items/wind-lace.webp", "cost": 225 },
+      { "name": "Рецепт", "img": "./assets/items/enchantment-paper.webp", "cost": 675 }
+    ],
+    "poolHeroIds": [
+      "snapfire", "sniper", "windranger", "kunkka", "mars", "troll_warlord", "kez", "lina", "marci", "muerta", "timbersaw", "axe", "gyrocopter", "hoodwink", "void_spirit", "dazzle", "venomancer", "ursa", "spirit_breaker", "mirana", "crystal_maiden", "oracle", "invoker", "dark_seer", "keeper_of_the_light", "bex_bogg", "arc_warden", "techies", "largo"
+    ],
+    "isRelic": false,
+    "effect": "Поднимает героя или врага в вихрь на 2,5 с (неуязвимость + базовое развеивание) и собирается дальше в Wind Waker.",
+    "recommendedFor": [
+      "kunkka", "dazzle", "crystal_maiden", "invoker", "oracle", "keeper_of_the_light"
+    ]
+  },
+  "overwhelming-blink": {
+    "id": "overwhelming-blink",
+    "name": "Overwhelming Blink",
+    "cost": 6800,
+    "category": "Защита и лечение",
+    "img": "./assets/items/overwhelming-blink.webp",
+    "stats": [
+      "+25 сила"
+    ],
+    "components": "Blink Dagger (2250) + Reaver (2800) + Рецепт (1750)",
+    "recipeParts": [
+      { "name": "Blink Dagger", "img": "./assets/items/blink.webp", "cost": 2250 },
+      { "name": "Reaver", "img": "./assets/items/reaver.webp", "cost": 2800 },
+      { "name": "Рецепт", "img": "./assets/items/enchantment-paper.webp", "cost": 1750 }
+    ],
+    "poolHeroIds": [
+      "legion_commander", "kunkka", "mars", "marci", "timbersaw", "axe", "dawnbreaker", "spirit_breaker", "invoker", "dark_seer", "bex_bogg"
+    ],
+    "isRelic": false,
+    "effect": "Телепортация на 1200: в радиусе 800 наносит 100 + 50% силы сразу и ещё 100% за 4,5 с, замедляя движение на 35% и атаки на 70.",
+    "recommendedFor": [
+      "axe", "marci", "kunkka", "timbersaw", "dark_seer", "mars", "dawnbreaker"
+    ]
+  },
+  "swift-blink": {
+    "id": "swift-blink",
+    "name": "Swift Blink",
+    "cost": 6800,
+    "category": "Урон",
+    "img": "./assets/items/swift-blink.webp",
+    "stats": [
+      "+25 ловкость"
+    ],
+    "components": "Blink Dagger (2250) + Eaglesong (2800) + Рецепт (1750)",
+    "recipeParts": [
+      { "name": "Blink Dagger", "img": "./assets/items/blink.webp", "cost": 2250 },
+      { "name": "Eaglesong", "img": "./assets/items/eagle.webp", "cost": 2800 },
+      { "name": "Рецепт", "img": "./assets/items/enchantment-paper.webp", "cost": 1750 }
+    ],
+    "poolHeroIds": [
+      "sniper", "windranger", "troll_warlord", "kez", "muerta", "gyrocopter", "hoodwink", "ursa", "mirana", "arc_warden"
+    ],
+    "isRelic": false,
+    "effect": "Телепортация на 1200 с бонусом +40% к скорости передвижения (сквозь юнитов) и +35 к ловкости на 6 с.",
+    "recommendedFor": [
+      "kez", "sniper", "mirana", "hoodwink", "gyrocopter", "ursa"
+    ]
+  },
+  "arcane-blink": {
+    "id": "arcane-blink",
+    "name": "Arcane Blink",
+    "cost": 6800,
+    "category": "Магия и КД",
+    "img": "./assets/items/arcane-blink.webp",
+    "stats": [
+      "+25 интеллект"
+    ],
+    "components": "Blink Dagger (2250) + Mystic Staff (2800) + Рецепт (1750)",
+    "recipeParts": [
+      { "name": "Blink Dagger", "img": "./assets/items/blink.webp", "cost": 2250 },
+      { "name": "Mystic Staff", "img": "./assets/items/mystic-staff.webp", "cost": 2800 },
+      { "name": "Рецепт", "img": "./assets/items/enchantment-paper.webp", "cost": 1750 }
+    ],
+    "poolHeroIds": [
+      "lina", "timbersaw", "void_spirit", "dazzle", "crystal_maiden", "oracle", "invoker", "dark_seer", "keeper_of_the_light", "bex_bogg", "techies"
+    ],
+    "isRelic": false,
+    "effect": "Телепортация на 1400 с мгновенным восстановлением 250 здоровья и 100 маны.",
+    "recommendedFor": [
+      "techies", "timbersaw", "void_spirit", "lina", "crystal_maiden", "dark_seer", "invoker"
+    ]
+  },
+  "crimson-guard": {
+    "id": "crimson-guard",
+    "name": "Crimson Guard",
+    "cost": 3725,
+    "category": "Защита и лечение",
+    "img": "./assets/items/crimson-guard.webp",
+    "stats": [
+      "+250 здоровье",
+      "+9 реген здоровья",
+      "+5 броня"
+    ],
+    "components": "Vanguard (1700) + Buckler (425) + Helm of Iron Will (975) + Рецепт (625)",
+    "recipeParts": [
+      { "name": "Vanguard", "img": "./assets/items/vanguard.webp", "cost": 1700 },
+      { "name": "Buckler", "img": "./assets/items/buckler.webp", "cost": 425 },
+      { "name": "Helm of Iron Will", "img": "./assets/items/helm-of-iron-will.webp", "cost": 975 },
+      { "name": "Рецепт", "img": "./assets/items/enchantment-paper.webp", "cost": 625 }
+    ],
+    "poolHeroIds": [
+      "legion_commander", "kunkka", "mars", "marci", "timbersaw", "axe", "dawnbreaker", "venomancer", "spirit_breaker", "bex_bogg", "largo"
+    ],
+    "isRelic": false,
+    "effect": "Аура +2 брони и активный блок урона всей команде в радиусе 1200 на 7 с (70 + 2% макс. здоровья владельца с каждой атаки).",
+    "recommendedFor": [
+      "timbersaw", "axe", "kunkka", "mars", "dawnbreaker", "spirit_breaker"
+    ]
+  },
+  "consecrated-wraps": {
+    "id": "consecrated-wraps",
+    "name": "Consecrated Wraps",
+    "cost": 2600,
+    "category": "Защита и лечение",
+    "img": "./assets/items/consecrated-wraps.webp",
+    "stats": [
+      "+250 здоровье",
+      "+12% сопр. магии",
+      "+5 ко всем атрибутам"
+    ],
+    "components": "Vitality Booster (1000) + Shawl (450) + Crown (450) + Рецепт (700)",
+    "recipeParts": [
+      { "name": "Vitality Booster", "img": "./assets/items/vitality-booster.webp", "cost": 1000 },
+      { "name": "Shawl", "img": "./assets/items/shawl.webp", "cost": 450 },
+      { "name": "Crown", "img": "./assets/items/crown.webp", "cost": 450 },
+      { "name": "Рецепт", "img": "./assets/items/enchantment-paper.webp", "cost": 700 }
+    ],
+    "poolHeroIds": [
+      "legion_commander", "mars", "marci", "timbersaw", "axe", "dawnbreaker", "dazzle", "spirit_breaker", "crystal_maiden", "oracle", "dark_seer", "keeper_of_the_light", "bex_bogg", "techies", "largo"
+    ],
+    "isRelic": false,
+    "effect": "Накапливает до 3 зарядов (раз в 4 с, +15% скорости передвижения) и при получении урона даёт барьер на 120 за заряд (до 360) на 5 с.",
+    "recommendedFor": [
+      "marci", "timbersaw", "axe", "crystal_maiden", "dark_seer", "techies"
+    ]
+  },
+  "manta": {
+    "id": "manta",
+    "name": "Manta Style",
+    "cost": 4550,
+    "category": "Урон",
+    "img": "./assets/items/manta.webp",
+    "stats": [
+      "+26 ловкость",
+      "+10 сила",
+      "+10 интеллект",
+      "+15 скорость атаки",
+      "+6% скорость передвижения"
+    ],
+    "components": "Yasha (2000) + Diadem (1000) + Рецепт (1550)",
+    "recipeParts": [
+      { "name": "Yasha", "img": "./assets/items/yasha.webp", "cost": 2000 },
+      { "name": "Diadem", "img": "./assets/items/diadem.webp", "cost": 1000 },
+      { "name": "Рецепт", "img": "./assets/items/enchantment-paper.webp", "cost": 1550 }
+    ],
+    "poolHeroIds": [
+      "kez", "mirana", "arc_warden"
+    ],
+    "isRelic": false,
+    "effect": "Снимает негативные эффекты (базовое развеивание) и создаёт 2 иллюзии на 18 с для дополнительного урона и сброса фокуса.",
+    "recommendedFor": [
+      "kez", "mirana", "arc_warden"
+    ]
+  },
+  "monkey-king-bar": {
+    "id": "monkey-king-bar",
+    "name": "Monkey King Bar",
+    "cost": 5000,
+    "category": "Урон",
+    "img": "./assets/items/monkey-king-bar.webp",
+    "stats": [
+      "+55 урон",
+      "+50 скорость атаки"
+    ],
+    "components": "Demon Edge (2200) + Blitz Knuckles (1000) + Quarterstaff (900) + Рецепт (900)",
+    "recipeParts": [
+      { "name": "Demon Edge", "img": "./assets/items/demon-edge.webp", "cost": 2200 },
+      { "name": "Blitz Knuckles", "img": "./assets/items/blitz-knuckles.webp", "cost": 1000 },
+      { "name": "Quarterstaff", "img": "./assets/items/quarterstaff.webp", "cost": 900 },
+      { "name": "Рецепт", "img": "./assets/items/enchantment-paper.webp", "cost": 900 }
+    ],
+    "poolHeroIds": [
+      "sniper", "windranger"
+    ],
+    "isRelic": false,
+    "effect": "Каждая атака с шансом 80% пробивает уклонение и наносит дополнительно 70 магического урона — отлично работает с быстрыми атаками.",
+    "recommendedFor": [
+      "sniper", "windranger"
+    ]
+  },
+  "bloodthorn": {
+    "id": "bloodthorn",
+    "name": "Bloodthorn",
+    "cost": 6250,
+    "category": "Урон",
+    "img": "./assets/items/bloodthorn.webp",
+    "stats": [
+      "+70 скорость атаки",
+      "+25 интеллект",
+      "+20 урон",
+      "+4 реген маны"
+    ],
+    "components": "Orchid Malevolence (3275) + Oblivion Staff (1625) + Рецепт (1350)",
+    "recipeParts": [
+      { "name": "Orchid Malevolence", "img": "./assets/items/orchid.webp", "cost": 3275 },
+      { "name": "Oblivion Staff", "img": "./assets/items/oblivion-staff.webp", "cost": 1625 },
+      { "name": "Рецепт", "img": "./assets/items/enchantment-paper.webp", "cost": 1350 }
+    ],
+    "poolHeroIds": [
+      "invoker"
+    ],
+    "isRelic": false,
+    "effect": "Накладывает безмолвие на 5 с, даёт верный удар и +50 доп. урона с атак по цели; в конце наносит ещё 60% от всего полученного целью урона.",
+    "recommendedFor": [
+      "invoker"
+    ]
+  },
+  "phase-boots": {
+    "id": "phase-boots",
+    "name": "Phase Boots",
+    "cost": 1450,
+    "category": "Обувь",
+    "img": "./assets/items/phase-boots.webp",
+    "stats": [
+      "+55 / +45 скорость передвижения",
+      "+15 урон",
+      "+4 броня"
+    ],
+    "components": "Boots of Speed (500) + Chainmail (500) + Blades of Attack (450)",
+    "recipeParts": [
+      { "name": "Boots of Speed", "img": "./assets/items/boots.webp", "cost": 500 },
+      { "name": "Chainmail", "img": "./assets/items/chainmail.webp", "cost": 500 },
+      { "name": "Blades of Attack", "img": "./assets/items/blades-of-attack.webp", "cost": 450 }
+    ],
+    "poolHeroIds": [
+      "legion_commander", "snapfire", "sniper", "kunkka", "mars", "troll_warlord", "kez", "lina", "marci", "muerta", "axe", "gyrocopter", "void_spirit", "dawnbreaker", "venomancer", "ursa", "spirit_breaker", "mirana"
+    ],
+    "isRelic": false,
+    "effect": "Активное ускорение (+20% в ближнем бою / +10% в дальнем на 3 с) с прохождением сквозь юнитов — особенно сильно разгоняет урон Spirit Breaker.",
+    "recommendedFor": [
+      "spirit_breaker", "axe", "kunkka", "ursa"
+    ]
+  },
 };
