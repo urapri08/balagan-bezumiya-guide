@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Clock, Eye, Shield, Sparkles, Swords, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, ArrowLeft, Clock, Eye, Search, Shield, Skull, Sparkles, Swords, Users, X } from 'lucide-react';
 import { BOSSES, DIFFICULTY_LEVELS, PATCH_1217_HIGHLIGHTS, ROUND_STAGES } from '../data/bosses';
+import { BESTIARY, type BestiaryFaction } from '../data/bestiary';
 import { BACKSTAGE_GUESTS, NPC_AFFIXES } from '../data/guests';
 
-type BossSection = 'bosses' | 'guests' | 'rounds';
+type BossSection = 'bosses' | 'bestiary' | 'guests' | 'rounds';
 
 interface BossesRoundsProps {
   showHints: boolean;
@@ -23,6 +24,23 @@ export function BossesRounds({
   const [section, setSection] = useState<BossSection>(initialSection);
   const [stageFilter, setStageFilter] = useState<'ALL' | '4' | '9' | '14'>('ALL');
   const [selectedBossId, setSelectedBossId] = useState<string | null>(null);
+  const [bestiaryFaction, setBestiaryFaction] = useState<'ALL' | BestiaryFaction>('ALL');
+  const [bestiaryRole, setBestiaryRole] = useState<'ALL' | 'elite' | 'wave'>('ALL');
+  const [bestiarySearch, setBestiarySearch] = useState('');
+
+  const filteredBestiary = useMemo(() => {
+    const q = bestiarySearch.trim().toLowerCase();
+    return BESTIARY.filter((e) => {
+      if (bestiaryFaction !== 'ALL' && !e.factions.includes(bestiaryFaction)) return false;
+      if (bestiaryRole === 'elite' && e.role === 'Волна') return false;
+      if (bestiaryRole === 'wave' && e.role !== 'Волна') return false;
+      if (q) {
+        const hay = `${e.nameRu} ${e.nameEn} ${e.abilities.join(' ')} ${e.tactic}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [bestiaryFaction, bestiaryRole, bestiarySearch]);
 
   useEffect(() => {
     setSection(initialSection);
@@ -76,6 +94,7 @@ export function BossesRounds({
           {(
             [
               { id: 'bosses', label: 'Боссы (7)', icon: Shield },
+              { id: 'bestiary', label: `Бестиарий (${BESTIARY.length})`, icon: Skull },
               { id: 'guests', label: 'Гости', icon: Users },
               { id: 'rounds', label: 'Раунды 1–15', icon: Swords },
             ] as const
@@ -331,6 +350,199 @@ export function BossesRounds({
         </div>
       )}
 
+      {/* SECTION 1B: BESTIARY (27 VERIFIED ENEMIES, CAPTAINS & MINI-BOSSES) */}
+      {section === 'bestiary' && (
+        <div className="space-y-3.5">
+          <div className="t-card p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(['ALL', 'Клоуны', 'Лягушки', 'Вселенские ужасы'] as const).map((fac) => (
+                  <button
+                    key={fac}
+                    type="button"
+                    onClick={() => setBestiaryFaction(fac)}
+                    className="px-3 py-1.5 min-h-[44px] sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer border"
+                    style={
+                      bestiaryFaction === fac
+                        ? { background: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-text)' }
+                        : { background: 'var(--bg-page)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }
+                    }
+                  >
+                    {fac === 'ALL' ? 'Все фракции' : fac}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    ['ALL', 'Все'],
+                    ['elite', 'Мини-боссы и капитаны'],
+                    ['wave', 'Волны'],
+                  ] as const
+                ).map(([val, lbl]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setBestiaryRole(val)}
+                    className="px-2.5 py-1 min-h-[44px] sm:min-h-[32px] text-xs font-bold t-pill cursor-pointer border"
+                    style={
+                      bestiaryRole === val
+                        ? { background: 'var(--accent-soft)', borderColor: 'var(--border-strong)', color: 'var(--accent)' }
+                        : { background: 'var(--bg-page)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }
+                    }
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="relative flex-1 min-w-[220px] max-w-md">
+                <Search
+                  className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style={{ color: 'var(--text-muted)' }}
+                />
+                <input
+                  type="text"
+                  value={bestiarySearch}
+                  onChange={(e) => setBestiarySearch(e.target.value)}
+                  placeholder="Поиск по названию или способности..."
+                  aria-label="Поиск по бестиарию"
+                  className="w-full min-h-[44px] sm:min-h-[36px] pl-9 pr-10 py-1.5 text-[13px] t-pill outline-none"
+                  style={{
+                    background: 'var(--bg-page)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-main)',
+                  }}
+                />
+                {bestiarySearch && (
+                  <button
+                    type="button"
+                    aria-label="Очистить поиск"
+                    onClick={() => setBestiarySearch('')}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 t-pill flex items-center justify-center cursor-pointer border-0"
+                    style={{ background: 'transparent', color: 'var(--text-muted)' }}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Показано: <strong style={{ color: 'var(--text-main)' }}>{filteredBestiary.length}</strong> из {BESTIARY.length} • базовое HP (растёт от сложности)
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {filteredBestiary.map((en) => {
+              const isMini = en.role === 'Мини-босс';
+              const isCap = en.role === 'Капитан';
+              const isThemeIcon = en.img.includes('theme-');
+              return (
+                <div
+                  key={en.id}
+                  className={`t-card p-3.5 space-y-2.5 ${isMini ? 't-card-featured' : ''}`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className="w-14 h-14 rounded-xl border shrink-0 overflow-hidden flex items-center justify-center"
+                      style={{
+                        background: 'var(--bg-page)',
+                        borderColor: isMini ? 'var(--danger)' : isCap ? 'var(--border-strong)' : 'var(--border-subtle)',
+                      }}
+                    >
+                      <img
+                        src={en.img}
+                        alt={en.nameRu}
+                        loading="lazy"
+                        decoding="async"
+                        className={
+                          isThemeIcon
+                            ? 'w-full h-full object-contain p-1.5'
+                            : en.img.includes('_vert.')
+                              ? 'w-full h-full object-cover object-top'
+                              : 'w-full h-full object-cover object-center'
+                        }
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className="text-xs font-bold px-2 py-0.5 t-pill"
+                          style={
+                            isMini
+                              ? { background: 'var(--danger-soft)', color: 'var(--danger)' }
+                              : isCap
+                                ? { background: 'var(--accent-soft)', color: 'var(--accent)' }
+                                : { background: 'var(--bg-page)', color: 'var(--text-muted)' }
+                          }
+                        >
+                          {en.role}
+                        </span>
+                        {en.factions.map((f) => (
+                          <span
+                            key={f}
+                            className="text-xs px-1.5 py-0.5 rounded"
+                            style={{ background: 'var(--bg-page)', color: 'var(--text-muted)' }}
+                          >
+                            {f}
+                          </span>
+                        ))}
+                      </div>
+                      <h3 className="theme-heading text-base font-bold m-0 leading-snug" style={{ color: 'var(--text-main)' }}>
+                        {en.nameRu}{' '}
+                        <span className="text-xs font-normal font-mono" style={{ color: 'var(--text-muted)' }}>
+                          ({en.nameEn})
+                        </span>
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 text-xs">
+                    <span className="t-panel px-2 py-0.5">
+                      <span style={{ color: 'var(--text-muted)' }}>HP: </span>
+                      <strong className="font-mono" style={{ color: 'var(--text-main)' }}>
+                        {en.hp.toLocaleString('ru-RU')}
+                      </strong>
+                    </span>
+                    <span className="t-panel px-2 py-0.5" style={{ color: 'var(--text-muted)' }}>
+                      {en.attackType}
+                    </span>
+                    <span className="t-panel px-2 py-0.5 font-mono" style={{ color: 'var(--accent)' }}>
+                      R{en.rounds.join(', ')}
+                    </span>
+                  </div>
+
+                  {en.abilities.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {en.abilities.map((ab) => (
+                        <span
+                          key={ab}
+                          className="text-xs font-mono font-bold px-2 py-0.5 t-pill border"
+                          style={{
+                            background: 'var(--bg-page)',
+                            borderColor: 'var(--border-subtle)',
+                            color: 'var(--text-main)',
+                          }}
+                        >
+                          {ab}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <p className="text-[13px] m-0 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    {en.tactic}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* SECTION 2: BACKSTAGE NEUTRAL GUESTS + ALL 20 STRUCTURED NPC AFFIXES */}
       {section === 'guests' && (
         <div className="space-y-4">
@@ -396,7 +608,7 @@ export function BossesRounds({
                             ? 'w-9 h-9 object-contain'
                             : guest.img.includes('/grades/')
                               ? 'w-full h-full object-contain p-1.5'
-                              : guest.img.includes('_vert.jpg')
+                              : guest.img.includes('_vert.')
                                 ? 'w-full h-full object-cover object-top'
                                 : 'w-full h-full object-cover object-center'
                         }

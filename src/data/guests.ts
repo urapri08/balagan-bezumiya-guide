@@ -42,7 +42,7 @@ export const BACKSTAGE_GUESTS: BackstageGuest[] = [
     id: 'keeno',
     nameRu: 'Смышлик',
     nameEn: 'Keeno',
-    img: './assets/upgrades/cooldown_reduction.svg',
+    img: './assets/guests/keeno-face.webp',
     rounds: 'Между раундами',
     category: 'Сделка с плюсом и минусом',
     offers: [
@@ -62,7 +62,7 @@ export const BACKSTAGE_GUESTS: BackstageGuest[] = [
     id: 'krepysh',
     nameRu: 'Крепыш (Кентавр-силач)',
     nameEn: 'Grow / Shrink',
-    img: './assets/upgrades/vitality.svg',
+    img: './assets/guests/krepysh.webp',
     rounds: 'Между раундами',
     category: 'Сделка с плюсом и минусом',
     offers: [
@@ -82,7 +82,7 @@ export const BACKSTAGE_GUESTS: BackstageGuest[] = [
     id: 'bryzgun',
     nameRu: 'Брызгун',
     nameEn: 'Splash / Plunge',
-    img: './assets/upgrades/all_attributes.svg',
+    img: './assets/guests/bryzgun.webp',
     rounds: 'Между раундами',
     category: 'Сделка с плюсом и минусом',
     offers: [
@@ -152,7 +152,7 @@ export const BACKSTAGE_GUESTS: BackstageGuest[] = [
     id: 'zappy',
     nameRu: 'Электрик',
     nameEn: 'Zappy',
-    img: './assets/upgrades/spell_amp.svg',
+    img: './assets/guests/zappy.webp',
     rounds: 'Между раундами',
     category: 'Сделка с плюсом и минусом',
     offers: [
@@ -172,7 +172,7 @@ export const BACKSTAGE_GUESTS: BackstageGuest[] = [
     id: 'asmodeal',
     nameRu: 'Асмодель',
     nameEn: 'Asmodeal',
-    img: './assets/grades/life.webp',
+    img: './assets/guests/asmodeal-face.webp',
     rounds: 'Раунды 2–9',
     category: 'Сделка с плюсом и минусом',
     offers: [
@@ -192,7 +192,7 @@ export const BACKSTAGE_GUESTS: BackstageGuest[] = [
     id: 'pogo',
     nameRu: 'Пого',
     nameEn: 'Pogo',
-    img: './assets/grades/reroll.webp',
+    img: './assets/guests/pogo-face.webp',
     rounds: 'Между раундами',
     category: 'Сделка с плюсом и минусом',
     offers: [
@@ -212,7 +212,7 @@ export const BACKSTAGE_GUESTS: BackstageGuest[] = [
     id: 'crumpy',
     nameRu: 'Помятыш',
     nameEn: 'Crumpy',
-    img: './assets/grades/grade-legendary.webp',
+    img: './assets/guests/crumpy.webp',
     rounds: 'После боссов (раунды 4 и 9)',
     category: 'Особая услуга за кулисами',
     offers: [
@@ -232,7 +232,7 @@ export const BACKSTAGE_GUESTS: BackstageGuest[] = [
     id: 'utility_guests',
     nameRu: 'Проносчик, Ковщик, Копирка, Переработус, Дузя и Яйкин',
     nameEn: 'Shifty / Smitty / Ditto / Recycleseus / Doozy / Eggmund',
-    img: './assets/upgrades/starting_gold.svg',
+    img: './assets/guests/cogsnout-face.webp',
     rounds: 'Раунды 1–13',
     category: 'Особая услуга за кулисами',
     offers: [

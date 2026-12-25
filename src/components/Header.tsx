@@ -1,4 +1,4 @@
-import { BookOpen, Database, HelpCircle, Shield, Swords, Type, Zap, Sparkles } from 'lucide-react';
+import { BookOpen, Database, Grid3X3, HelpCircle, Shield, Swords, Type, Zap, Sparkles } from 'lucide-react';
 import type { AppTab, FontPreset, ThemeMode } from '../types/game';
 
 interface HeaderProps {
@@ -13,6 +13,7 @@ interface HeaderProps {
   onSelectTab: (tab: AppTab) => void;
   onGoHome: () => void;
   onOpenSources?: () => void;
+  onOpenShuffle?: () => void;
 }
 
 export function Header({
@@ -27,6 +28,7 @@ export function Header({
   onSelectTab,
   onGoHome,
   onOpenSources,
+  onOpenShuffle,
 }: HeaderProps) {
   return (
     <header
@@ -120,8 +122,26 @@ export function Header({
           })}
         </nav>
 
-        {/* Right: Sources + Font Toggle + Hints Toggle + View Density Switcher (Подробная / HUD, only inside a Hero Advisor) */}
+        {/* Right: Shuffle Helper + Sources + Font Toggle + Hints Toggle + View Density Switcher */}
         <div className="order-2 lg:order-3 flex items-center gap-1 sm:gap-1.5 shrink-0">
+          {onOpenShuffle && (
+            <button
+              type="button"
+              onClick={onOpenShuffle}
+              aria-label="Трекер мини-игры Напёрстки (4×6)"
+              title="Трекер мини-игры «Напёрстки» (Mystery Shuffle 4×6) — запись, авто-распознавание и карта"
+              className="w-11 h-11 sm:w-9 sm:h-9 xl:w-auto xl:h-auto xl:px-2.5 xl:py-1.5 xl:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
+              style={{
+                background: 'var(--accent-soft)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--accent)',
+              }}
+            >
+              <Grid3X3 className="w-4 h-4 xl:w-3.5 xl:h-3.5 shrink-0" />
+              <span className="hidden xl:inline">Напёрстки</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenSources}

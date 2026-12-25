@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { HEROES } from './data/heroes';
 import { hasHeroGuide, loadHeroGuide } from './data/guides';
 import { usePersistentState } from './hooks/usePersistentState';
@@ -9,6 +9,10 @@ import { ItemsCatalog } from './components/ItemsCatalog';
 import { BossesRounds } from './components/BossesRounds';
 import { DataSourcesModal } from './components/DataSourcesModal';
 import type { AppTab, FontPreset, RunLoadout, ThemeMode, Wave1HeroGuide } from './types/game';
+
+const ShuffleHelperModal = lazy(() =>
+  import('./components/ShuffleHelperModal').then((m) => ({ default: m.ShuffleHelperModal }))
+);
 
 const EMPTY_LOADOUT: RunLoadout = { souvenirs: [], items: [], components: {}, affixStacks: {} };
 
@@ -23,10 +27,10 @@ function normalizeLoadout(raw?: RunLoadout): RunLoadout {
 }
 
 export type HeroSubTab = 'advisor' | 'progression' | 'encounters';
-export type BossesSection = 'bosses' | 'guests' | 'rounds';
+export type BossesSection = 'bosses' | 'bestiary' | 'guests' | 'rounds';
 
 const HERO_SUB_TABS = new Set<HeroSubTab>(['advisor', 'progression', 'encounters']);
-const BOSSES_SECTIONS = new Set<BossesSection>(['bosses', 'guests', 'rounds']);
+const BOSSES_SECTIONS = new Set<BossesSection>(['bosses', 'bestiary', 'guests', 'rounds']);
 
 interface RouteState {
   tab: AppTab;
@@ -122,6 +126,7 @@ export function App() {
   const [bossesSection, setBossesSection] = useState<BossesSection>(initialRoute.bossesSection);
   const [returnHeroId, setReturnHeroId] = useState<string | null>(null);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [shuffleOpen, setShuffleOpen] = useState(false);
   const [selectedGuide, setSelectedGuide] = useState<Wave1HeroGuide | null>(null);
   const [guideLoading, setGuideLoading] = useState(false);
 
@@ -264,6 +269,7 @@ export function App() {
         onSelectTab={handleSelectTab}
         onGoHome={() => handleSelectTab('heroes')}
         onOpenSources={() => setSourcesOpen(true)}
+        onOpenShuffle={() => setShuffleOpen(true)}
       />
 
       <main
@@ -322,6 +328,11 @@ export function App() {
       </main>
 
       {sourcesOpen && <DataSourcesModal onClose={() => setSourcesOpen(false)} />}
+      {shuffleOpen && (
+        <Suspense fallback={null}>
+          <ShuffleHelperModal open={shuffleOpen} onClose={() => setShuffleOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }
