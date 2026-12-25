@@ -123,7 +123,7 @@ export const PATCH_META = {
   "patchBuild": 7041,
   "patchDateIso": "2026-12-17",
   "patchLabel": "7.42a • сборка 7041 (17 дек.)",
-  "snapshot": "battlepass.ru, данные матчей на 23.12.2026 (107 180 матчей / 428 524 забега по сложности «Безумие»)",
+  "snapshot": "battlepass.ru, данные матчей на 24.12.2026 (110 366 матчей / 441 264 забега по сложности «Безумие»)",
   "bossTrueSightRadius": 3500,
   "largoDisabledSouvenirs": [
     "Voodoo Staff"

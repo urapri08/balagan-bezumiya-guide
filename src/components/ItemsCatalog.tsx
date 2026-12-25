@@ -587,7 +587,7 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Поиск предмета или эффекта..."
-              className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-10 py-2 text-[15px] t-pill outline-none"
+              className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-12 sm:pr-10 py-2 text-[15px] t-pill outline-none"
               style={{
                 background: 'var(--bg-page)',
                 border: '1px solid var(--border-subtle)',
@@ -599,7 +599,7 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                 type="button"
                 aria-label="Очистить поиск"
                 onClick={() => setSearch('')}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 t-pill flex items-center justify-center cursor-pointer border-0"
+                className="absolute right-0.5 sm:right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 t-pill flex items-center justify-center cursor-pointer border-0"
                 style={{ background: 'var(--surface-elevated)', color: 'var(--text-main)' }}
               >
                 <X className="w-4 h-4" />

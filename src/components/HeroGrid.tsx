@@ -206,70 +206,31 @@ export function HeroGrid({
     const isDone = completedSet.has(h.id);
 
     return (
-      <div
+      <article
         key={h.id}
-        onClick={() => onOpenHero(h.id)}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          // Не перехватываем Enter/Space, нажатые на вложенной кнопке победы
-          if (e.target !== e.currentTarget) return;
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onOpenHero(h.id);
-          }
-        }}
-        className="hero-tile cursor-pointer flex flex-col relative text-left"
+        className="hero-tile flex flex-col relative text-left"
         style={{
           borderColor: 'var(--accent)',
           boxShadow: '0 0 0 1px var(--accent), 0 8px 22px rgba(0,0,0,0.42)',
         }}
       >
+        <button
+          type="button"
+          onClick={() => onOpenHero(h.id)}
+          aria-label={`Открыть советник для ${h.name}`}
+          className="absolute inset-0 z-0 cursor-pointer bg-transparent border-0 p-0 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+        />
         {isEsports ? (
           <>
-            <div className="relative aspect-[16/9] w-full bg-black">
+            <div className="relative aspect-[16/9] w-full bg-black pointer-events-none">
               <img src={h.img} alt={h.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
               <span
                 className={`tier-${h.tier} absolute top-1.5 left-1.5 text-xs font-extrabold px-1.5 py-0.5 leading-none rounded`}
               >
                 {h.tier}
               </span>
-              {h.inProgress && (
-                <span
-                  className="absolute bottom-1.5 left-1.5 text-xs font-bold px-1.5 py-0.5 leading-none rounded border"
-                  title="Гайд уже работает по сборке 7041 и находится на доработке"
-                  style={{
-                    background: 'rgba(18, 13, 6, 0.88)',
-                    borderColor: 'var(--warn)',
-                    color: 'var(--warn)',
-                  }}
-                >
-                  На доработке
-                </span>
-              )}
-              <button
-                type="button"
-                aria-label={isDone ? `Снять отметку победы для ${h.name}` : `Отметить победу на ${h.name}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleCompleted(h.id);
-                }}
-                title={isDone ? 'Пройден на Короле кукол' : 'Отметить как пройденного'}
-                className="absolute top-0.5 right-0.5 w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center cursor-pointer border-0 bg-transparent"
-              >
-                <span
-                  className="w-6 h-6 rounded flex items-center justify-center border"
-                  style={{
-                    background: isDone ? 'var(--ok)' : 'rgba(8,11,17,0.82)',
-                    borderColor: isDone ? 'var(--ok)' : 'rgba(255,255,255,0.34)',
-                    color: isDone ? '#02150d' : '#e2e8f0',
-                  }}
-                >
-                  <Check className="w-3.5 h-3.5" />
-                </span>
-              </button>
             </div>
-            <div className="p-2 space-y-0.5">
+            <div className="p-2 space-y-0.5 relative pointer-events-none">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-bold text-[13px] truncate">{h.name}</span>
                 <span
@@ -284,10 +245,29 @@ export function HeroGrid({
                 {h.role}
               </div>
             </div>
+            <button
+              type="button"
+              aria-label={isDone ? `Снять отметку победы для ${h.name}` : `Отметить победу на ${h.name}`}
+              aria-pressed={isDone}
+              onClick={() => onToggleCompleted(h.id)}
+              title={isDone ? 'Пройден на Короле кукол' : 'Отметить как пройденного'}
+              className="absolute top-0.5 right-0.5 z-10 w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center cursor-pointer border-0 bg-transparent"
+            >
+              <span
+                className="w-6 h-6 rounded flex items-center justify-center border"
+                style={{
+                  background: isDone ? 'var(--ok)' : 'rgba(8,11,17,0.82)',
+                  borderColor: isDone ? 'var(--ok)' : 'rgba(255,255,255,0.34)',
+                  color: isDone ? '#02150d' : '#e2e8f0',
+                }}
+              >
+                <Check className="w-3.5 h-3.5" />
+              </span>
+            </button>
           </>
         ) : (
           <>
-            <div className="relative h-28 sm:h-32 w-full bg-black">
+            <div className="relative h-28 sm:h-32 w-full bg-black pointer-events-none">
               <img src={h.img} alt={h.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
               <div
                 className="absolute inset-0"
@@ -295,59 +275,21 @@ export function HeroGrid({
                   background: 'linear-gradient(180deg, rgba(15,15,19,0.08) 10%, rgba(22,21,27,0.96) 100%)',
                 }}
               />
-              <div className="absolute top-2 left-2 flex items-center gap-1.5">
-                <span className={`tier-${h.tier} text-xs font-extrabold px-2 py-0.5 rounded-md shadow`}>
-                  {h.tier}-тир
-                </span>
-                {h.inProgress && (
-                  <span
-                    className="text-xs font-bold px-2 py-0.5 t-pill border shadow"
-                    title="Гайд уже работает по сборке 7041 и находится на доработке"
-                    style={{
-                      background: 'rgba(18, 13, 6, 0.88)',
-                      borderColor: 'var(--warn)',
-                      color: 'var(--warn)',
-                    }}
-                  >
-                    На доработке
-                  </span>
-                )}
-              </div>
+              <span className={`tier-${h.tier} absolute top-2 left-2 text-xs font-extrabold px-2 py-0.5 rounded-md shadow`}>
+                {h.tier}-тир
+              </span>
 
-              <div className="absolute top-1 right-1 flex items-center gap-1">
-                <span
-                  className="text-xs font-semibold px-2 py-0.5 t-pill"
-                  title={h.cost === 0 ? 'Бесплатный стартовый герой' : 'Открывается за 100 шестерёнок'}
-                  style={{
-                    background: 'rgba(15,15,19,0.85)',
-                    color: h.cost === 0 ? 'var(--ok)' : '#e2d4ea',
-                    border: '1px solid rgba(255,255,255,0.18)',
-                  }}
-                >
-                  {h.cost === 0 ? 'Бесплатно' : '100 шест.'}
-                </span>
-                <button
-                  type="button"
-                  aria-label={isDone ? `Снять отметку победы для ${h.name}` : `Отметить победу на ${h.name}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleCompleted(h.id);
-                  }}
-                  title={isDone ? 'Пройден на Короле кукол (снять отметку)' : 'Отметить победу для Baby Roshan'}
-                  className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center cursor-pointer border-0 bg-transparent -mr-1"
-                >
-                  <span
-                    className="w-7 h-7 t-pill flex items-center justify-center border transition"
-                    style={{
-                      background: isDone ? 'var(--ok)' : 'rgba(15,15,19,0.85)',
-                      borderColor: isDone ? 'var(--ok)' : 'rgba(255,255,255,0.34)',
-                      color: isDone ? '#02150d' : '#e2e8f0',
-                    }}
-                  >
-                    <Check className="w-4 h-4" />
-                  </span>
-                </button>
-              </div>
+              <span
+                className="absolute top-2.5 right-11 sm:right-10 text-xs font-semibold px-2 py-0.5 t-pill"
+                title={h.cost === 0 ? 'Бесплатный стартовый герой' : 'Открывается за 100 шестерёнок'}
+                style={{
+                  background: 'rgba(15,15,19,0.85)',
+                  color: h.cost === 0 ? 'var(--ok)' : '#e2d4ea',
+                  border: '1px solid rgba(255,255,255,0.18)',
+                }}
+              >
+                {h.cost === 0 ? 'Бесплатно' : '100 шест.'}
+              </span>
 
               <div className="absolute bottom-2 left-3 right-3">
                 <div className="theme-heading font-bold text-base leading-tight text-white truncate">
@@ -359,7 +301,7 @@ export function HeroGrid({
               </div>
             </div>
 
-            <div className="p-3 pt-2 flex-1 flex flex-col justify-between gap-2">
+            <div className="p-3 pt-2 flex-1 flex flex-col justify-between gap-2 relative pointer-events-none">
               <p className="text-[15px] m-0 leading-relaxed line-clamp-2" style={{ color: 'var(--text-muted)' }}>
                 {h.shortNote}
               </p>
@@ -372,9 +314,29 @@ export function HeroGrid({
                 <span>Открыть советник →</span>
               </div>
             </div>
+
+            <button
+              type="button"
+              aria-label={isDone ? `Снять отметку победы для ${h.name}` : `Отметить победу на ${h.name}`}
+              aria-pressed={isDone}
+              onClick={() => onToggleCompleted(h.id)}
+              title={isDone ? 'Пройден на Короле кукол (снять отметку)' : 'Отметить победу для Baby Roshan'}
+              className="absolute top-1 right-0 z-10 w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center cursor-pointer border-0 bg-transparent"
+            >
+              <span
+                className="w-7 h-7 t-pill flex items-center justify-center border transition"
+                style={{
+                  background: isDone ? 'var(--ok)' : 'rgba(15,15,19,0.85)',
+                  borderColor: isDone ? 'var(--ok)' : 'rgba(255,255,255,0.34)',
+                  color: isDone ? '#02150d' : '#e2e8f0',
+                }}
+              >
+                <Check className="w-4 h-4" />
+              </span>
+            </button>
           </>
         )}
-      </div>
+      </article>
     );
   };
 
@@ -516,7 +478,7 @@ export function HeroGrid({
                   setSyncNotice(null);
                   setShareUrlFallback(null);
                 }}
-                className="min-h-[36px] px-2 text-[13px] font-semibold underline bg-transparent border-0 cursor-pointer inline-flex items-center"
+                className="min-h-[44px] sm:min-h-[36px] px-2 text-[13px] font-semibold underline bg-transparent border-0 cursor-pointer inline-flex items-center"
                 style={{ color: 'var(--text-muted)' }}
               >
                 {syncOpen ? 'Скрыть' : 'Перенос'}
@@ -537,7 +499,7 @@ export function HeroGrid({
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="px-2.5 py-1.5 min-h-[36px] font-bold t-pill cursor-pointer flex items-center gap-1.5 border"
+                  className="px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] font-bold t-pill cursor-pointer flex items-center gap-1.5 border"
                   style={{
                     background: 'var(--accent)',
                     borderColor: 'var(--accent)',
@@ -574,7 +536,7 @@ export function HeroGrid({
 
               <details className="pt-1">
                 <summary
-                  className="cursor-pointer font-semibold text-xs min-h-[36px] flex items-center select-none"
+                  className="cursor-pointer font-semibold text-xs min-h-[44px] sm:min-h-[36px] flex items-center select-none"
                   style={{ color: 'var(--text-muted)' }}
                 >
                   JSON-фолбэк
@@ -583,7 +545,7 @@ export function HeroGrid({
                   <button
                     type="button"
                     onClick={handleCopyJson}
-                    className="px-2.5 py-1.5 min-h-[36px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
+                    className="px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
                     style={{
                       background: 'var(--bg-page)',
                       borderColor: 'var(--border-strong)',
@@ -609,7 +571,7 @@ export function HeroGrid({
                     <button
                       type="button"
                       onClick={handleImportJson}
-                      className="px-2.5 py-1.5 min-h-[36px] font-bold t-pill cursor-pointer flex items-center gap-1 shrink-0 border"
+                      className="px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] font-bold t-pill cursor-pointer flex items-center gap-1 shrink-0 border"
                       style={{
                         background: 'var(--bg-page)',
                         borderColor: 'var(--border-subtle)',
@@ -641,7 +603,7 @@ export function HeroGrid({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Поиск героя (RU / EN)..."
-              className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-10 py-2 text-[15px] t-pill outline-none"
+              className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-12 sm:pr-10 py-2 text-[15px] t-pill outline-none"
               style={{
                 background: 'var(--bg-page)',
                 border: '1px solid var(--border-subtle)',
@@ -653,7 +615,7 @@ export function HeroGrid({
                 type="button"
                 aria-label="Очистить поиск"
                 onClick={() => setSearch('')}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 t-pill flex items-center justify-center cursor-pointer border-0"
+                className="absolute right-0.5 sm:right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 t-pill flex items-center justify-center cursor-pointer border-0"
                 style={{ background: 'var(--surface-elevated)', color: 'var(--text-main)' }}
               >
                 <X className="w-4 h-4" />

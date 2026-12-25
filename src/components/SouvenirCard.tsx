@@ -208,7 +208,7 @@ export function PersonalSouvenirCard({
         aria-pressed={isInspected}
         title="Подробный разбор сувенира"
         onClick={onInspect}
-        className="min-w-[36px] min-h-[36px] sm:min-w-[28px] sm:min-h-[28px] shrink-0 flex items-center justify-center cursor-pointer bg-transparent border-0 p-0"
+        className="min-w-[44px] min-h-[44px] sm:min-w-[28px] sm:min-h-[28px] shrink-0 flex items-center justify-center cursor-pointer bg-transparent border-0 p-0"
       >
         <span
           className="w-[26px] h-[26px] sm:w-[28px] sm:h-[28px] rounded-md flex items-center justify-center border transition"
@@ -266,7 +266,7 @@ export function SouvenirChip({
         type="button"
         onClick={onToggle}
         title={`${souvenir.name} — ${reason}`}
-        className={`${compact ? 'py-0.5 min-h-[30px]' : 'py-0.5 min-h-[36px] sm:min-h-[30px]'} flex items-center gap-1.5 min-w-0 cursor-pointer bg-transparent border-0 text-left`}
+        className="py-1 min-h-[44px] sm:py-0.5 sm:min-h-[30px] flex items-center gap-1.5 min-w-0 cursor-pointer bg-transparent border-0 text-left"
       >
         <EntityIcon
           src={souvenir.img}
@@ -298,7 +298,7 @@ export function SouvenirChip({
         aria-pressed={isInspected}
         title="Подробный разбор сувенира"
         onClick={onInspect}
-        className="min-w-[36px] min-h-[36px] sm:min-w-[26px] sm:min-h-[26px] shrink-0 flex items-center justify-center cursor-pointer bg-transparent border-0 p-0"
+        className="min-w-[44px] min-h-[44px] sm:min-w-[26px] sm:min-h-[26px] shrink-0 flex items-center justify-center cursor-pointer bg-transparent border-0 p-0"
       >
         <span
           className="w-[26px] h-[26px] rounded flex items-center justify-center border transition"

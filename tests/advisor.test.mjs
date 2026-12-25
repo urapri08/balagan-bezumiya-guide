@@ -1,0 +1,553 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import * as esbuild from 'esbuild';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+
+const ENTRY_FILES = {
+  heroes: 'src/data/heroes.ts',
+  items: 'src/data/items.ts',
+  truth7041: 'src/data/generated/truth_7041.ts',
+  wave1Guides: 'src/data/wave1Guides.ts',
+  batch1: 'src/data/guides/batch1_s_tier_carries.ts',
+  batch2: 'src/data/guides/batch2_tanks.ts',
+  batch3: 'src/data/guides/batch3_ranged_carries.ts',
+  batch4: 'src/data/guides/batch4_supports.ts',
+  batch5: 'src/data/guides/batch5_mages.ts',
+  advisor: 'src/engine/advisor.ts',
+};
+
+function loadModules() {
+  const entryPoints = Object.fromEntries(
+    Object.entries(ENTRY_FILES).map(([key, rel]) => [key, path.join(ROOT, rel)])
+  );
+  const built = esbuild.buildSync({
+    entryPoints,
+    bundle: true,
+    write: false,
+    format: 'cjs',
+    platform: 'node',
+    target: 'node20',
+    outdir: path.join(ROOT, '.virtual-test-out'),
+    logLevel: 'silent',
+  });
+
+  const mods = {};
+  for (const out of built.outputFiles) {
+    const key = path.basename(out.path, '.js');
+    const rel = ENTRY_FILES[key];
+    if (!rel) continue;
+    const absEntry = path.join(ROOT, rel);
+    const mod = { exports: {} };
+    const req = createRequire(absEntry);
+    const wrapper = vm.runInThisContext(
+      `(function(exports, require, module, __filename, __dirname) {\n${out.text}\n})`,
+      { filename: absEntry }
+    );
+    wrapper(mod.exports, req, mod, absEntry, path.dirname(absEntry));
+    mods[key] = mod.exports;
+  }
+  return mods;
+}
+
+const mods = loadModules();
+const { HEROES } = mods.heroes;
+const { ITEMS } = mods.items;
+const { TRUTH_HEROES } = mods.truth7041;
+const ALL_GUIDES = {
+  ...mods.wave1Guides.WAVE1_GUIDES,
+  ...mods.batch1.BATCH1_GUIDES,
+  ...mods.batch2.BATCH2_GUIDES,
+  ...mods.batch3.BATCH3_GUIDES,
+  ...mods.batch4.BATCH4_GUIDES,
+  ...mods.batch5.BATCH5_GUIDES,
+};
+
+const {
+  ITEM_ID_BY_NAME,
+  UPGRADED_BOOT_IDS,
+  getHeroCraftableItemIds,
+  getOwnedComponents,
+  getComponentKey,
+  getItemBuildStatus,
+  toggleOwnedComponent,
+  toggleRecipePart,
+  acquireCompletedItem,
+  removeCompletedItem,
+  computeHeroAdvisor,
+} = mods.advisor;
+
+const emptyLoadout = () => ({
+  souvenirs: [],
+  items: [],
+  components: {},
+  affixStacks: {},
+});
+
+test('ITEM_ID_BY_NAME maps nested catalog items dynamically', () => {
+  assert.equal(ITEM_ID_BY_NAME.get('Power Treads'), 'power-treads');
+  assert.equal(ITEM_ID_BY_NAME.get('Phase Boots'), 'phase-boots');
+  assert.equal(ITEM_ID_BY_NAME.get("Eul's Scepter of Divinity"), 'cyclone');
+  assert.equal(ITEM_ID_BY_NAME.get('Desolator'), 'desolator');
+  assert.equal(ITEM_ID_BY_NAME.get('Echo Sabre'), 'echo-sabre');
+});
+
+test('getComponentKey isolates Рецепт per item while sharing normal components', () => {
+  assert.equal(getComponentKey('greater-crit', 'Рецепт'), 'recipe:greater-crit');
+  assert.equal(getComponentKey('mjollnir', 'Рецепт'), 'recipe:mjollnir');
+  assert.notEqual(
+    getComponentKey('greater-crit', 'Рецепт'),
+    getComponentKey('mjollnir', 'Рецепт')
+  );
+  assert.equal(getComponentKey('mjollnir', 'Hyperstone'), 'Hyperstone');
+  assert.equal(getComponentKey('moon-shard', 'Hyperstone'), 'Hyperstone');
+});
+
+test('toggleOwnedComponent adds, increments, decrements and normalizes counts', () => {
+  let lo = emptyLoadout();
+  lo = toggleOwnedComponent(lo, 'Hyperstone');
+  assert.deepEqual(getOwnedComponents(lo), { Hyperstone: 1 });
+
+  lo = toggleOwnedComponent(lo, 'Hyperstone', 1);
+  assert.deepEqual(getOwnedComponents(lo), { Hyperstone: 2 });
+
+  lo = toggleOwnedComponent(lo, 'Hyperstone', -1);
+  assert.deepEqual(getOwnedComponents(lo), { Hyperstone: 1 });
+
+  lo = toggleOwnedComponent(lo, 'Hyperstone');
+  assert.deepEqual(getOwnedComponents(lo), {});
+
+  assert.deepEqual(getOwnedComponents({ souvenirs: [], items: [], components: { Foo: 0, Bar: -2, Baz: 2.9 } }), {
+    Baz: 2,
+  });
+});
+
+test('getItemBuildStatus handles multi-quantity parts and Рецепт isolation', () => {
+  const moonShard = ITEMS['moon-shard'];
+  const desolator = ITEMS['desolator'];
+  const daedalus = ITEMS['greater-crit'];
+  const mjollnir = ITEMS['mjollnir'];
+
+  const s1 = getItemBuildStatus(moonShard, { Hyperstone: 1 }, new Set());
+  assert.equal(s1.ownedCount, 1);
+  assert.equal(s1.totalCount, 2);
+  assert.equal(s1.ownedCost, 2000);
+  assert.equal(s1.remainingCost, 2000);
+  assert.equal(s1.parts[0].owned, true);
+  assert.equal(s1.parts[1].owned, false);
+
+  const s2 = getItemBuildStatus(moonShard, { Hyperstone: 2 }, new Set());
+  assert.equal(s2.ownedCount, 2);
+  assert.equal(s2.remainingCost, 0);
+  assert.equal(s2.parts[0].owned, true);
+  assert.equal(s2.parts[1].owned, true);
+
+  const d1 = getItemBuildStatus(desolator, { 'Mithril Hammer': 1 }, new Set());
+  assert.equal(d1.ownedCount, 1);
+  assert.equal(d1.remainingCost, 1900);
+
+  const recipeOwned = { 'recipe:greater-crit': 1 };
+  assert.equal(getItemBuildStatus(daedalus, recipeOwned, new Set()).ownedCount, 1);
+  assert.equal(getItemBuildStatus(mjollnir, recipeOwned, new Set()).ownedCount, 0);
+});
+
+test('getItemBuildStatus handles missing part.cost edge cases and nested parent part.cost', () => {
+  // hydras-breath (5900): Dragon Lance (2000) + Рецепт (undefined -> 3900)
+  const hydra = ITEMS['hydras-breath'];
+  const hPartOnly = getItemBuildStatus(hydra, { 'recipe:hydras-breath': 1 }, new Set());
+  assert.equal(hPartOnly.parts[1].cost, undefined);
+  assert.equal(hPartOnly.ownedCost, 3900);
+  assert.equal(hPartOnly.remainingCost, 2000);
+  const hFull = getItemBuildStatus(
+    hydra,
+    { 'Dragon Lance': 1, 'recipe:hydras-breath': 1 },
+    new Set()
+  );
+  assert.equal(hFull.remainingCost, 0);
+  assert.equal(hFull.ownedCost, 5900);
+
+  // ristuls-devotion (3800): Vladmir's Offering (2200) + Рецепт (undefined -> 1600)
+  const ristul = ITEMS['ristuls-devotion'];
+  const rPartOnly = getItemBuildStatus(ristul, { 'recipe:ristuls-devotion': 1 }, new Set());
+  assert.equal(rPartOnly.parts[1].cost, undefined);
+  assert.equal(rPartOnly.ownedCost, 1600);
+  assert.equal(rPartOnly.remainingCost, 2200);
+
+  // slippers-of-the-abyss (5800): Mask of Madness (undefined -> known 1800)
+  const slippers = ITEMS['slippers-of-the-abyss'];
+  const slPartial = getItemBuildStatus(slippers, { 'Mask of Madness': 1 }, new Set());
+  assert.equal(slPartial.parts[1].cost, undefined);
+  assert.equal(slPartial.ownedCost, 1800);
+  assert.equal(slPartial.remainingCost, 4000);
+  const slFull = getItemBuildStatus(
+    slippers,
+    {
+      'Phase Boots': 1,
+      'Mask of Madness': 1,
+      'Talisman of Evasion': 1,
+      'recipe:slippers-of-the-abyss': 1,
+    },
+    new Set()
+  );
+  assert.equal(slFull.ownedCost, 5800);
+  assert.equal(slFull.remainingCost, 0);
+
+  // wand-of-the-brine (5500): Kaya (undefined -> known 2000)
+  const wand = ITEMS['wand-of-the-brine'];
+  const wPartial = getItemBuildStatus(wand, { Kaya: 1 }, new Set());
+  assert.equal(wPartial.parts[1].cost, undefined);
+  assert.equal(wPartial.ownedCost, 2000);
+  assert.equal(wPartial.remainingCost, 3500);
+  const wFull = getItemBuildStatus(
+    wand,
+    { 'Mystic Staff': 1, Kaya: 1, 'recipe:wand-of-the-brine': 1 },
+    new Set()
+  );
+  assert.equal(wFull.ownedCost, 5500);
+  assert.equal(wFull.remainingCost, 0);
+
+  // wind-waker (6800) with cyclone (2600 in catalog, 2625 in wind-waker recipeParts)
+  const windWaker = ITEMS['wind-waker'];
+  const ww = getItemBuildStatus(windWaker, {}, new Set(['cyclone']));
+  assert.equal(ww.parts[0].owned, true);
+  assert.equal(ww.parts[0].source, 'item');
+  assert.equal(ww.parts[0].nestedItemId, 'cyclone');
+  assert.equal(ww.ownedCost, 2625);
+  assert.equal(ww.remainingCost, 4175);
+});
+
+test('toggleRecipePart supports multi-copy parts and nested item removal', () => {
+  let lo = emptyLoadout();
+  let status = getItemBuildStatus(ITEMS['moon-shard'], getOwnedComponents(lo), new Set(lo.items));
+  lo = toggleRecipePart(lo, 'moon-shard', status.parts[0]);
+  assert.equal(getOwnedComponents(lo).Hyperstone, 1);
+
+  status = getItemBuildStatus(ITEMS['moon-shard'], getOwnedComponents(lo), new Set(lo.items));
+  lo = toggleRecipePart(lo, 'moon-shard', status.parts[1]);
+  assert.equal(getOwnedComponents(lo).Hyperstone, 2);
+
+  status = getItemBuildStatus(ITEMS['moon-shard'], getOwnedComponents(lo), new Set(lo.items));
+  lo = toggleRecipePart(lo, 'moon-shard', status.parts[0]);
+  assert.equal(getOwnedComponents(lo).Hyperstone, 1);
+
+  let loItem = { ...emptyLoadout(), items: ['power-treads'] };
+  const treadsStatus = getItemBuildStatus(
+    ITEMS['treads-of-ermacor'],
+    getOwnedComponents(loItem),
+    new Set(loItem.items)
+  );
+  assert.equal(treadsStatus.parts[0].source, 'item');
+  loItem = toggleRecipePart(loItem, 'treads-of-ermacor', treadsStatus.parts[0]);
+  assert.deepEqual(loItem.items, []);
+});
+
+test('acquireCompletedItem collapses components, self-name, and nested items deterministically', () => {
+  // 1. Extra shared component copy preserved
+  let lo = {
+    ...emptyLoadout(),
+    components: { Hyperstone: 2, Maelstrom: 1, 'recipe:mjollnir': 1 },
+  };
+  lo = acquireCompletedItem(lo, 'mjollnir');
+  assert.ok(lo.items.includes('mjollnir'));
+  assert.deepEqual(lo.components, { Hyperstone: 1 });
+
+  // 2. Buying base item removes self-name from components
+  let loSelf = {
+    ...emptyLoadout(),
+    components: { 'Power Treads': 1 },
+  };
+  loSelf = acquireCompletedItem(loSelf, 'power-treads');
+  assert.ok(loSelf.items.includes('power-treads'));
+  assert.deepEqual(loSelf.components, {});
+
+  // 3. Deterministic precedence: components['Power Treads'] consumed before items['power-treads']
+  let loBoth = {
+    ...emptyLoadout(),
+    items: ['power-treads'],
+    components: { 'Power Treads': 1, Vambrace: 1 },
+  };
+  loBoth = acquireCompletedItem(loBoth, 'treads-of-ermacor');
+  assert.ok(loBoth.items.includes('treads-of-ermacor'));
+  assert.ok(loBoth.items.includes('power-treads'));
+  assert.deepEqual(loBoth.components, {});
+
+  // 4. Nested item removed when no component copy exists
+  let loNested = {
+    ...emptyLoadout(),
+    items: ['power-treads'],
+    components: { Vambrace: 1 },
+  };
+  loNested = acquireCompletedItem(loNested, 'treads-of-ermacor');
+  assert.deepEqual(loNested.items, ['treads-of-ermacor']);
+  assert.deepEqual(loNested.components, {});
+
+  // 5. removeCompletedItem keeps components intact
+  const loRemoved = removeCompletedItem(
+    { ...emptyLoadout(), items: ['mjollnir'], components: { Hyperstone: 1 } },
+    'mjollnir'
+  );
+  assert.deepEqual(loRemoved.items, []);
+  assert.deepEqual(loRemoved.components, { Hyperstone: 1 });
+});
+
+test('computeHeroAdvisor applies moderate component bonus, note, buildStatus, and metric', () => {
+  const guide = ALL_GUIDES.sniper;
+  const base = computeHeroAdvisor(guide, emptyLoadout());
+  const baseMjollnir = base.recommendedItems.find((r) => r.entry.id === 'mjollnir');
+  assert.ok(baseMjollnir);
+
+  const withComps = computeHeroAdvisor(guide, {
+    ...emptyLoadout(),
+    components: { Hyperstone: 1, Maelstrom: 1 },
+  });
+  const boostedMjollnir = withComps.recommendedItems.find((r) => r.entry.id === 'mjollnir');
+  assert.ok(boostedMjollnir);
+  assert.ok(boostedMjollnir.componentBonus >= 3 && boostedMjollnir.componentBonus <= 7);
+  assert.equal(
+    boostedMjollnir.score,
+    Math.min(99, baseMjollnir.score + boostedMjollnir.componentBonus)
+  );
+  assert.equal(boostedMjollnir.buildStatus.ownedCount, 2);
+  assert.equal(boostedMjollnir.buildStatus.remainingCost, 550);
+  assert.ok(boostedMjollnir.ownedComponentNote.includes('Maelstrom'));
+  assert.ok(boostedMjollnir.ownedComponentNote.includes('Hyperstone'));
+  assert.equal(withComps.ownedComponentCount, 2);
+  assert.ok(withComps.metrics.some((m) => m.label === 'Компоненты' && m.value === '2 шт.'));
+});
+
+test('computeHeroAdvisor pins best upgraded boot at #1 across all 31/31 heroes and archetypes until owned', () => {
+  for (const hero of HEROES) {
+    const guide = ALL_GUIDES[hero.id];
+    assert.ok(guide, `Missing guide for ${hero.id}`);
+
+    // Default loadout
+    const startRes = computeHeroAdvisor(guide, emptyLoadout());
+    assert.ok(startRes.recommendedItems.length > 0);
+    const first = startRes.recommendedItems[0];
+    assert.equal(first.isPinnedBoot, true, `${hero.id} default should pin a boot at #1`);
+    assert.ok(UPGRADED_BOOT_IDS.includes(first.entry.id));
+    assert.ok(first.score >= 95, `${hero.id} pinned boot score >= 95`);
+    assert.ok(first.reason.length > 0);
+
+    // Every archetype
+    for (const arch of guide.archetypes) {
+      const archRes = computeHeroAdvisor(guide, {
+        ...emptyLoadout(),
+        souvenirs: [arch.souvenirId],
+      });
+      const archFirst = archRes.recommendedItems[0];
+      assert.equal(
+        archFirst.isPinnedBoot,
+        true,
+        `${hero.id}:${arch.id} should pin a boot at #1`
+      );
+      assert.ok(archFirst.score >= 95);
+
+      // Owning the pinned boot removes pinning from all remaining items
+      const afterBuy = computeHeroAdvisor(guide, {
+        ...emptyLoadout(),
+        souvenirs: [arch.souvenirId],
+        items: [archFirst.entry.id],
+      });
+      assert.equal(
+        afterBuy.recommendedItems.some((r) => r.isPinnedBoot),
+        false,
+        `${hero.id}:${arch.id} should unpin after buying upgraded boot`
+      );
+    }
+  }
+});
+
+test('computeHeroAdvisor switches pinned boot cleanly for mixed/hybrid archetypes and base boot hints', () => {
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.invoker, {
+      ...emptyLoadout(),
+      souvenirs: ['gasters-focusing-lens'],
+    }).recommendedItems[0].entry.id,
+    'treads-of-ermacor'
+  );
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.invoker, {
+      ...emptyLoadout(),
+      souvenirs: ['taraks-triune-orb'],
+    }).recommendedItems[0].entry.id,
+    'guardian-greaves'
+  );
+
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.lina, {
+      ...emptyLoadout(),
+      souvenirs: ['smoldering-soul'],
+    }).recommendedItems[0].entry.id,
+    'treads-of-ermacor'
+  );
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.lina, {
+      ...emptyLoadout(),
+      souvenirs: ['dragon-wings'],
+    }).recommendedItems[0].entry.id,
+    'guardian-greaves'
+  );
+
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.hoodwink, {
+      ...emptyLoadout(),
+      souvenirs: ['seed-repeater'],
+    }).recommendedItems[0].entry.id,
+    'treads-of-ermacor'
+  );
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.hoodwink, {
+      ...emptyLoadout(),
+      souvenirs: ['bandits-net'],
+    }).recommendedItems[0].entry.id,
+    'guardian-greaves'
+  );
+
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.arc_warden, {
+      ...emptyLoadout(),
+      souvenirs: ['blastfire-wraith'],
+    }).recommendedItems[0].entry.id,
+    'treads-of-ermacor'
+  );
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.arc_warden, {
+      ...emptyLoadout(),
+      souvenirs: ['flux-capacitor'],
+    }).recommendedItems[0].entry.id,
+    'force-boots'
+  );
+
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.mirana, {
+      ...emptyLoadout(),
+      souvenirs: ['sunburst-quiver'],
+    }).recommendedItems[0].entry.id,
+    'treads-of-ermacor'
+  );
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.mirana, {
+      ...emptyLoadout(),
+      souvenirs: ['starcallers-sight'],
+    }).recommendedItems[0].entry.id,
+    'guardian-greaves'
+  );
+
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.void_spirit, {
+      ...emptyLoadout(),
+      souvenirs: ['reverberating-gloves'],
+    }).recommendedItems[0].entry.id,
+    'treads-of-ermacor'
+  );
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.void_spirit, {
+      ...emptyLoadout(),
+      souvenirs: ['dimensional-blade'],
+    }).recommendedItems[0].entry.id,
+    'guardian-greaves'
+  );
+
+  // Sniper prefers treads-of-ermacor by default, but switches to berserkers-sabatons if phase-boots is already owned
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.sniper, emptyLoadout()).recommendedItems[0].entry.id,
+    'treads-of-ermacor'
+  );
+  assert.equal(
+    computeHeroAdvisor(ALL_GUIDES.sniper, {
+      ...emptyLoadout(),
+      items: ['phase-boots'],
+    }).recommendedItems[0].entry.id,
+    'berserkers-sabatons'
+  );
+});
+
+test('getHeroCraftableItemIds covers 100% of craftable upgrades and relics for all 31 heroes without base items', () => {
+  const truthById = new Map(TRUTH_HEROES.map((h) => [h.id, h]));
+  const pureBaseNames = new Set([
+    'Ogre Axe',
+    'Mithril Hammer',
+    'Boots of Speed',
+    'Gloves of Haste',
+    'Circlet',
+    'Hyperstone',
+    'Sacred Relic',
+    'Ultimate Orb',
+    'Ghost Scepter',
+    'Shadow Amulet',
+  ]);
+
+  for (const hero of HEROES) {
+    const guide = ALL_GUIDES[hero.id];
+    const th = truthById.get(hero.id);
+    assert.ok(guide && th, `Missing guide/truth for ${hero.id}`);
+
+    const craftableIds = getHeroCraftableItemIds(hero.id, guide);
+    const craftableNames = new Set(craftableIds.map((id) => ITEMS[id]?.name));
+
+    const expectedNames = [
+      ...(th.shopPool.craftableUpgrades ?? []),
+      ...(th.shopPool.poolRelics ?? []),
+      ...(th.shopPool.stageRelics ?? []),
+    ];
+    for (const name of expectedNames) {
+      assert.ok(
+        craftableNames.has(name),
+        `${hero.id}: missing craftable item "${name}" in getHeroCraftableItemIds`
+      );
+    }
+
+    for (const baseName of pureBaseNames) {
+      assert.ok(
+        !craftableNames.has(baseName),
+        `${hero.id}: base item "${baseName}" must NOT appear in manual craftable list`
+      );
+    }
+  }
+});
+
+test('newly added intermediate craftable items integrate with buildStatus and auto-collapse', () => {
+  // Crystalys -> Daedalus
+  let lo = acquireCompletedItem(emptyLoadout(), 'lesser-crit');
+  assert.ok(lo.items.includes('lesser-crit'));
+  const daedalusStatus = getItemBuildStatus(ITEMS['greater-crit'], getOwnedComponents(lo), new Set(lo.items));
+  assert.equal(daedalusStatus.parts[0].name, 'Crystalys');
+  assert.equal(daedalusStatus.parts[0].owned, true);
+  assert.equal(daedalusStatus.parts[0].source, 'item');
+  assert.equal(daedalusStatus.remainingCost, 3200);
+
+  lo = acquireCompletedItem(lo, 'greater-crit');
+  assert.ok(lo.items.includes('greater-crit'));
+  assert.ok(!lo.items.includes('lesser-crit'));
+
+  // Armlet of Mordiggian -> Sabatons of Mordiggian
+  let lo2 = acquireCompletedItem(emptyLoadout(), 'armlet');
+  const sabatonsStatus = getItemBuildStatus(ITEMS['berserkers-sabatons'], getOwnedComponents(lo2), new Set(lo2.items));
+  assert.equal(sabatonsStatus.parts[1].name, 'Armlet of Mordiggian');
+  assert.equal(sabatonsStatus.parts[1].owned, true);
+  assert.equal(sabatonsStatus.parts[1].source, 'item');
+  assert.equal(sabatonsStatus.remainingCost, 3450);
+
+  lo2 = acquireCompletedItem(lo2, 'berserkers-sabatons');
+  assert.ok(lo2.items.includes('berserkers-sabatons'));
+  assert.ok(!lo2.items.includes('armlet'));
+
+  // Vambrace (2000) -> Treads of Ermacor (5400 => remaining 3400)
+  let lo3 = acquireCompletedItem(emptyLoadout(), 'vambrace');
+  const treadsStatus = getItemBuildStatus(ITEMS['treads-of-ermacor'], getOwnedComponents(lo3), new Set(lo3.items));
+  assert.equal(treadsStatus.parts[1].name, 'Vambrace');
+  assert.equal(treadsStatus.parts[1].owned, true);
+  assert.equal(treadsStatus.parts[1].source, 'item');
+  assert.equal(treadsStatus.remainingCost, 3400);
+
+  lo3 = acquireCompletedItem(lo3, 'treads-of-ermacor');
+  assert.ok(lo3.items.includes('treads-of-ermacor'));
+  assert.ok(!lo3.items.includes('vambrace'));
+});

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Check, Gift, RotateCcw, Search, Trophy, X } from 'lucide-react';
 import { SOUVENIRS } from '../data/souvenirs';
-import { compareSouvenirChoices } from '../engine/advisor';
+import { compareSouvenirChoices, getAllowedSharedSouvenirIds } from '../engine/advisor';
 import { EntityIcon } from './SouvenirCard';
 import type { HeroEntry, RunLoadout, SouvenirEntry, Wave1HeroGuide } from '../types/game';
 
@@ -51,8 +51,11 @@ export function SouvenirChooserModal({
   );
 
   const sharedPool = useMemo(
-    () => guide.sharedSouvenirIds.map((id) => SOUVENIRS[id]).filter(isAllowedForHero),
-    [guide.sharedSouvenirIds, hero.id]
+    () =>
+      getAllowedSharedSouvenirIds(hero.id, guide)
+        .map((id) => SOUVENIRS[id])
+        .filter(isAllowedForHero),
+    [guide, hero.id]
   );
 
   const matchQuery = (s: SouvenirEntry, q: string) =>
@@ -171,7 +174,7 @@ export function SouvenirChooserModal({
             type="button"
             aria-label="Закрыть"
             onClick={onClose}
-            className="w-10 h-10 t-pill flex items-center justify-center cursor-pointer border-0 shrink-0"
+            className="w-11 h-11 sm:w-10 sm:h-10 t-pill flex items-center justify-center cursor-pointer border-0 shrink-0"
             style={{ background: 'var(--bg-page)', color: 'var(--text-main)' }}
           >
             <X className="w-5 h-5" />
@@ -346,7 +349,7 @@ export function SouvenirChooserModal({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Поиск сувенира..."
-                className="w-full min-h-[44px] pl-9 pr-11 py-2 text-[15px] t-pill outline-none"
+                className="w-full min-h-[44px] pl-9 pr-12 sm:pr-11 py-2 text-[15px] t-pill outline-none"
                 style={{
                   background: 'var(--bg-page)',
                   border: '1px solid var(--border-subtle)',
@@ -358,7 +361,7 @@ export function SouvenirChooserModal({
                   type="button"
                   aria-label="Очистить поиск"
                   onClick={() => setSearch('')}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 t-pill flex items-center justify-center cursor-pointer border-0"
+                  className="absolute right-0.5 sm:right-1 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 t-pill flex items-center justify-center cursor-pointer border-0"
                   style={{ background: 'var(--surface-elevated)', color: 'var(--text-main)' }}
                 >
                   <X className="w-4 h-4" />

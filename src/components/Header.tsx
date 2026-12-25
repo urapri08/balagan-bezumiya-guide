@@ -9,6 +9,7 @@ interface HeaderProps {
   showHints: boolean;
   onToggleHints: () => void;
   activeTab: AppTab;
+  showDensityToggle: boolean;
   onSelectTab: (tab: AppTab) => void;
   onGoHome: () => void;
   onOpenSources?: () => void;
@@ -22,6 +23,7 @@ export function Header({
   showHints,
   onToggleHints,
   activeTab,
+  showDensityToggle,
   onSelectTab,
   onGoHome,
   onOpenSources,
@@ -36,11 +38,11 @@ export function Header({
     >
       <div className="max-w-[1440px] mx-auto px-2 sm:px-4 py-1.5 sm:py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-1.5 gap-y-1.5 sm:gap-2">
         {/* Brand */}
-        <div className="flex items-center gap-1 sm:gap-2 min-h-[36px] sm:min-h-[38px] shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 min-h-[44px] sm:min-h-[38px] shrink-0">
           <button
             type="button"
             onClick={onGoHome}
-            className="flex items-center gap-1 sm:gap-2 text-left cursor-pointer bg-transparent border-0 p-0 shrink-0"
+            className="flex items-center gap-1 sm:gap-2 min-h-[44px] sm:min-h-[38px] text-left cursor-pointer bg-transparent border-0 p-0 shrink-0"
           >
             <img
               src="./assets/boss/cogliacci.webp"
@@ -60,7 +62,7 @@ export function Header({
                 </span>
               </div>
               {showHints && (
-                <div className="text-xs hidden lg:block" style={{ color: 'var(--text-muted)' }}>
+                <div className="text-xs hidden xl:block" style={{ color: 'var(--text-muted)' }}>
                   Советник билдов для Dota 2
                 </div>
               )}
@@ -69,7 +71,7 @@ export function Header({
           <button
             type="button"
             onClick={onOpenSources}
-            className="hidden lg:inline-flex items-center gap-1 text-xs px-1.5 py-0.5 t-pill font-bold font-mono cursor-pointer border-0 transition hover:opacity-85 shrink-0"
+            className="hidden xl:inline-flex items-center gap-1 text-xs px-1.5 py-0.5 t-pill font-bold font-mono cursor-pointer border-0 transition hover:opacity-85 shrink-0"
             title="Откуда данные и сборки (патч 7.42a, сборка 7041, 17 дек. 2026)"
             style={{ background: 'var(--secondary-soft)', color: 'var(--danger)' }}
           >
@@ -118,14 +120,14 @@ export function Header({
           })}
         </nav>
 
-        {/* Right: Sources + Font Toggle + Hints Toggle + View Density Switcher (Подробная / HUD, only on Heroes tab) */}
+        {/* Right: Sources + Font Toggle + Hints Toggle + View Density Switcher (Подробная / HUD, only inside a Hero Advisor) */}
         <div className="order-2 lg:order-3 flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onOpenSources}
             aria-label="Откуда сборки и данные"
             title="Откуда данные, сборки и проценты (battlepass.ru, сборка 7041)"
-            className="w-9 h-9 xl:w-auto xl:h-auto xl:px-2.5 xl:py-1.5 xl:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
+            className="w-11 h-11 sm:w-9 sm:h-9 xl:w-auto xl:h-auto xl:px-2.5 xl:py-1.5 xl:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
             style={{
               background: 'var(--surface)',
               borderColor: 'var(--border-subtle)',
@@ -147,7 +149,7 @@ export function Header({
                   ? 'Шрифт: Dota 2 (Reaver + Radiance). Клик → Классика'
                   : 'Шрифт: Классика (Spectral + Golos Text). Клик → Гибрид'
             }
-            className="w-9 h-9 xl:w-auto xl:h-auto xl:px-2.5 xl:py-1.5 xl:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
+            className="w-11 h-11 sm:w-9 sm:h-9 xl:w-auto xl:h-auto xl:px-2.5 xl:py-1.5 xl:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
             style={{
               background: 'var(--surface)',
               borderColor: 'var(--border-subtle)',
@@ -166,7 +168,7 @@ export function Header({
             aria-label="Подсказки"
             aria-pressed={showHints}
             title={showHints ? 'Скрыть обучающие подсказки' : 'Показать обучающие подсказки'}
-            className="w-9 h-9 lg:w-auto lg:h-auto lg:px-2.5 lg:py-1.5 lg:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0"
+            className="w-11 h-11 sm:w-9 sm:h-9 xl:w-auto xl:h-auto xl:px-2.5 xl:py-1.5 xl:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0"
             style={
               showHints
                 ? {
@@ -181,11 +183,11 @@ export function Header({
                   }
             }
           >
-            <HelpCircle className="w-4 h-4 lg:w-3.5 lg:h-3.5 shrink-0" />
-            <span className="hidden lg:inline">Подсказки</span>
+            <HelpCircle className="w-4 h-4 xl:w-3.5 xl:h-3.5 shrink-0" />
+            <span className="hidden xl:inline">Подсказки</span>
           </button>
 
-          {activeTab === 'heroes' && (
+          {showDensityToggle && (
             <div
               className="flex items-center p-0.5 sm:p-1 t-pill shrink-0"
               style={{ background: 'var(--surface)', border: '1px solid var(--border-strong)' }}
@@ -194,7 +196,7 @@ export function Header({
               <button
                 type="button"
                 onClick={() => onChangeTheme('carnival')}
-                className="px-1.5 sm:px-2.5 py-1 sm:py-1.5 min-h-[44px] sm:min-h-[34px] text-xs sm:text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 transition whitespace-nowrap"
+                className="px-1.5 sm:px-2.5 py-1 sm:py-1.5 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-[34px] text-xs sm:text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1 transition whitespace-nowrap"
                 style={
                   theme === 'carnival'
                     ? { background: 'var(--accent)', color: 'var(--accent-text)' }
@@ -207,7 +209,7 @@ export function Header({
               <button
                 type="button"
                 onClick={() => onChangeTheme('esports')}
-                className="px-1.5 sm:px-2.5 py-1 sm:py-1.5 min-h-[44px] sm:min-h-[34px] text-xs sm:text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 transition whitespace-nowrap"
+                className="px-1.5 sm:px-2.5 py-1 sm:py-1.5 min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-[34px] text-xs sm:text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1 transition whitespace-nowrap"
                 style={
                   theme === 'esports'
                     ? { background: 'var(--accent)', color: 'var(--accent-text)' }

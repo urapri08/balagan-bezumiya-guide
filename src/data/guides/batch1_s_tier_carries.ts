@@ -519,7 +519,7 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
       },
     },
     cogUpgrades: {
-      metaBranches: 'На Kez лидируют «Лавка» (96%), «Везение» (93%) и «Мощь» (88%) — ловкость и ранние предметы важнее всего.',
+      metaBranches: 'На Kez чаще всего качают ветки «Лавка» (99%), «Везение» (95%) и «Мощь» (94%) — быстрая экономика и высокий шанс легендарных примочек раскрывают Kazurai Katana и Falcon Rush уже ко 2-му этапу.',
       why: 'Взяв 3-ю жизнь в «Ресурсах», развивайте экономику и «Мощь», чтобы быстрее дойти до Battle Fury, Daedalus и нужных реликвий.',
       ladder: WAVE2_TRUTH_BASE.kez.cogLadder,
       budgetNodes: {
@@ -873,6 +873,7 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
       'khanda',
       'telescope',
       'power-treads',
+      'treads-of-ermacor',
       'berserkers-sabatons',
       'skadi',
       'hydras-breath',

@@ -31,7 +31,7 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       'octarine-core', 'spell-prism', 'yasha-and-kaya', 'ultimate-scepter', 'aghanims-shard',
       'timeless-relic', 'black-king-bar', 'wind-waker', 'arcane-blink', 'bloodstone',
       'greater-crit', 'mjollnir', 'hydras-breath', 'devastator', 'hurricane-pike',
-      'power-treads', 'guardian-greaves', 'ballista', 'apex', 'moon-shard',
+      'power-treads', 'treads-of-ermacor', 'guardian-greaves', 'ballista', 'apex', 'moon-shard',
       'butterfly', 'satanic', 'devils-will', 'khanda', 'telescope',
     ],
     affixes: buildHeroAffixes(WAVE2_TRUTH_BASE.lina.affixes, {
@@ -716,7 +716,7 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
     itemIds: [
       'octarine-core', 'spell-prism', 'ultimate-scepter', 'aghanims-shard', 'kaya-and-sange',
       'yasha-and-kaya', 'shivas-guard', 'timeless-relic', 'black-king-bar', 'wind-waker',
-      'arcane-blink', 'bloodstone', 'power-treads', 'hurricane-pike', 'bloodthorn',
+      'arcane-blink', 'bloodstone', 'power-treads', 'treads-of-ermacor', 'hurricane-pike', 'bloodthorn',
       'ballista', 'apex', 'guardian-greaves', 'sange-and-yasha', 'trident',
       'force-boots', 'overwhelming-blink', 'telescope', 'devils-will', 'book-of-the-dead',
     ],
@@ -933,11 +933,11 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       ],
     },
     guestPicks: [
-      { npcName: 'Смышлик (Keeno)', img: './assets/upgrades/cooldown_reduction.svg', pick: "Keeno's Cooldown Reduction (+9% КД / −30 радиус)", why: 'Золотой стандарт для Invoker — ускоряет все 10 заклинаний сразу.' },
+      { npcName: 'Смышлик (Keeno)', img: './assets/upgrades/cooldown_reduction.svg', pick: "Keeno's Cooldown Reduction (+9% КД / −30 радиус)", why: 'Золотой стандарт для Invoker — ускоряет Alacrity, Chaos Meteor, Sun Strike и все 10 заклинаний сразу.' },
       { npcName: 'Крепыш (Кентавр)', img: './assets/upgrades/vitality.svg', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Даёт запас здоровья, которого часто не хватает без раннего Quas.' },
-      { npcName: 'Брызгун', img: './assets/upgrades/all_attributes.svg', pick: 'Plunge (+30 к интеллекту / −20 к ловкости)', why: 'Хороший прирост маны и статов.' },
-      { npcName: 'Электрик (Zappy)', img: './assets/upgrades/spell_amp.svg', pick: "Zappy's Magic Resistance (+15% сопр. магии)", why: 'Полезная защита против боссов без штрафов.' },
-      { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен), у Пого — избегайте Glass Cannon', why: 'Экономия золота на Octarine Core и Scepter.' },
+      { npcName: 'Брызгун', img: './assets/upgrades/all_attributes.svg', pick: 'Plunge (+30 к интеллекту / −20 к силе или ловкости)', why: 'Увеличивает ману и урон заклинаний; избегайте потери силы без запаса HP.' },
+      { npcName: 'Электрик (Zappy)', img: './assets/upgrades/spell_amp.svg', pick: "Zappy's Spell Amplification (+8% урона заклинаний) или +15% сопр. магии", why: 'Усиливает метеоры и ледяные цепи либо защищает от боссов без штрафов.' },
+      { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен на Octarine Core и Scepter), у Пого — Улучшение примочек', why: 'Скидка ускоряет сборку, а улучшение примочек усиливает Alacrity или Sadron\'s Fourfold Splinter.' },
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Сбивает ритм комбинаций Invoke и выключает вас на критичные секунды.', counter: 'Кидайте Tornado / Deafening Blast издалека и держите дистанцию.' },
@@ -1164,10 +1164,10 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
     },
     guestPicks: [
       { npcName: 'Смышлик (Keeno)', img: './assets/upgrades/cooldown_reduction.svg', pick: "Keeno's Cooldown Reduction (+9% КД / −30 радиус)", why: 'Ускоряет Sticky Bomb, Proximity Mines и Reactive Tazer.' },
-      { npcName: 'Крепыш (Кентавр)', img: './assets/upgrades/vitality.svg', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Очень помогает пережить потерю здоровья от Blast Off!.' },
-      { npcName: 'Брызгун', img: './assets/upgrades/all_attributes.svg', pick: 'Plunge (+30 к интеллекту / −20 к ловкости)', why: 'Увеличивает запас маны и восстановление от пассивки M.A.D.' },
-      { npcName: 'Электрик (Zappy)', img: './assets/upgrades/spell_amp.svg', pick: "Zappy's Magic Resistance (+15% сопр. магии)", why: 'Снижает входящий магический урон без минусов.' },
-      { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен), у Пого — избегайте Glass Cannon', why: 'Лишний получаемый урон смертельно опасен в сочетании с Blast Off!.' },
+      { npcName: 'Крепыш (Кентавр)', img: './assets/upgrades/vitality.svg', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Очень помогает пережить потерю здоровья от Blast Off! и случайные удары.' },
+      { npcName: 'Брызгун', img: './assets/upgrades/all_attributes.svg', pick: 'Plunge (+30 к интеллекту / −20 к ловкости)', why: 'Увеличивает запас маны и восстановление здоровья от пассивки M.A.D.' },
+      { npcName: 'Электрик (Zappy)', img: './assets/upgrades/spell_amp.svg', pick: "Zappy's Magic Resistance (+15% сопр. магии)", why: 'Снижает входящий магический урон вблизи без минусов.' },
+      { npcName: 'Пого', img: './assets/grades/reroll.webp', pick: 'Улучшение примочек (на Proximity Mines / Sticky Bomb); избегайте Glass Cannon', why: 'Лишний получаемый урон смертельно опасен после Blast Off!, а апгрейд мин резко усиливает урон.' },
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает кнопки после прыжка Blast Off!, оставляя героя беззащитным.', counter: 'Убивайте шаманов Sticky Bomb издалека, не прыгайте прямо в них.' },

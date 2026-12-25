@@ -3974,4 +3974,3523 @@ export const ITEMS: Record<string, ItemEntry> = {
       "spirit_breaker", "axe", "kunkka", "ursa"
     ]
   },
+  "aether-lens": {
+    "id": "aether-lens",
+    "name": "Aether Lens",
+    "cost": 2100,
+    "category": "Магия и КД",
+    "img": "./assets/items/aether-lens.webp",
+    "stats": [
+      "+300 мана",
+      "+2,5 реген маны",
+      "+225 дальность применения заклинаний"
+    ],
+    "components": "Energy Booster (800) + Void Stone (700) + Рецепт (600)",
+    "recipeParts": [
+      {
+        "name": "Energy Booster",
+        "img": "./assets/items/energy-booster.webp",
+        "cost": 800
+      },
+      {
+        "name": "Void Stone",
+        "img": "./assets/items/void-stone.webp",
+        "cost": 700
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 600
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "sniper",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Увеличивает дальность применения способностей и реген маны; используется в сборке Ethereal Blade и Telescope.",
+    "recommendedFor": [
+      "snapfire",
+      "sniper",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ]
+  },
+  "arcane-boots": {
+    "id": "arcane-boots",
+    "name": "Arcane Boots",
+    "cost": 1500,
+    "category": "Обувь",
+    "img": "./assets/items/arcane-boots.webp",
+    "stats": [
+      "+45 скорость передвижения",
+      "Аура: +0,75 реген маны"
+    ],
+    "components": "Boots of Speed (500) + Ring of Basilius (425) + Wizard Hat (250) + Рецепт (325)",
+    "recipeParts": [
+      {
+        "name": "Boots of Speed",
+        "img": "./assets/items/boots.webp",
+        "cost": 500
+      },
+      {
+        "name": "Ring of Basilius",
+        "img": "./assets/items/ring-of-basilius.webp",
+        "cost": 425
+      },
+      {
+        "name": "Wizard Hat",
+        "img": "./assets/items/wizard-hat.webp",
+        "cost": 250
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 325
+      }
+    ],
+    "poolHeroIds": [
+      "lina",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Активно восстанавливает ману себе и союзникам вокруг; основа для сборки Guardian Greaves.",
+    "recommendedFor": [
+      "lina",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "armlet": {
+    "id": "armlet",
+    "name": "Armlet of Mordiggian",
+    "cost": 2500,
+    "category": "Урон",
+    "img": "./assets/items/armlet.webp",
+    "stats": [
+      "+15 урон",
+      "+25 скорость атаки",
+      "+6 броня",
+      "+5 реген HP"
+    ],
+    "components": "Helm of Iron Will (975) + Gloves of Haste (450) + Blades of Attack (450) + Рецепт (625)",
+    "recipeParts": [
+      {
+        "name": "Helm of Iron Will",
+        "img": "./assets/items/helm-of-iron-will.webp",
+        "cost": 975
+      },
+      {
+        "name": "Gloves of Haste",
+        "img": "./assets/items/gloves.webp",
+        "cost": 450
+      },
+      {
+        "name": "Blades of Attack",
+        "img": "./assets/items/blades-of-attack.webp",
+        "cost": 450
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 625
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "sniper",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "marci",
+      "axe",
+      "gyrocopter",
+      "dawnbreaker",
+      "ursa",
+      "spirit_breaker"
+    ],
+    "isRelic": false,
+    "effect": "Активно усиливает силу, урон и броню ценой потери HP; ключевой компонент Sabatons of Mordiggian.",
+    "recommendedFor": [
+      "legion_commander",
+      "sniper",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "marci",
+      "axe",
+      "gyrocopter",
+      "dawnbreaker",
+      "ursa",
+      "spirit_breaker"
+    ]
+  },
+  "bracer": {
+    "id": "bracer",
+    "name": "Bracer",
+    "cost": 505,
+    "category": "Защита и лечение",
+    "img": "./assets/items/bracer.webp",
+    "stats": [
+      "+5 сила",
+      "+2 ловкость",
+      "+2 интеллект",
+      "+50 здоровье",
+      "+3 урон"
+    ],
+    "components": "Circlet (155) + Gauntlets of Strength (140) + Рецепт (210)",
+    "recipeParts": [
+      {
+        "name": "Circlet",
+        "img": "./assets/items/circlet.webp",
+        "cost": 155
+      },
+      {
+        "name": "Gauntlets of Strength",
+        "img": "./assets/items/gauntlets.webp",
+        "cost": 140
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 210
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Доступный ранний слот на выживаемость; два Bracer собираются в Vambrace.",
+    "recommendedFor": [
+      "all"
+    ]
+  },
+  "broom-handle": {
+    "id": "broom-handle",
+    "name": "Broom Handle",
+    "cost": 600,
+    "category": "Урон",
+    "img": "./assets/items/broom-handle.webp",
+    "stats": [
+      "+8 урон",
+      "+3 броня",
+      "+50 дальность ближней атаки"
+    ],
+    "components": "Ring of Protection (175) + Quelling Blade (100) + Рецепт (325)",
+    "recipeParts": [
+      {
+        "name": "Ring of Protection",
+        "img": "./assets/items/ring-of-protection.webp",
+        "cost": 175
+      },
+      {
+        "name": "Quelling Blade",
+        "img": "./assets/items/quelling-blade.webp",
+        "cost": 100
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 325
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "marci",
+      "axe",
+      "dawnbreaker",
+      "ursa"
+    ],
+    "isRelic": false,
+    "effect": "Недорогой промежуточный предмет ближнего боя; используется в сборке Penta-Edged Sword.",
+    "recommendedFor": [
+      "legion_commander",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "marci",
+      "axe",
+      "dawnbreaker",
+      "ursa"
+    ]
+  },
+  "buckler": {
+    "id": "buckler",
+    "name": "Buckler",
+    "cost": 425,
+    "category": "Аура и поддержка",
+    "img": "./assets/items/buckler.webp",
+    "stats": [
+      "+1 броня",
+      "Аура: +2 броня союзникам"
+    ],
+    "components": "Ring of Protection (175) + Рецепт (250)",
+    "recipeParts": [
+      {
+        "name": "Ring of Protection",
+        "img": "./assets/items/ring-of-protection.webp",
+        "cost": 175
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 250
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "marci",
+      "timbersaw",
+      "axe",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Дешёвая аура брони для команды; компонент для Vladmir's Offering, Crimson Guard и Guardian Greaves.",
+    "recommendedFor": [
+      "legion_commander",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "marci",
+      "timbersaw",
+      "axe",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "crellas-crozier": {
+    "id": "crellas-crozier",
+    "name": "Crella's Crozier",
+    "cost": 4800,
+    "category": "Магия и КД",
+    "img": "./assets/items/crellas-crozier.webp",
+    "stats": [
+      "+450 здоровье",
+      "+450 мана",
+      "+5 ко всем атрибутам"
+    ],
+    "components": "Ghost Scepter (1500) + Soul Booster (3000) + Рецепт (300)",
+    "recipeParts": [
+      {
+        "name": "Ghost Scepter",
+        "img": "./assets/items/ghost.webp",
+        "cost": 1500
+      },
+      {
+        "name": "Soul Booster",
+        "img": "./assets/items/soul-booster.webp",
+        "cost": 3000
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 300
+      }
+    ],
+    "poolHeroIds": [
+      "lina",
+      "muerta",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ],
+    "isRelic": false,
+    "effect": "Сборный магический слот на основе Ghost Scepter и Soul Booster: даёт защиту от физического урона и большой запас ресурсов.",
+    "recommendedFor": [
+      "lina",
+      "muerta",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ]
+  },
+  "lesser-crit": {
+    "id": "lesser-crit",
+    "name": "Crystalys",
+    "cost": 2000,
+    "category": "Урон",
+    "img": "./assets/items/lesser-crit.webp",
+    "stats": [
+      "+32 урон",
+      "30% шанс крита (160% урона)"
+    ],
+    "components": "Claymore (1350) + Blades of Attack (450) + Рецепт (200)",
+    "recipeParts": [
+      {
+        "name": "Claymore",
+        "img": "./assets/items/claymore.webp",
+        "cost": 1350
+      },
+      {
+        "name": "Blades of Attack",
+        "img": "./assets/items/blades-of-attack.webp",
+        "cost": 450
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 200
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "ursa",
+      "mirana",
+      "oracle",
+      "arc_warden",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Промежуточный слот на критический урон; улучшается в Daedalus.",
+    "recommendedFor": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "ursa",
+      "mirana",
+      "oracle",
+      "arc_warden",
+      "largo"
+    ]
+  },
+  "dagon": {
+    "id": "dagon",
+    "name": "Dagon",
+    "cost": 3000,
+    "category": "Магия и КД",
+    "img": "./assets/items/dagon.webp",
+    "stats": [
+      "+12 ко всем атрибутам",
+      "+175 здоровье",
+      "+175 мана",
+      "15% вампиризм заклинаниями"
+    ],
+    "components": "Point Booster (1200) + Crown (450) + Wizard Hat (250) + Рецепт (1100)",
+    "recipeParts": [
+      {
+        "name": "Point Booster",
+        "img": "./assets/items/point-booster.webp",
+        "cost": 1200
+      },
+      {
+        "name": "Crown",
+        "img": "./assets/items/crown.webp",
+        "cost": 450
+      },
+      {
+        "name": "Wizard Hat",
+        "img": "./assets/items/wizard-hat.webp",
+        "cost": 250
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 1100
+      }
+    ],
+    "poolHeroIds": [
+      "lina",
+      "timbersaw",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ],
+    "isRelic": false,
+    "effect": "Активно наносит мгновенный магический урон выбранной цели и лечит владельца; улучшается до Dagon 5.",
+    "recommendedFor": [
+      "lina",
+      "timbersaw",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ]
+  },
+  "dagon-2": {
+    "id": "dagon-2",
+    "name": "Dagon 2",
+    "cost": 4100,
+    "category": "Магия и КД",
+    "img": "./assets/items/dagon-2.webp",
+    "stats": [
+      "+14 ко всем атрибутам",
+      "+175 здоровье",
+      "+175 мана",
+      "16% вампиризм заклинаниями"
+    ],
+    "components": "Dagon (3000) + Рецепт (1100)",
+    "recipeParts": [
+      {
+        "name": "Dagon",
+        "img": "./assets/items/dagon.webp",
+        "cost": 3000
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 1100
+      }
+    ],
+    "poolHeroIds": [
+      "lina",
+      "timbersaw",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ],
+    "isRelic": false,
+    "effect": "Усиленная ступень Dagon: больше взрывного магического урона и короче перезарядка.",
+    "recommendedFor": [
+      "lina",
+      "timbersaw",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ]
+  },
+  "dagon-3": {
+    "id": "dagon-3",
+    "name": "Dagon 3",
+    "cost": 5200,
+    "category": "Магия и КД",
+    "img": "./assets/items/dagon-3.webp",
+    "stats": [
+      "+16 ко всем атрибутам",
+      "+175 здоровье",
+      "+175 мана",
+      "17% вампиризм заклинаниями"
+    ],
+    "components": "Dagon 2 (4100) + Рецепт (1100)",
+    "recipeParts": [
+      {
+        "name": "Dagon 2",
+        "img": "./assets/items/dagon-2.webp",
+        "cost": 4100
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 1100
+      }
+    ],
+    "poolHeroIds": [
+      "lina",
+      "timbersaw",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ],
+    "isRelic": false,
+    "effect": "Третья ступень Dagon с повышенным магическим уроном и вампиризмом заклинаниями.",
+    "recommendedFor": [
+      "lina",
+      "timbersaw",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ]
+  },
+  "dagon-4": {
+    "id": "dagon-4",
+    "name": "Dagon 4",
+    "cost": 6300,
+    "category": "Магия и КД",
+    "img": "./assets/items/dagon-4.webp",
+    "stats": [
+      "+18 ко всем атрибутам",
+      "+175 здоровье",
+      "+175 мана",
+      "18% вампиризм заклинаниями"
+    ],
+    "components": "Dagon 3 (5200) + Рецепт (1100)",
+    "recipeParts": [
+      {
+        "name": "Dagon 3",
+        "img": "./assets/items/dagon-3.webp",
+        "cost": 5200
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 1100
+      }
+    ],
+    "poolHeroIds": [
+      "lina",
+      "timbersaw",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ],
+    "isRelic": false,
+    "effect": "Четвёртая ступень Dagon: высокий одиночный взрывной урон по капитанам.",
+    "recommendedFor": [
+      "lina",
+      "timbersaw",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ]
+  },
+  "dagon-5": {
+    "id": "dagon-5",
+    "name": "Dagon 5",
+    "cost": 7400,
+    "category": "Магия и КД",
+    "img": "./assets/items/dagon-5.webp",
+    "stats": [
+      "+20 ко всем атрибутам",
+      "+175 здоровье",
+      "+175 мана",
+      "19% вампиризм заклинаниями"
+    ],
+    "components": "Dagon 4 (6300) + Рецепт (1100)",
+    "recipeParts": [
+      {
+        "name": "Dagon 4",
+        "img": "./assets/items/dagon-4.webp",
+        "cost": 6300
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 1100
+      }
+    ],
+    "poolHeroIds": [
+      "lina",
+      "timbersaw",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ],
+    "isRelic": false,
+    "effect": "Максимальная ступень Dagon: мощный точечный магический урон с быстрой перезарядкой и отхилом.",
+    "recommendedFor": [
+      "lina",
+      "timbersaw",
+      "void_spirit",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies"
+    ]
+  },
+  "dragon-lance": {
+    "id": "dragon-lance",
+    "name": "Dragon Lance",
+    "cost": 2000,
+    "category": "Урон",
+    "img": "./assets/items/dragon-lance.webp",
+    "stats": [
+      "+15 ловкость",
+      "+10 сила",
+      "+150 дальность атаки (дальний бой)"
+    ],
+    "components": "Blade of Alacrity (1000) + Belt of Strength (450) + Рецепт (550)",
+    "recipeParts": [
+      {
+        "name": "Blade of Alacrity",
+        "img": "./assets/items/blade-of-alacrity.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Belt of Strength",
+        "img": "./assets/items/belt-of-strength.webp",
+        "cost": 450
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 550
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "mirana",
+      "invoker",
+      "arc_warden"
+    ],
+    "isRelic": false,
+    "effect": "Увеличивает дальность атаки и характеристики стрелков; основа для Hurricane Pike, Hydra's Breath и Ballista.",
+    "recommendedFor": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "mirana",
+      "invoker",
+      "arc_warden"
+    ]
+  },
+  "ancient-janggo": {
+    "id": "ancient-janggo",
+    "name": "Drum of Endurance",
+    "cost": 1625,
+    "category": "Аура и поддержка",
+    "img": "./assets/items/ancient-janggo.webp",
+    "stats": [
+      "+7 сила",
+      "+7 интеллект",
+      "Аура: +20 скорость передвижения"
+    ],
+    "components": "Headdress (425) + Belt of Strength (450) + Wind Lace (225) + Рецепт (525)",
+    "recipeParts": [
+      {
+        "name": "Headdress",
+        "img": "./assets/items/headdress.webp",
+        "cost": 425
+      },
+      {
+        "name": "Belt of Strength",
+        "img": "./assets/items/belt-of-strength.webp",
+        "cost": 450
+      },
+      {
+        "name": "Wind Lace",
+        "img": "./assets/items/wind-lace.webp",
+        "cost": 225
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 525
+      }
+    ],
+    "poolHeroIds": [
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Активно ускоряет атаку и передвижение всей команды; компонент для Boots of Bearing.",
+    "recommendedFor": [
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "ethereal-blade": {
+    "id": "ethereal-blade",
+    "name": "Ethereal Blade",
+    "cost": 5200,
+    "category": "Магия и КД",
+    "img": "./assets/items/ethereal-blade.webp",
+    "stats": [
+      "+15 ко всем атрибутам",
+      "+15% усиление заклинаний (по цели в астрале)"
+    ],
+    "components": "Ultimate Orb (2800) + Ghost Scepter (1500) + Рецепт (900)",
+    "recipeParts": [
+      {
+        "name": "Ultimate Orb",
+        "img": "./assets/items/ultimate-orb.webp",
+        "cost": 2800
+      },
+      {
+        "name": "Ghost Scepter",
+        "img": "./assets/items/ghost.webp",
+        "cost": 1500
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 900
+      }
+    ],
+    "poolHeroIds": [
+      "oracle",
+      "invoker"
+    ],
+    "isRelic": false,
+    "effect": "Отправляет цель в астрал, защищая от физических атак и усиливая получаемый магический урон.",
+    "recommendedFor": [
+      "oracle",
+      "invoker"
+    ]
+  },
+  "force-staff": {
+    "id": "force-staff",
+    "name": "Force Staff",
+    "cost": 2200,
+    "category": "Аура и поддержка",
+    "img": "./assets/items/force-staff.webp",
+    "stats": [
+      "+10 интеллект",
+      "+175 здоровье"
+    ],
+    "components": "Staff of Wizardry (1000) + Fluffy Hat (250) + Рецепт (950)",
+    "recipeParts": [
+      {
+        "name": "Staff of Wizardry",
+        "img": "./assets/items/staff-of-wizardry.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Fluffy Hat",
+        "img": "./assets/items/fluffy-hat.webp",
+        "cost": 250
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 950
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "sniper",
+      "windranger",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "gyrocopter",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Толкает выбранного героя вперёд на 600 — помогает выходить из опасных зон; компонент Hurricane Pike и Force Boots.",
+    "recommendedFor": [
+      "snapfire",
+      "sniper",
+      "windranger",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "gyrocopter",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ]
+  },
+  "glimmer-cape": {
+    "id": "glimmer-cape",
+    "name": "Glimmer Cape",
+    "cost": 2150,
+    "category": "Защита и лечение",
+    "img": "./assets/items/glimmer-cape.webp",
+    "stats": [
+      "+25% сопр. магии",
+      "Активно: магический барьер 300"
+    ],
+    "components": "Shadow Amulet (900) + Shawl (450) + Рецепт (800)",
+    "recipeParts": [
+      {
+        "name": "Shadow Amulet",
+        "img": "./assets/items/shadow-amulet.webp",
+        "cost": 900
+      },
+      {
+        "name": "Shawl",
+        "img": "./assets/items/shawl.webp",
+        "cost": 450
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 800
+      }
+    ],
+    "invisWarning": "У боссов «Балагана безумия» постоянный True Sight в радиусе 3500 — невидимость против них не работает, ценность предмета в магическом барьере и +25% сопр. магии.",
+    "poolHeroIds": [
+      "snapfire",
+      "windranger",
+      "timbersaw",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Накладывает на союзника щит от магии и ускорение; используется ради барьера и сопротивления магии.",
+    "recommendedFor": [
+      "snapfire",
+      "windranger",
+      "timbersaw",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "headdress": {
+    "id": "headdress",
+    "name": "Headdress",
+    "cost": 425,
+    "category": "Аура и поддержка",
+    "img": "./assets/items/headdress.webp",
+    "stats": [
+      "Аура: +2 реген HP союзникам"
+    ],
+    "components": "Ring of Regen (175) + Рецепт (250)",
+    "recipeParts": [
+      {
+        "name": "Ring of Regen",
+        "img": "./assets/items/ring-of-regen.webp",
+        "cost": 175
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 250
+      }
+    ],
+    "poolHeroIds": [
+      "lina",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Дешёвая ранняя аура лечения; компонент для Mekansm, Pipe of Insight и Drum of Endurance.",
+    "recommendedFor": [
+      "lina",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "kaya": {
+    "id": "kaya",
+    "name": "Kaya",
+    "cost": 2000,
+    "category": "Магия и КД",
+    "img": "./assets/items/kaya.webp",
+    "stats": [
+      "+16 интеллект",
+      "+10% усиление заклинаний",
+      "+50% реген маны"
+    ],
+    "components": "Staff of Wizardry (1000) + Robe of the Magi (450) + Рецепт (550)",
+    "recipeParts": [
+      {
+        "name": "Staff of Wizardry",
+        "img": "./assets/items/staff-of-wizardry.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Robe of the Magi",
+        "img": "./assets/items/robe.webp",
+        "cost": 450
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 550
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kez",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Усиливает урон способностей и восстановление маны; улучшается в Kaya and Sange, Yasha and Kaya, Trident и Wand of the Brine.",
+    "recommendedFor": [
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kez",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ]
+  },
+  "maelstrom": {
+    "id": "maelstrom",
+    "name": "Maelstrom",
+    "cost": 2950,
+    "category": "Урон",
+    "img": "./assets/items/maelstrom.webp",
+    "stats": [
+      "+24 урон",
+      "30% шанс цепной молнии"
+    ],
+    "components": "Mithril Hammer (1600) + Gloves of Haste (450) + Рецепт (900)",
+    "recipeParts": [
+      {
+        "name": "Mithril Hammer",
+        "img": "./assets/items/mithril-hammer.webp",
+        "cost": 1600
+      },
+      {
+        "name": "Gloves of Haste",
+        "img": "./assets/items/gloves.webp",
+        "cost": 450
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 900
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "sniper",
+      "windranger",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "ursa",
+      "mirana",
+      "arc_warden"
+    ],
+    "isRelic": false,
+    "effect": "Ускоряет зачистку волн цепными молниями; основа для Mjollnir и Gleipnir.",
+    "recommendedFor": [
+      "snapfire",
+      "sniper",
+      "windranger",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "ursa",
+      "mirana",
+      "arc_warden"
+    ]
+  },
+  "mage-slayer": {
+    "id": "mage-slayer",
+    "name": "Mage Slayer",
+    "cost": 3100,
+    "category": "Защита и лечение",
+    "img": "./assets/items/mage-slayer.webp",
+    "stats": [
+      "+20% сопр. магии",
+      "+45 скорость атаки",
+      "+15 урон",
+      "+2 реген маны"
+    ],
+    "components": "Perseverance (1400) + Cloak (900) + Blades of Attack (450) + Orb of Venom (350)",
+    "recipeParts": [
+      {
+        "name": "Perseverance",
+        "img": "./assets/items/pers.webp",
+        "cost": 1400
+      },
+      {
+        "name": "Cloak",
+        "img": "./assets/items/cloak.webp",
+        "cost": 900
+      },
+      {
+        "name": "Blades of Attack",
+        "img": "./assets/items/blades-of-attack.webp",
+        "cost": 450
+      },
+      {
+        "name": "Orb of Venom",
+        "img": "./assets/items/orb-of-venom.webp",
+        "cost": 350
+      }
+    ],
+    "poolHeroIds": [
+      "windranger",
+      "troll_warlord",
+      "kez",
+      "marci",
+      "muerta",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "arc_warden"
+    ],
+    "isRelic": false,
+    "effect": "Атаки ослабляют магический урон цели и наносят периодический урон; компонент для Prince's Knife.",
+    "recommendedFor": [
+      "windranger",
+      "troll_warlord",
+      "kez",
+      "marci",
+      "muerta",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "arc_warden"
+    ]
+  },
+  "mask-of-madness": {
+    "id": "mask-of-madness",
+    "name": "Mask of Madness",
+    "cost": 1800,
+    "category": "Урон",
+    "img": "./assets/items/mask-of-madness.webp",
+    "stats": [
+      "+10 урон",
+      "+15 скорость атаки",
+      "+20% вампиризм"
+    ],
+    "components": "Morbid Mask (900) + Quarterstaff (900)",
+    "recipeParts": [
+      {
+        "name": "Morbid Mask",
+        "img": "./assets/items/lifesteal.webp",
+        "cost": 900
+      },
+      {
+        "name": "Quarterstaff",
+        "img": "./assets/items/quarterstaff.webp",
+        "cost": 900
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "gyrocopter",
+      "void_spirit",
+      "dawnbreaker",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana"
+    ],
+    "isRelic": false,
+    "effect": "Активно резко разгоняет скорость атаки и передвижения (ценой безмолвия и −8 брони); компонент Slippers of the Abyss.",
+    "recommendedFor": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "gyrocopter",
+      "void_spirit",
+      "dawnbreaker",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana"
+    ]
+  },
+  "mekansm": {
+    "id": "mekansm",
+    "name": "Mekansm",
+    "cost": 1775,
+    "category": "Аура и поддержка",
+    "img": "./assets/items/mekansm.webp",
+    "stats": [
+      "+4 броня",
+      "Аура: +2,5 реген HP"
+    ],
+    "components": "Headdress (425) + Chainmail (500) + Рецепт (850)",
+    "recipeParts": [
+      {
+        "name": "Headdress",
+        "img": "./assets/items/headdress.webp",
+        "cost": 425
+      },
+      {
+        "name": "Chainmail",
+        "img": "./assets/items/chainmail.webp",
+        "cost": 500
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 850
+      }
+    ],
+    "poolHeroIds": [
+      "lina",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Активно лечит команду вокруг владельца; компонент для Guardian Greaves.",
+    "recommendedFor": [
+      "lina",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "necronomicon": {
+    "id": "necronomicon",
+    "name": "Necronomicon",
+    "cost": 2700,
+    "category": "Магия и КД",
+    "img": "./assets/items/necronomicon.webp",
+    "stats": [
+      "+6 сила",
+      "+10 интеллект",
+      "+2 реген маны"
+    ],
+    "components": "Staff of Wizardry (1000) + Belt of Strength (450) + Рецепт (1250)",
+    "recipeParts": [
+      {
+        "name": "Staff of Wizardry",
+        "img": "./assets/items/staff-of-wizardry.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Belt of Strength",
+        "img": "./assets/items/belt-of-strength.webp",
+        "cost": 450
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 1250
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Призывает воина и лучника некрономикона для доп. урона и пуша волн; улучшается до Necronomicon 3 и Book of the Dead.",
+    "recommendedFor": [
+      "snapfire",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ]
+  },
+  "necronomicon-2": {
+    "id": "necronomicon-2",
+    "name": "Necronomicon 2",
+    "cost": 3950,
+    "category": "Магия и КД",
+    "img": "./assets/items/necronomicon-2.webp",
+    "stats": [
+      "+12 сила",
+      "+15 интеллект",
+      "+2,5 реген маны"
+    ],
+    "components": "Necronomicon (2700) + Рецепт (1250)",
+    "recipeParts": [
+      {
+        "name": "Necronomicon",
+        "img": "./assets/items/necronomicon.webp",
+        "cost": 2700
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 1250
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Вторая ступень Necronomicon: более крепкие и сильные призывные юниты; шаг к Book of the Dead.",
+    "recommendedFor": [
+      "snapfire",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ]
+  },
+  "necronomicon-3": {
+    "id": "necronomicon-3",
+    "name": "Necronomicon 3",
+    "cost": 5200,
+    "category": "Магия и КД",
+    "img": "./assets/items/necronomicon-3.webp",
+    "stats": [
+      "+18 сила",
+      "+20 интеллект",
+      "+3 реген маны"
+    ],
+    "components": "Necronomicon 2 (3950) + Рецепт (1250)",
+    "recipeParts": [
+      {
+        "name": "Necronomicon 2",
+        "img": "./assets/items/necronomicon-2.webp",
+        "cost": 3950
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 1250
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Третья ступень Necronomicon с усиленными воинами; напрямую улучшается в реликвию Book of the Dead.",
+    "recommendedFor": [
+      "snapfire",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "hoodwink",
+      "void_spirit",
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ]
+  },
+  "null-talisman": {
+    "id": "null-talisman",
+    "name": "Null Talisman",
+    "cost": 505,
+    "category": "Магия и КД",
+    "img": "./assets/items/null-talisman.webp",
+    "stats": [
+      "+5 интеллект",
+      "+2 сила",
+      "+2 ловкость",
+      "+3% макс. мана",
+      "+0,75 реген маны"
+    ],
+    "components": "Circlet (155) + Mantle of Intelligence (140) + Рецепт (210)",
+    "recipeParts": [
+      {
+        "name": "Circlet",
+        "img": "./assets/items/circlet.webp",
+        "cost": 155
+      },
+      {
+        "name": "Mantle of Intelligence",
+        "img": "./assets/items/mantle.webp",
+        "cost": 140
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 210
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Ранний слот на интеллект и ману; два Null Talisman собираются в Vambrace.",
+    "recommendedFor": [
+      "all"
+    ]
+  },
+  "oblivion-staff": {
+    "id": "oblivion-staff",
+    "name": "Oblivion Staff",
+    "cost": 1625,
+    "category": "Урон",
+    "img": "./assets/items/oblivion-staff.webp",
+    "stats": [
+      "+10 интеллект",
+      "+35 скорость атаки",
+      "+10 урон",
+      "+1,25 реген маны"
+    ],
+    "components": "Blitz Knuckles (1000) + Robe of the Magi (450) + Sage's Mask (175)",
+    "recipeParts": [
+      {
+        "name": "Blitz Knuckles",
+        "img": "./assets/items/blitz-knuckles.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Robe of the Magi",
+        "img": "./assets/items/robe.webp",
+        "cost": 450
+      },
+      {
+        "name": "Sage's Mask",
+        "img": "./assets/items/sobi-mask.webp",
+        "cost": 175
+      }
+    ],
+    "poolHeroIds": [
+      "lina",
+      "muerta",
+      "void_spirit",
+      "venomancer",
+      "invoker"
+    ],
+    "isRelic": false,
+    "effect": "Промежуточный гибридный предмет; основа для Orchid Malevolence, Bloodthorn и Witch Blade.",
+    "recommendedFor": [
+      "lina",
+      "muerta",
+      "void_spirit",
+      "venomancer",
+      "invoker"
+    ]
+  },
+  "orchid": {
+    "id": "orchid",
+    "name": "Orchid Malevolence",
+    "cost": 3275,
+    "category": "Магия и КД",
+    "img": "./assets/items/orchid.webp",
+    "stats": [
+      "+20 урон",
+      "+40 скорость атаки",
+      "+10 интеллект",
+      "+3 реген маны"
+    ],
+    "components": "Oblivion Staff (1625) + Claymore (1350) + Рецепт (300)",
+    "recipeParts": [
+      {
+        "name": "Oblivion Staff",
+        "img": "./assets/items/oblivion-staff.webp",
+        "cost": 1625
+      },
+      {
+        "name": "Claymore",
+        "img": "./assets/items/claymore.webp",
+        "cost": 1350
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 300
+      }
+    ],
+    "poolHeroIds": [
+      "invoker"
+    ],
+    "isRelic": false,
+    "effect": "Накладывает безмолвие на 5 с и добавляет 30% от полученного урона в конце действия; улучшается в Bloodthorn.",
+    "recommendedFor": [
+      "invoker"
+    ]
+  },
+  "pavise": {
+    "id": "pavise",
+    "name": "Pavise",
+    "cost": 1250,
+    "category": "Защита и лечение",
+    "img": "./assets/items/pavise.webp",
+    "stats": [
+      "+175 здоровье",
+      "+150 мана",
+      "+3 броня"
+    ],
+    "components": "Wizard Hat (250) + Fluffy Hat (250) + Ring of Protection (175) + Рецепт (575)",
+    "recipeParts": [
+      {
+        "name": "Wizard Hat",
+        "img": "./assets/items/wizard-hat.webp",
+        "cost": 250
+      },
+      {
+        "name": "Fluffy Hat",
+        "img": "./assets/items/fluffy-hat.webp",
+        "cost": 250
+      },
+      {
+        "name": "Ring of Protection",
+        "img": "./assets/items/ring-of-protection.webp",
+        "cost": 175
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 575
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "windranger",
+      "timbersaw",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Активно накладывает физический барьер на союзника; основа для сборки Solar Crest.",
+    "recommendedFor": [
+      "snapfire",
+      "windranger",
+      "timbersaw",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "pers": {
+    "id": "pers",
+    "name": "Perseverance",
+    "cost": 1400,
+    "category": "Защита и лечение",
+    "img": "./assets/items/pers.webp",
+    "stats": [
+      "+6 реген HP",
+      "+2 реген маны"
+    ],
+    "components": "Ring of Health (700) + Void Stone (700)",
+    "recipeParts": [
+      {
+        "name": "Ring of Health",
+        "img": "./assets/items/ring-of-health.webp",
+        "cost": 700
+      },
+      {
+        "name": "Void Stone",
+        "img": "./assets/items/void-stone.webp",
+        "cost": 700
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Закрывает ранний реген здоровья и маны; компонент для Battle Fury, Phylactery, Mage Slayer и Quickening Charm.",
+    "recommendedFor": [
+      "all"
+    ]
+  },
+  "phylactery": {
+    "id": "phylactery",
+    "name": "Phylactery",
+    "cost": 2600,
+    "category": "Магия и КД",
+    "img": "./assets/items/phylactery.webp",
+    "stats": [
+      "+7 ко всем атрибутам",
+      "+6 реген HP",
+      "+2 реген маны"
+    ],
+    "components": "Perseverance (1400) + Diadem (1000) + Рецепт (200)",
+    "recipeParts": [
+      {
+        "name": "Perseverance",
+        "img": "./assets/items/pers.webp",
+        "cost": 1400
+      },
+      {
+        "name": "Diadem",
+        "img": "./assets/items/diadem.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 200
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "sniper",
+      "lina",
+      "muerta",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Добавляет бонусный урон и замедление к направленным способностям; основа для сборки Khanda.",
+    "recommendedFor": [
+      "snapfire",
+      "sniper",
+      "lina",
+      "muerta",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "arc_warden",
+      "techies",
+      "largo"
+    ]
+  },
+  "refresher": {
+    "id": "refresher",
+    "name": "Refresher Orb",
+    "cost": 5000,
+    "category": "Магия и КД",
+    "img": "./assets/items/refresher.webp",
+    "stats": [
+      "+12 реген HP",
+      "+6 реген маны"
+    ],
+    "components": "Ring of Tarrasque (1700) + Tiara of Selemene (1700) + Рецепт (1600)",
+    "recipeParts": [
+      {
+        "name": "Ring of Tarrasque",
+        "img": "./assets/items/ring-of-tarrasque.webp",
+        "cost": 1700
+      },
+      {
+        "name": "Tiara of Selemene",
+        "img": "./assets/items/tiara-of-selemene.webp",
+        "cost": 1700
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 1600
+      }
+    ],
+    "poolHeroIds": [
+      "invoker"
+    ],
+    "isRelic": false,
+    "effect": "Активно мгновенно сбрасывает перезарядку всех способностей и предметов — двойной ультимейт на боссах.",
+    "recommendedFor": [
+      "invoker"
+    ]
+  },
+  "ring-of-basilius": {
+    "id": "ring-of-basilius",
+    "name": "Ring of Basilius",
+    "cost": 425,
+    "category": "Аура и поддержка",
+    "img": "./assets/items/ring-of-basilius.webp",
+    "stats": [
+      "Аура: +1 реген маны союзникам"
+    ],
+    "components": "Sage's Mask (175) + Рецепт (250)",
+    "recipeParts": [
+      {
+        "name": "Sage's Mask",
+        "img": "./assets/items/sobi-mask.webp",
+        "cost": 175
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 250
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "timbersaw",
+      "axe",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Дешёвая командная аура маны; компонент для Arcane Boots и Vladmir's Offering.",
+    "recommendedFor": [
+      "legion_commander",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "timbersaw",
+      "axe",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "rod-of-atos": {
+    "id": "rod-of-atos",
+    "name": "Rod of Atos",
+    "cost": 2250,
+    "category": "Магия и КД",
+    "img": "./assets/items/rod-of-atos.webp",
+    "stats": [
+      "+15 интеллект",
+      "+300 здоровье"
+    ],
+    "components": "Staff of Wizardry (1000) + Vitality Booster (1000) + Рецепт (250)",
+    "recipeParts": [
+      {
+        "name": "Staff of Wizardry",
+        "img": "./assets/items/staff-of-wizardry.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Vitality Booster",
+        "img": "./assets/items/vitality-booster.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 250
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "lina",
+      "hoodwink",
+      "void_spirit",
+      "venomancer",
+      "crystal_maiden",
+      "invoker",
+      "keeper_of_the_light",
+      "arc_warden",
+      "techies"
+    ],
+    "isRelic": false,
+    "effect": "Опутывает цель на месте на 2 с; компонент для сборки Gleipnir.",
+    "recommendedFor": [
+      "snapfire",
+      "lina",
+      "hoodwink",
+      "void_spirit",
+      "venomancer",
+      "crystal_maiden",
+      "invoker",
+      "keeper_of_the_light",
+      "arc_warden",
+      "techies"
+    ]
+  },
+  "sange": {
+    "id": "sange",
+    "name": "Sange",
+    "cost": 2000,
+    "category": "Защита и лечение",
+    "img": "./assets/items/sange.webp",
+    "stats": [
+      "+16 сила",
+      "+20% усиление регена/вампиризма",
+      "+20% сопр. замедлению"
+    ],
+    "components": "Ogre Axe (1000) + Belt of Strength (450) + Рецепт (550)",
+    "recipeParts": [
+      {
+        "name": "Ogre Axe",
+        "img": "./assets/items/ogre-axe.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Belt of Strength",
+        "img": "./assets/items/belt-of-strength.webp",
+        "cost": 450
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 550
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Усиливает выживаемость и лечение; улучшается в Sange and Yasha, Kaya and Sange, Trident и Paladin Sword.",
+    "recommendedFor": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ]
+  },
+  "solar-crest": {
+    "id": "solar-crest",
+    "name": "Solar Crest",
+    "cost": 2575,
+    "category": "Аура и поддержка",
+    "img": "./assets/items/solar-crest.webp",
+    "stats": [
+      "+6 броня",
+      "+200 здоровье",
+      "+200 мана",
+      "+20 скорость передвижения"
+    ],
+    "components": "Pavise (1250) + Chainmail (500) + Wind Lace (225) + Рецепт (600)",
+    "recipeParts": [
+      {
+        "name": "Pavise",
+        "img": "./assets/items/pavise.webp",
+        "cost": 1250
+      },
+      {
+        "name": "Chainmail",
+        "img": "./assets/items/chainmail.webp",
+        "cost": 500
+      },
+      {
+        "name": "Wind Lace",
+        "img": "./assets/items/wind-lace.webp",
+        "cost": 225
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 600
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "windranger",
+      "timbersaw",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Активно вешает на союзника физический барьер, +7 броню и +70 к скорости атаки — мощный бафф керри на боссе.",
+    "recommendedFor": [
+      "snapfire",
+      "windranger",
+      "timbersaw",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "soul-booster": {
+    "id": "soul-booster",
+    "name": "Soul Booster",
+    "cost": 3000,
+    "category": "Защита и лечение",
+    "img": "./assets/items/soul-booster.webp",
+    "stats": [
+      "+425 здоровье",
+      "+425 мана"
+    ],
+    "components": "Point Booster (1200) + Vitality Booster (1000) + Energy Booster (800)",
+    "recipeParts": [
+      {
+        "name": "Point Booster",
+        "img": "./assets/items/point-booster.webp",
+        "cost": 1200
+      },
+      {
+        "name": "Vitality Booster",
+        "img": "./assets/items/vitality-booster.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Energy Booster",
+        "img": "./assets/items/energy-booster.webp",
+        "cost": 800
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "windranger",
+      "kunkka",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Большой запас здоровья и маны; ключевой компонент Octarine Core, Bloodstone и Crella's Crozier.",
+    "recommendedFor": [
+      "snapfire",
+      "windranger",
+      "kunkka",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "specialists-array": {
+    "id": "specialists-array",
+    "name": "Specialist's Array",
+    "cost": 2550,
+    "category": "Урон",
+    "img": "./assets/items/specialists-array.webp",
+    "stats": [
+      "+15 ловкость",
+      "+15 урон"
+    ],
+    "components": "Blade of Alacrity (1000) + Broadsword (1000) + Рецепт (550)",
+    "recipeParts": [
+      {
+        "name": "Blade of Alacrity",
+        "img": "./assets/items/blade-of-alacrity.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Broadsword",
+        "img": "./assets/items/broadsword.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 550
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "sniper",
+      "windranger",
+      "troll_warlord",
+      "lina",
+      "muerta",
+      "gyrocopter",
+      "hoodwink",
+      "venomancer",
+      "mirana",
+      "arc_warden"
+    ],
+    "isRelic": false,
+    "effect": "Периодически выпускает дополнительные снаряды при атаке (дальний бой); компонент для Hydra's Breath.",
+    "recommendedFor": [
+      "snapfire",
+      "sniper",
+      "windranger",
+      "troll_warlord",
+      "lina",
+      "muerta",
+      "gyrocopter",
+      "hoodwink",
+      "venomancer",
+      "mirana",
+      "arc_warden"
+    ]
+  },
+  "tranquil-boots": {
+    "id": "tranquil-boots",
+    "name": "Tranquil Boots",
+    "cost": 900,
+    "category": "Обувь",
+    "img": "./assets/items/dc-tranquil-boots.webp",
+    "stats": [
+      "+65 скорость передвижения",
+      "+14 реген HP (вне получения ударов)"
+    ],
+    "components": "Boots of Speed (500) + Wind Lace (225) + Ring of Regen (175)",
+    "recipeParts": [
+      {
+        "name": "Boots of Speed",
+        "img": "./assets/items/boots.webp",
+        "cost": 500
+      },
+      {
+        "name": "Wind Lace",
+        "img": "./assets/items/wind-lace.webp",
+        "cost": 225
+      },
+      {
+        "name": "Ring of Regen",
+        "img": "./assets/items/ring-of-regen.webp",
+        "cost": 175
+      }
+    ],
+    "poolHeroIds": [
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Быстрая и недорогая обувь с высоким регеном здоровья; основа для Boots of Bearing.",
+    "recommendedFor": [
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "vampire-fangs": {
+    "id": "vampire-fangs",
+    "name": "Vampire Fangs",
+    "cost": 1850,
+    "category": "Защита и лечение",
+    "img": "./assets/items/vampire-fangs.webp",
+    "stats": [
+      "+10% вампиризм атаками",
+      "+10% вампиризм заклинаниями",
+      "+250 обзор ночью"
+    ],
+    "components": "Morbid Mask (900) + Voodoo Mask (650) + Рецепт (300)",
+    "recipeParts": [
+      {
+        "name": "Morbid Mask",
+        "img": "./assets/items/lifesteal.webp",
+        "cost": 900
+      },
+      {
+        "name": "Voodoo Mask",
+        "img": "./assets/items/voodoo-mask.webp",
+        "cost": 650
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 300
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "void_spirit",
+      "dawnbreaker",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Даёт одновременно физический и магический вампиризм; улучшается в реликвию Paladin Sword.",
+    "recommendedFor": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "void_spirit",
+      "dawnbreaker",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "largo"
+    ]
+  },
+  "vanguard": {
+    "id": "vanguard",
+    "name": "Vanguard",
+    "cost": 1700,
+    "category": "Защита и лечение",
+    "img": "./assets/items/vanguard.webp",
+    "stats": [
+      "+250 здоровье",
+      "+5 реген HP",
+      "Блок физического урона"
+    ],
+    "components": "Vitality Booster (1000) + Ring of Health (700)",
+    "recipeParts": [
+      {
+        "name": "Vitality Booster",
+        "img": "./assets/items/vitality-booster.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Ring of Health",
+        "img": "./assets/items/ring-of-health.webp",
+        "cost": 700
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "kunkka",
+      "mars",
+      "marci",
+      "timbersaw",
+      "axe",
+      "dawnbreaker",
+      "venomancer",
+      "spirit_breaker",
+      "dark_seer",
+      "bex_bogg",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Снижает входящий физический урон от волн крипов; основа для сборки Crimson Guard.",
+    "recommendedFor": [
+      "legion_commander",
+      "kunkka",
+      "mars",
+      "marci",
+      "timbersaw",
+      "axe",
+      "dawnbreaker",
+      "venomancer",
+      "spirit_breaker",
+      "dark_seer",
+      "bex_bogg",
+      "largo"
+    ]
+  },
+  "veil-of-discord": {
+    "id": "veil-of-discord",
+    "name": "Veil of Discord",
+    "cost": 1700,
+    "category": "Магия и КД",
+    "img": "./assets/items/veil-of-discord.webp",
+    "stats": [
+      "+12 интеллект",
+      "+175 здоровье",
+      "+10% вампиризм заклинаниями"
+    ],
+    "components": "Voodoo Mask (650) + Robe of the Magi (450) + Fluffy Hat (250) + Рецепт (350)",
+    "recipeParts": [
+      {
+        "name": "Voodoo Mask",
+        "img": "./assets/items/voodoo-mask.webp",
+        "cost": 650
+      },
+      {
+        "name": "Robe of the Magi",
+        "img": "./assets/items/robe.webp",
+        "cost": 450
+      },
+      {
+        "name": "Fluffy Hat",
+        "img": "./assets/items/fluffy-hat.webp",
+        "cost": 250
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 350
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "void_spirit",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Активно усиливает магический урон по врагам вокруг; компонент для Shiva's Guard.",
+    "recommendedFor": [
+      "snapfire",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "void_spirit",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "techies",
+      "largo"
+    ]
+  },
+  "vladmir": {
+    "id": "vladmir",
+    "name": "Vladmir's Offering",
+    "cost": 2200,
+    "category": "Аура и поддержка",
+    "img": "./assets/items/vladmir.webp",
+    "stats": [
+      "Аура: +20% вампиризм",
+      "Аура: +18% урон",
+      "Аура: +4 броня",
+      "Аура: +1,75 реген маны"
+    ],
+    "components": "Buckler (425) + Ring of Basilius (425) + Morbid Mask (900) + Blades of Attack (450)",
+    "recipeParts": [
+      {
+        "name": "Buckler",
+        "img": "./assets/items/buckler.webp",
+        "cost": 425
+      },
+      {
+        "name": "Ring of Basilius",
+        "img": "./assets/items/ring-of-basilius.webp",
+        "cost": 425
+      },
+      {
+        "name": "Morbid Mask",
+        "img": "./assets/items/lifesteal.webp",
+        "cost": 900
+      },
+      {
+        "name": "Blades of Attack",
+        "img": "./assets/items/blades-of-attack.webp",
+        "cost": 450
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "marci",
+      "axe",
+      "dawnbreaker",
+      "ursa",
+      "spirit_breaker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Сильная командная аура урона, брони и вампиризма; основа для сборки Ristul's Devotion.",
+    "recommendedFor": [
+      "legion_commander",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "marci",
+      "axe",
+      "dawnbreaker",
+      "ursa",
+      "spirit_breaker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "largo"
+    ]
+  },
+  "witch-blade": {
+    "id": "witch-blade",
+    "name": "Witch Blade",
+    "cost": 2775,
+    "category": "Магия и КД",
+    "img": "./assets/items/witch-blade.webp",
+    "stats": [
+      "+14 интеллект",
+      "+40 скорость атаки",
+      "+6 броня",
+      "+1,5 реген маны"
+    ],
+    "components": "Oblivion Staff (1625) + Chainmail (500) + Рецепт (650)",
+    "recipeParts": [
+      {
+        "name": "Oblivion Staff",
+        "img": "./assets/items/oblivion-staff.webp",
+        "cost": 1625
+      },
+      {
+        "name": "Chainmail",
+        "img": "./assets/items/chainmail.webp",
+        "cost": 500
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 650
+      }
+    ],
+    "poolHeroIds": [
+      "lina",
+      "muerta",
+      "void_spirit",
+      "venomancer"
+    ],
+    "isRelic": false,
+    "effect": "Периодически накладывает яд с уроном от интеллекта и замедлением; улучшается в Parasma.",
+    "recommendedFor": [
+      "lina",
+      "muerta",
+      "void_spirit",
+      "venomancer"
+    ]
+  },
+  "wraith-band": {
+    "id": "wraith-band",
+    "name": "Wraith Band",
+    "cost": 505,
+    "category": "Урон",
+    "img": "./assets/items/wraith-band.webp",
+    "stats": [
+      "+5 ловкость",
+      "+2 сила",
+      "+2 интеллект",
+      "+5 скорость атаки",
+      "+2 броня"
+    ],
+    "components": "Circlet (155) + Slippers of Agility (140) + Рецепт (210)",
+    "recipeParts": [
+      {
+        "name": "Circlet",
+        "img": "./assets/items/circlet.webp",
+        "cost": 155
+      },
+      {
+        "name": "Slippers of Agility",
+        "img": "./assets/items/slippers.webp",
+        "cost": 140
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 210
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Ранний слот на ловкость и броню; два Wraith Band собираются в Vambrace.",
+    "recommendedFor": [
+      "all"
+    ]
+  },
+  "yasha": {
+    "id": "yasha",
+    "name": "Yasha",
+    "cost": 2000,
+    "category": "Урон",
+    "img": "./assets/items/yasha.webp",
+    "stats": [
+      "+16 ловкость",
+      "+12 скорость атаки",
+      "+8% скорость передвижения"
+    ],
+    "components": "Blade of Alacrity (1000) + Band of Elvenskin (450) + Рецепт (550)",
+    "recipeParts": [
+      {
+        "name": "Blade of Alacrity",
+        "img": "./assets/items/blade-of-alacrity.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Band of Elvenskin",
+        "img": "./assets/items/boots-of-elves.webp",
+        "cost": 450
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 550
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies"
+    ],
+    "isRelic": false,
+    "effect": "Ускоряет фарм и передвижение; улучшается в Manta Style, Sange and Yasha, Yasha and Kaya и Trident.",
+    "recommendedFor": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies"
+    ]
+  },
+  "enchanted-quiver": {
+    "id": "enchanted-quiver",
+    "name": "Enchanted Quiver",
+    "cost": 2700,
+    "category": "Урон",
+    "img": "./assets/items/enchanted-quiver.webp",
+    "stats": [
+      "+15 урон",
+      "+10 интеллект",
+      "Пассивно: усиленная атака с доп. дальностью"
+    ],
+    "components": "Broadsword (1000) + Staff of Wizardry (1000) + Рецепт (700)",
+    "recipeParts": [
+      {
+        "name": "Broadsword",
+        "img": "./assets/items/broadsword.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Staff of Wizardry",
+        "img": "./assets/items/staff-of-wizardry.webp",
+        "cost": 1000
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 700
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "sniper",
+      "windranger",
+      "troll_warlord",
+      "lina",
+      "muerta",
+      "gyrocopter",
+      "hoodwink",
+      "venomancer",
+      "mirana",
+      "invoker",
+      "arc_warden"
+    ],
+    "isRelic": false,
+    "effect": "Ступень сборки реликвии Ballista: периодически усиливает следующую атаку магическим уроном и дальностью без промахов.",
+    "recommendedFor": [
+      "snapfire",
+      "sniper",
+      "windranger",
+      "troll_warlord",
+      "lina",
+      "muerta",
+      "gyrocopter",
+      "hoodwink",
+      "venomancer",
+      "mirana",
+      "invoker",
+      "arc_warden"
+    ]
+  },
+  "fairys-trinket": {
+    "id": "fairys-trinket",
+    "name": "Fairy's Trinket",
+    "cost": 850,
+    "category": "Магия и КД",
+    "img": "./assets/items/fairys-trinket.webp",
+    "stats": [
+      "+75 здоровье",
+      "+5% усиление заклинаний",
+      "−5% расход маны"
+    ],
+    "components": "Fluffy Hat (250) + Mantle of Intelligence (140) + Рецепт (460)",
+    "recipeParts": [
+      {
+        "name": "Fluffy Hat",
+        "img": "./assets/items/fluffy-hat.webp",
+        "cost": 250
+      },
+      {
+        "name": "Mantle of Intelligence",
+        "img": "./assets/items/mantle.webp",
+        "cost": 140
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 460
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "sniper",
+      "kunkka",
+      "mars",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Ступень сборки реликвии Timeless Relic: даёт раннее усиление заклинаний и экономию маны.",
+    "recommendedFor": [
+      "snapfire",
+      "sniper",
+      "kunkka",
+      "mars",
+      "lina",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ]
+  },
+  "keen-optic": {
+    "id": "keen-optic",
+    "name": "Keen Optic",
+    "cost": 600,
+    "category": "Магия и КД",
+    "img": "./assets/items/keen-optic.webp",
+    "stats": [
+      "+75 дальность применения заклинаний",
+      "+1 реген маны"
+    ],
+    "components": "Sage's Mask (175) + Mantle of Intelligence (140) + Рецепт",
+    "recipeParts": [
+      {
+        "name": "Sage's Mask",
+        "img": "./assets/items/sobi-mask.webp",
+        "cost": 175
+      },
+      {
+        "name": "Mantle of Intelligence",
+        "img": "./assets/items/mantle.webp",
+        "cost": 140
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp"
+      }
+    ],
+    "poolHeroIds": [
+      "snapfire",
+      "sniper",
+      "lina",
+      "muerta",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Ступень сборки реликвии Telescope: недорого увеличивает дальность применения способностей.",
+    "recommendedFor": [
+      "snapfire",
+      "sniper",
+      "lina",
+      "muerta",
+      "hoodwink",
+      "dazzle",
+      "venomancer",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "keeper_of_the_light",
+      "techies",
+      "largo"
+    ]
+  },
+  "pelt-of-the-old-wolf": {
+    "id": "pelt-of-the-old-wolf",
+    "name": "Pelt of the Old Wolf",
+    "cost": 1700,
+    "category": "Защита и лечение",
+    "img": "./assets/items/pelt-of-the-old-wolf.webp",
+    "stats": [
+      "+15% уклонение",
+      "+2 броня",
+      "+20 скорость передвижения"
+    ],
+    "components": "Wind Lace (225) + Ring of Protection (175) + Talisman of Evasion (1300)",
+    "recipeParts": [
+      {
+        "name": "Wind Lace",
+        "img": "./assets/items/wind-lace.webp",
+        "cost": 225
+      },
+      {
+        "name": "Ring of Protection",
+        "img": "./assets/items/ring-of-protection.webp",
+        "cost": 175
+      },
+      {
+        "name": "Talisman of Evasion",
+        "img": "./assets/items/talisman-of-evasion.webp",
+        "cost": 1300
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "sniper",
+      "windranger",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "axe",
+      "gyrocopter",
+      "void_spirit",
+      "dawnbreaker",
+      "ursa",
+      "spirit_breaker",
+      "mirana"
+    ],
+    "isRelic": false,
+    "effect": "Ступень сборки реликвии Elven Tunic: даёт скорость, броню и уклонение против физических волн.",
+    "recommendedFor": [
+      "legion_commander",
+      "sniper",
+      "windranger",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "axe",
+      "gyrocopter",
+      "void_spirit",
+      "dawnbreaker",
+      "ursa",
+      "spirit_breaker",
+      "mirana"
+    ]
+  },
+  "quickening-charm": {
+    "id": "quickening-charm",
+    "name": "Quickening Charm",
+    "cost": 2000,
+    "category": "Магия и КД",
+    "img": "./assets/items/quickening-charm.webp",
+    "stats": [
+      "−9% перезарядки способностей и предметов",
+      "+6 реген HP",
+      "+2 реген маны"
+    ],
+    "components": "Perseverance (1400) + Рецепт (600)",
+    "recipeParts": [
+      {
+        "name": "Perseverance",
+        "img": "./assets/items/pers.webp",
+        "cost": 1400
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 600
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Ступень сборки реликвии Spell Prism: раннее снижение перезарядки, складывающееся с Octarine Core.",
+    "recommendedFor": [
+      "all"
+    ]
+  },
+  "vambrace": {
+    "id": "vambrace",
+    "name": "Vambrace",
+    "cost": 2000,
+    "category": "Защита и лечение",
+    "img": "./assets/items/vambrace.webp",
+    "stats": [
+      "+8 к основному атрибуту",
+      "+2 к остальным",
+      "Переключаемые бонусы (сила / ловкость / интеллект)"
+    ],
+    "components": "Bracer (505) + Bracer (505) + Рецепт (990)",
+    "recipeParts": [
+      {
+        "name": "Bracer",
+        "img": "./assets/items/bracer.webp",
+        "cost": 505
+      },
+      {
+        "name": "Bracer",
+        "img": "./assets/items/bracer.webp",
+        "cost": 505
+      },
+      {
+        "name": "Рецепт",
+        "img": "./assets/items/enchantment-paper.webp",
+        "cost": 990
+      }
+    ],
+    "recipeVariants": [
+      {
+        "components": [
+          "Bracer",
+          "Bracer"
+        ],
+        "needsRecipe": true,
+        "text": "Bracer + Bracer + рецепт"
+      },
+      {
+        "components": [
+          "Null Talisman",
+          "Null Talisman"
+        ],
+        "needsRecipe": true,
+        "text": "Null Talisman + Null Talisman + рецепт"
+      },
+      {
+        "components": [
+          "Wraith Band",
+          "Wraith Band"
+        ],
+        "needsRecipe": true,
+        "text": "Wraith Band + Wraith Band + рецепт"
+      }
+    ],
+    "poolHeroIds": [
+      "legion_commander",
+      "snapfire",
+      "sniper",
+      "windranger",
+      "kunkka",
+      "mars",
+      "troll_warlord",
+      "kez",
+      "lina",
+      "marci",
+      "muerta",
+      "timbersaw",
+      "axe",
+      "gyrocopter",
+      "hoodwink",
+      "void_spirit",
+      "dawnbreaker",
+      "dazzle",
+      "venomancer",
+      "ursa",
+      "spirit_breaker",
+      "mirana",
+      "crystal_maiden",
+      "oracle",
+      "invoker",
+      "dark_seer",
+      "keeper_of_the_light",
+      "bex_bogg",
+      "arc_warden",
+      "techies",
+      "largo"
+    ],
+    "isRelic": false,
+    "effect": "Ступень сборки реликвии Treads of Ermacor: собирается из 2× Bracer, 2× Null Talisman или 2× Wraith Band + рецепт.",
+    "recommendedFor": [
+      "all"
+    ]
+  },
 };

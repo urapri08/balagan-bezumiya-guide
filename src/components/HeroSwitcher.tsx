@@ -115,7 +115,7 @@ export function HeroSwitcher({ heroes, current, onSelect }: HeroSwitcherProps) {
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         title="Сменить героя"
-        className="pl-1.5 pr-2.5 py-1 min-h-[38px] sm:min-h-[34px] t-pill border flex items-center gap-2 cursor-pointer whitespace-nowrap transition hover:opacity-90 max-w-full"
+        className="pl-1.5 pr-2.5 py-1 min-h-[44px] sm:min-h-[34px] t-pill border flex items-center gap-2 cursor-pointer whitespace-nowrap transition hover:opacity-90 max-w-full"
         style={{
           background: open ? 'var(--accent-soft)' : 'var(--surface)',
           borderColor: open ? 'var(--accent)' : 'var(--border-subtle)',
@@ -172,7 +172,7 @@ export function HeroSwitcher({ heroes, current, onSelect }: HeroSwitcherProps) {
                 aria-expanded="true"
                 aria-controls={listId}
                 aria-label="Поиск героя"
-                className="w-full min-h-[44px] sm:min-h-[38px] pl-9 pr-10 py-2 text-[15px] t-pill outline-none"
+                className="w-full min-h-[44px] sm:min-h-[38px] pl-9 pr-12 sm:pr-10 py-2 text-[15px] t-pill outline-none"
                 style={{
                   background: 'var(--bg-page)',
                   border: '1px solid var(--border-subtle)',
@@ -188,7 +188,7 @@ export function HeroSwitcher({ heroes, current, onSelect }: HeroSwitcherProps) {
                     setActiveIdx(0);
                     inputRef.current?.focus();
                   }}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 t-pill flex items-center justify-center cursor-pointer border-0"
+                  className="absolute right-0.5 sm:right-1 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 t-pill flex items-center justify-center cursor-pointer border-0"
                   style={{ background: 'var(--surface-elevated)', color: 'var(--text-main)' }}
                 >
                   <X className="w-4 h-4" />
@@ -247,18 +247,6 @@ export function HeroSwitcher({ heroes, current, onSelect }: HeroSwitcherProps) {
                         {h.role}
                       </span>
                     </span>
-                    {h.inProgress && (
-                      <span
-                        className="text-xs font-semibold px-1.5 py-0.5 leading-none t-pill border shrink-0"
-                        style={{
-                          background: 'var(--warn-soft)',
-                          borderColor: 'var(--warn)',
-                          color: 'var(--warn)',
-                        }}
-                      >
-                        На доработке
-                      </span>
-                    )}
                     <span
                       className={`tier-${h.tier} text-xs font-extrabold px-1.5 py-0.5 leading-none rounded shrink-0`}
                       title={`${h.tier}-тир`}

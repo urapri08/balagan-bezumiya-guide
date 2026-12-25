@@ -206,7 +206,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
       },
     },
     cogUpgrades: {
-      metaBranches: 'Oracle чаще всего качают ветки «Лавка», «Везение» и «Мощь» (для запаса здоровья и маны саппорта).',
+      metaBranches: 'На Oracle чаще всего берут «Лавку» (97%), «Везение» (95%) и «Скидки» (88%) — экономика и скидки позволяют быстро собрать Guardian Greaves, Octarine Core и Caduceus для спасения команды.',
       why: 'После третьей жизни в «Ресурсах» приоритетно открывайте «Лавку» и «Везение», чтобы быстрее находить Aghanim\'s Shard, Octarine Core и Spell Prism.',
       ladder: WAVE2_TRUTH_BASE.oracle.cogLadder,
       budgetNodes: {
@@ -671,11 +671,11 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
       ],
     },
     guestPicks: [
-      { npcName: 'Смышлик (Keeno)', img: './assets/upgrades/cooldown_reduction.svg', pick: "Keeno's Cooldown Reduction (+9% КД / −30 радиус)", why: 'Ускоряет Spirit Form, Illuminate и Chakra Magic.' },
+      { npcName: 'Смышлик (Keeno)', img: './assets/upgrades/cooldown_reduction.svg', pick: "Keeno's Cooldown Reduction (+9% КД / −30 радиус)", why: 'Ускоряет Spirit Form, Illuminate и Chakra Magic для постоянного спама.' },
       { npcName: 'Крепыш (Кентавр)', img: './assets/upgrades/vitality.svg', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Скорость передвижения KotL высокая благодаря Bright Speed, а HP спасает от боссов.' },
-      { npcName: 'Брызгун', img: './assets/upgrades/all_attributes.svg', pick: 'Бонус к интеллекту', why: 'Увеличивает запас маны и выживаемость.' },
-      { npcName: 'Электрик (Zappy)', img: './assets/upgrades/spell_amp.svg', pick: "Zappy's Magic Resistance (+15% сопр. магии)", why: 'Хорошая бесплатная защита на поздних раундах.' },
-      { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен)', why: 'Позволяет быстрее собрать дорогой Aghanim\'s Scepter и Octarine Core.' },
+      { npcName: 'Брызгун', img: './assets/upgrades/all_attributes.svg', pick: 'Plunge (+30 к интеллекту / −20 к силе или ловкости)', why: 'Увеличивает запас маны под Chakra Magic и частые волны Illuminate.' },
+      { npcName: 'Электрик (Zappy)', img: './assets/upgrades/spell_amp.svg', pick: "Zappy's Spell Amplification (+8% урона заклинаний) или +15% сопр. магии", why: 'Усиливает Illuminate и Will-O-Wisp, а резист защищает на поздних раундах.' },
+      { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен на Octarine Core и Bloodstone), у Пого — 2× Очиститель', why: 'Все 17 примочек KotL ограничены Ур. 4 (level4Cap), поэтому очищайте лишнее вместо попыток поднять грейд 5–7.' },
     ],
     dangerousCaptains: [
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки и мешает спасать команду волнами.', counter: 'Держите большую дистанцию и используйте Wind Waker / BKB.' },
@@ -893,11 +893,11 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
       ],
     },
     guestPicks: [
-      { npcName: 'Смышлик (Keeno)', img: './assets/upgrades/cooldown_reduction.svg', pick: "Keeno's Cooldown Reduction (+9% КД / −30 радиус)", why: 'Чаще применяете Vacuum, Ion Shell и Wall of Replica.' },
-      { npcName: 'Крепыш (Кентавр)', img: './assets/upgrades/vitality.svg', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Surge легко компенсирует штраф скорости.' },
-      { npcName: 'Брызгун', img: './assets/upgrades/all_attributes.svg', pick: 'Бонус к интеллекту', why: 'Усиливает скорость атаки от Quick Wit и запас маны.' },
-      { npcName: 'Электрик (Zappy)', img: './assets/upgrades/spell_amp.svg', pick: "Zappy's Magic Resistance (+15% сопр. магии)", why: 'Надёжная защита вблизи толпы.' },
-      { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен)', why: 'Скидка ускоряет покупку Octarine Core и Shiva\'s Guard.' },
+      { npcName: 'Смышлик (Keeno)', img: './assets/upgrades/cooldown_reduction.svg', pick: "Keeno's Area of Effect (+65 радиус заклинаний / +8% КД) или +9% КД", why: 'Огромный радиус стяжки Vacuum и Ion Shell стягивает всю волну прямо на Wall of Replica.' },
+      { npcName: 'Крепыш (Кентавр)', img: './assets/upgrades/vitality.svg', pick: 'Grow (+25% макс. здоровья / −25 скорость) — для мили-игры через Ion Shell', why: 'Surge полностью перекрывает штраф скорости, а +25% HP жизненно важны вблизи.' },
+      { npcName: 'Брызгун', img: './assets/upgrades/all_attributes.svg', pick: 'Plunge (+30 к интеллекту / −20 к ловкости)', why: 'Усиливает скорость атаки от Quick Wit и запас маны под Vacuum + Wall of Replica.' },
+      { npcName: 'Электрик (Zappy)', img: './assets/upgrades/spell_amp.svg', pick: "Zappy's Magic Resistance (+15% сопр. магии)", why: 'Надёжная защита в ближнем бою под Ion Shell.' },
+      { npcName: 'Пого', img: './assets/grades/reroll.webp', pick: 'Улучшение примочек (на Ion Shell / Wall of Replica до Ур. 5–7)', why: 'Поднимает урон Ion Shell и копий стены на максимальных грейдах без потолка Ур. 4.' },
     ],
     dangerousCaptains: [
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash вблизи (310) опасен во время стяжки.', counter: 'Кидайте Vacuum издалека и выходите под Surge.' },
@@ -1097,7 +1097,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
       },
     },
     cogUpgrades: {
-      metaBranches: 'Bex & Bogg чаще всего качают ветки «Лавка», «Везение» и «Мощь» ради быстрого выхода в Octarine Core и выживаемость в центре волны.',
+      metaBranches: 'На Bex & Bogg чаще всего качают ветки «Лавка» (96%), «Везение» (93%) и «Скидки» (83%) — скидки ускоряют выход в Octarine Core, Bloodstone и Book of the Dead для контроля волн.',
       why: 'Все 22 примочки героя ограничены Ур. 4 (level4Cap), поэтому ставка на экономику и плотность окупается быстрее всего.',
       ladder: WAVE2_TRUTH_BASE.bex_bogg.cogLadder,
       budgetNodes: {
@@ -1322,7 +1322,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
       },
     },
     cogUpgrades: {
-      metaBranches: 'Spirit Breaker чаще всего качают ветки «Лавка», «Везение» и «Мощь» ради быстрого выхода в скорость передвижения и жирные характеристики.',
+      metaBranches: 'На Spirit Breaker чаще всего качают ветки «Лавка» (94%), «Везение» (92%) и «Скидки» (83%) — ранняя экономика и скидки ускоряют сборку Octarine Core, Shiva\'s Guard и Overwhelming Blink.',
       why: 'В ближнем бою третья жизнь в «Ресурсах» и сила в «Мощи» помогают без страха врываться в центр волн с первых раундов.',
       ladder: WAVE2_TRUTH_BASE.spirit_breaker.cogLadder,
       budgetNodes: {

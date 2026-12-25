@@ -24,7 +24,6 @@ export interface HeroEntry {
   img: string;
   figureImg?: string; // 480px вырезанная фигурка для режима «Тёмный карнавал»
   wave1Ready: boolean;
-  inProgress?: boolean;
   shortNote: string;
   patchBuild?: number;
   personalSouvenirIds?: string[];
@@ -114,6 +113,7 @@ export interface HeroAbility {
 
 export interface HeroAffix {
   id: string;
+  truthId?: string;
   abilityName: string;
   abilityImg: string;
   stat: string;
@@ -242,9 +242,31 @@ export interface Wave1HeroGuide {
   tips: Array<{ title: string; text: string }>;
 }
 
+export interface RecipePartStatus {
+  name: string;
+  key: string;
+  img: string;
+  cost?: number;
+  owned: boolean;
+  source: 'component' | 'item' | null;
+  nestedItemId?: string;
+}
+
+export interface ItemBuildStatus {
+  totalCost: number;
+  ownedCost: number;
+  remainingCost: number;
+  ownedCount: number;
+  totalCount: number;
+  parts: RecipePartStatus[];
+  ownedPartNames: string[];
+}
+
 export interface RunLoadout {
   souvenirs: string[];
   items: string[];
+  /** Количество взятых составных частей по нормализованному ключу (например "Hyperstone": 2, "recipe:greater-crit": 1) */
+  components?: Record<string, number>;
   /** Обратная совместимость + поддержка нескольких копий одной примочки (например [4, 4, 3]) */
   affixes?: string[];
   affixLevels?: Record<string, number>;

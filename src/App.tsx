@@ -10,7 +10,17 @@ import { BossesRounds } from './components/BossesRounds';
 import { DataSourcesModal } from './components/DataSourcesModal';
 import type { AppTab, FontPreset, RunLoadout, ThemeMode, Wave1HeroGuide } from './types/game';
 
-const EMPTY_LOADOUT: RunLoadout = { souvenirs: [], items: [], affixStacks: {} };
+const EMPTY_LOADOUT: RunLoadout = { souvenirs: [], items: [], components: {}, affixStacks: {} };
+
+function normalizeLoadout(raw?: RunLoadout): RunLoadout {
+  if (!raw) return EMPTY_LOADOUT;
+  return {
+    ...raw,
+    souvenirs: Array.isArray(raw.souvenirs) ? raw.souvenirs : [],
+    items: Array.isArray(raw.items) ? raw.items : [],
+    components: raw.components && typeof raw.components === 'object' ? raw.components : {},
+  };
+}
 
 export type HeroSubTab = 'advisor' | 'progression' | 'encounters';
 export type BossesSection = 'bosses' | 'guests' | 'rounds';
@@ -250,6 +260,7 @@ export function App() {
         showHints={showHints}
         onToggleHints={() => setShowHints((v) => !v)}
         activeTab={activeTab}
+        showDensityToggle={activeTab === 'heroes' && Boolean(selectedHeroId)}
         onSelectTab={handleSelectTab}
         onGoHome={() => handleSelectTab('heroes')}
         onOpenSources={() => setSourcesOpen(true)}
@@ -265,7 +276,7 @@ export function App() {
             guide={activeGuide}
             theme={theme}
             showHints={showHints}
-            loadout={runByHero[selectedHero.id] ?? EMPTY_LOADOUT}
+            loadout={normalizeLoadout(runByHero[selectedHero.id])}
             isCompleted={completedHeroes.includes(selectedHero.id)}
             activeSubTab={heroSubTab}
             onChangeSubTab={handleChangeHeroSubTab}

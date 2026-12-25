@@ -1,13 +1,17 @@
 import type {
   ArchetypeRule,
   HeroAffix,
+  ItemBuildStatus,
   ItemEntry,
+  RecipePartStatus,
   RunLoadout,
   SouvenirEntry,
   Wave1HeroGuide,
 } from '../types/game';
+import { HEROES } from '../data/heroes';
 import { ITEMS } from '../data/items';
 import { SOUVENIRS } from '../data/souvenirs';
+import { TRUTH_HEROES } from '../data/generated/truth_7041';
 
 export interface ScoredRecommendation<T> {
   entry: T;
@@ -16,6 +20,10 @@ export interface ScoredRecommendation<T> {
   currentStacks?: number[]; // уровни всех вставленных копий этой примочки (1..7)
   recommendedMinLevel?: number; // рекомендуемый уровень для покупки (2, 3 или 4)
   minLevelLabel?: string; // короткая подсказка (напр. «Лучше от Ур.3+»)
+  buildStatus?: ItemBuildStatus;
+  isPinnedBoot?: boolean;
+  ownedComponentNote?: string;
+  componentBonus?: number;
 }
 
 export interface UpgraderAdvice {
@@ -46,6 +54,449 @@ export interface AdvisorResult {
   recommendedSouvenirs: Array<ScoredRecommendation<SouvenirEntry>>;
   recommendedAffixes: Array<ScoredRecommendation<HeroAffix>>;
   upgraderAdvice: UpgraderAdvice;
+  ownedComponentCount: number;
+}
+
+export const UPGRADED_BOOT_IDS = [
+  'treads-of-ermacor',
+  'berserkers-sabatons',
+  'guardian-greaves',
+  'boots-of-bearing',
+  'force-boots',
+  'slippers-of-the-abyss',
+] as const;
+
+const UPGRADED_BOOT_SET = new Set<string>(UPGRADED_BOOT_IDS);
+
+export const ITEM_ID_BY_NAME = new Map<string, string>(
+  Object.values(ITEMS).map((item) => [item.name, item.id])
+);
+
+const HEROES_BY_ID = new Map(HEROES.map((h) => [h.id, h]));
+const TRUTH_HERO_BY_ID = new Map(TRUTH_HEROES.map((h) => [h.id, h]));
+
+/**
+ * Полный список сборных предметов и реликвий, доступных герою в его пуле лавки
+ * (без базовых компонентов вроде Ogre Axe / Boots of Speed).
+ * Порядок: сначала предметы гайда, затем остальные реликвии пула, затем остальные сборные улучшения (по цене убыв.).
+ */
+export function getHeroCraftableItemIds(
+  heroId: string,
+  guide: Pick<Wave1HeroGuide, 'itemIds'>
+): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  const pushIfValid = (id: string | undefined) => {
+    if (!id || seen.has(id) || !ITEMS[id]) return;
+    seen.add(id);
+    result.push(id);
+  };
+
+  for (const id of guide.itemIds) {
+    pushIfValid(id);
+  }
+
+  const th = TRUTH_HERO_BY_ID.get(heroId);
+  if (!th) return result;
+
+  const extraRelicIds: string[] = [];
+  for (const name of th.shopPool.poolRelics ?? []) {
+    const id = ITEM_ID_BY_NAME.get(name);
+    if (id && !seen.has(id) && ITEMS[id]) extraRelicIds.push(id);
+  }
+  extraRelicIds.sort((a, b) => ITEMS[b].cost - ITEMS[a].cost || ITEMS[a].name.localeCompare(ITEMS[b].name));
+  for (const id of extraRelicIds) pushIfValid(id);
+
+  const extraCraftableIds: string[] = [];
+  for (const name of [...(th.shopPool.craftableUpgrades ?? []), ...(th.shopPool.stageRelics ?? [])]) {
+    const id = ITEM_ID_BY_NAME.get(name);
+    if (id && !seen.has(id) && ITEMS[id]) extraCraftableIds.push(id);
+  }
+  extraCraftableIds.sort((a, b) => ITEMS[b].cost - ITEMS[a].cost || ITEMS[a].name.localeCompare(ITEMS[b].name));
+  for (const id of extraCraftableIds) pushIfValid(id);
+
+  return result;
+}
+
+const KNOWN_COMPONENT_COSTS: Record<string, number> = {
+  Kaya: 2000,
+  'Mask of Madness': 1800,
+};
+
+const CASTER_HINT_ITEMS = [
+  'octarine-core',
+  'bloodstone',
+  'timeless-relic',
+  'wind-waker',
+  'arcane-blink',
+  'yasha-and-kaya',
+  'kaya-and-sange',
+  'shivas-guard',
+  'pipe',
+  'arcanists-armor',
+  'crimson-guard',
+] as const;
+
+const CARRY_HINT_ITEMS = [
+  'greater-crit',
+  'mjollnir',
+  'bfury',
+  'butterfly',
+  'desolator',
+  'ballista',
+  'hurricane-pike',
+  'satanic',
+  'monkey-king-bar',
+  'hydras-breath',
+  'bloodthorn',
+  'power-treads',
+  'phase-boots',
+] as const;
+
+const CASTER_BOOT_PRIORITY = [
+  'guardian-greaves',
+  'boots-of-bearing',
+  'force-boots',
+  'treads-of-ermacor',
+  'berserkers-sabatons',
+  'slippers-of-the-abyss',
+] as const;
+
+const CARRY_BOOT_PRIORITY_TREADS = [
+  'treads-of-ermacor',
+  'berserkers-sabatons',
+  'slippers-of-the-abyss',
+  'force-boots',
+  'guardian-greaves',
+  'boots-of-bearing',
+] as const;
+
+const CARRY_BOOT_PRIORITY_PHASE = [
+  'berserkers-sabatons',
+  'treads-of-ermacor',
+  'slippers-of-the-abyss',
+  'force-boots',
+  'guardian-greaves',
+  'boots-of-bearing',
+] as const;
+
+export function getOwnedComponents(loadout: RunLoadout): Record<string, number> {
+  const result: Record<string, number> = {};
+  if (!loadout.components) return result;
+  for (const [key, val] of Object.entries(loadout.components)) {
+    if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
+      result[key] = Math.floor(val);
+    }
+  }
+  return result;
+}
+
+export function getComponentKey(itemId: string, partName: string): string {
+  return partName === 'Рецепт' ? `recipe:${itemId}` : partName;
+}
+
+function resolveEffectivePartCost(
+  item: ItemEntry,
+  partName: string,
+  explicitCost: number | undefined,
+  sumKnownOtherParts: number
+): number {
+  if (typeof explicitCost === 'number') return explicitCost;
+  if (partName in KNOWN_COMPONENT_COSTS) return KNOWN_COMPONENT_COSTS[partName];
+  const nestedId = ITEM_ID_BY_NAME.get(partName);
+  if (nestedId && ITEMS[nestedId]) return ITEMS[nestedId].cost;
+  if (partName === 'Рецепт') {
+    return Math.max(0, item.cost - sumKnownOtherParts);
+  }
+  return 0;
+}
+
+export function getItemBuildStatus(
+  item: ItemEntry,
+  ownedComponents: Record<string, number>,
+  ownedItems: Set<string>
+): ItemBuildStatus {
+  const recipeParts = item.recipeParts ?? [];
+  if (recipeParts.length === 0) {
+    return {
+      totalCost: item.cost,
+      ownedCost: 0,
+      remainingCost: item.cost,
+      ownedCount: 0,
+      totalCount: 0,
+      parts: [],
+      ownedPartNames: [],
+    };
+  }
+
+  let sumKnownOtherParts = 0;
+  for (const p of recipeParts) {
+    if (typeof p.cost === 'number') {
+      sumKnownOtherParts += p.cost;
+    } else if (p.name in KNOWN_COMPONENT_COSTS) {
+      sumKnownOtherParts += KNOWN_COMPONENT_COSTS[p.name];
+    } else {
+      const nestedId = ITEM_ID_BY_NAME.get(p.name);
+      if (nestedId && ITEMS[nestedId]) {
+        sumKnownOtherParts += ITEMS[nestedId].cost;
+      }
+    }
+  }
+
+  const usedCountByKey: Record<string, number> = {};
+  const parts: RecipePartStatus[] = [];
+  const ownedPartNames: string[] = [];
+  let ownedCount = 0;
+  let rawOwnedCost = 0;
+
+  for (const p of recipeParts) {
+    const key = getComponentKey(item.id, p.name);
+    const nestedItemId = ITEM_ID_BY_NAME.get(p.name);
+    const bagCount = ownedComponents[key] ?? 0;
+    const hasFullItem = Boolean(nestedItemId && ownedItems.has(nestedItemId));
+    const available = bagCount + (hasFullItem ? 1 : 0);
+    const usedSoFar = usedCountByKey[key] ?? 0;
+    const owned = usedSoFar < available;
+    const source: RecipePartStatus['source'] = owned
+      ? usedSoFar < bagCount
+        ? 'component'
+        : 'item'
+      : null;
+
+    usedCountByKey[key] = usedSoFar + 1;
+
+    if (owned) {
+      ownedCount += 1;
+      ownedPartNames.push(p.name);
+      rawOwnedCost += resolveEffectivePartCost(item, p.name, p.cost, sumKnownOtherParts);
+    }
+
+    parts.push({
+      name: p.name,
+      key,
+      img: p.img,
+      cost: p.cost,
+      owned,
+      source,
+      nestedItemId,
+    });
+  }
+
+  const totalCount = recipeParts.length;
+  const ownedCost = ownedCount === totalCount ? item.cost : Math.min(item.cost, rawOwnedCost);
+  const remainingCost = ownedCount === totalCount ? 0 : Math.max(0, item.cost - ownedCost);
+
+  return {
+    totalCost: item.cost,
+    ownedCost,
+    remainingCost,
+    ownedCount,
+    totalCount,
+    parts,
+    ownedPartNames,
+  };
+}
+
+export function toggleOwnedComponent(
+  loadout: RunLoadout,
+  componentKey: string,
+  delta?: 1 | -1
+): RunLoadout {
+  const nextComponents = getOwnedComponents(loadout);
+  const current = nextComponents[componentKey] ?? 0;
+  const nextCount =
+    delta !== undefined ? Math.max(0, current + delta) : current > 0 ? 0 : 1;
+
+  if (nextCount <= 0) {
+    delete nextComponents[componentKey];
+  } else {
+    nextComponents[componentKey] = nextCount;
+  }
+
+  return {
+    ...loadout,
+    souvenirs: [...loadout.souvenirs],
+    items: [...loadout.items],
+    components: nextComponents,
+  };
+}
+
+export function toggleRecipePart(
+  loadout: RunLoadout,
+  _itemId: string,
+  part: Pick<RecipePartStatus, 'key' | 'owned' | 'source' | 'nestedItemId'>
+): RunLoadout {
+  if (!part.owned) {
+    return toggleOwnedComponent(loadout, part.key, 1);
+  }
+  if (part.source === 'component') {
+    return toggleOwnedComponent(loadout, part.key, -1);
+  }
+  if (part.source === 'item' && part.nestedItemId) {
+    return removeCompletedItem(loadout, part.nestedItemId);
+  }
+  return loadout;
+}
+
+export function acquireCompletedItem(loadout: RunLoadout, itemId: string): RunLoadout {
+  const nextComponents = getOwnedComponents(loadout);
+  let nextItems = [...loadout.items];
+  const alreadyOwned = nextItems.includes(itemId);
+
+  if (alreadyOwned) {
+    return {
+      ...loadout,
+      souvenirs: [...loadout.souvenirs],
+      items: nextItems,
+      components: nextComponents,
+    };
+  }
+
+  const item = ITEMS[itemId];
+  nextItems.push(itemId);
+
+  if (item) {
+    const selfKey = item.name;
+    if ((nextComponents[selfKey] ?? 0) > 0) {
+      const remainingSelf = nextComponents[selfKey] - 1;
+      if (remainingSelf <= 0) delete nextComponents[selfKey];
+      else nextComponents[selfKey] = remainingSelf;
+    }
+
+    for (const part of item.recipeParts ?? []) {
+      const key = getComponentKey(itemId, part.name);
+      if ((nextComponents[key] ?? 0) > 0) {
+        const remaining = nextComponents[key] - 1;
+        if (remaining <= 0) delete nextComponents[key];
+        else nextComponents[key] = remaining;
+      } else {
+        const nestedId = ITEM_ID_BY_NAME.get(part.name);
+        if (nestedId && nextItems.includes(nestedId)) {
+          nextItems = nextItems.filter((id) => id !== nestedId);
+        }
+      }
+    }
+  }
+
+  return {
+    ...loadout,
+    souvenirs: [...loadout.souvenirs],
+    items: nextItems,
+    components: nextComponents,
+  };
+}
+
+export function removeCompletedItem(loadout: RunLoadout, itemId: string): RunLoadout {
+  return {
+    ...loadout,
+    souvenirs: [...loadout.souvenirs],
+    items: loadout.items.filter((id) => id !== itemId),
+    components: getOwnedComponents(loadout),
+  };
+}
+
+function formatOwnedPartNames(names: string[]): string {
+  const counts = new Map<string, number>();
+  for (const name of names) {
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([name, count]) => (count > 1 ? `${name} ×${count}` : name))
+    .join(', ');
+}
+
+function classifyBuildProfile(
+  guide: Pick<Wave1HeroGuide, 'heroId'>,
+  activeRuleSets: Array<Pick<ArchetypeRule, 'keyItems'>>
+): { casterScore: number; carryScore: number; isCaster: boolean; hasPhaseHint: boolean } {
+  const hero = HEROES_BY_ID.get(guide.heroId);
+  let casterScore =
+    hero?.role === 'Поддержка / Лечение' || hero?.role === 'Маг / Урон по области' ? 80 : 0;
+  let carryScore = 0;
+  let hasPhaseHint = false;
+
+  for (const rs of activeRuleSets) {
+    for (const k of CASTER_HINT_ITEMS) {
+      const rule = rs.keyItems[k];
+      if (rule) casterScore += rule.score;
+    }
+    for (const k of CARRY_HINT_ITEMS) {
+      const rule = rs.keyItems[k];
+      if (rule) carryScore += rule.score;
+    }
+    if (rs.keyItems['phase-boots']) {
+      hasPhaseHint = true;
+    }
+  }
+
+  return {
+    casterScore,
+    carryScore,
+    isCaster: casterScore > carryScore,
+    hasPhaseHint,
+  };
+}
+
+export function selectBestUpgradedBootId(
+  guide: Pick<Wave1HeroGuide, 'heroId' | 'itemIds'>,
+  activeRuleSets: Array<Pick<ArchetypeRule, 'keyItems'>>,
+  ownedComponents: Record<string, number>,
+  ownedItems: Set<string>
+): string | null {
+  if (UPGRADED_BOOT_IDS.some((id) => ownedItems.has(id))) {
+    return null;
+  }
+
+  const bootCandidates = UPGRADED_BOOT_IDS.filter(
+    (id) => guide.itemIds.includes(id) && Boolean(ITEMS[id])
+  );
+  if (bootCandidates.length === 0) {
+    return null;
+  }
+
+  const { isCaster, hasPhaseHint } = classifyBuildProfile(guide, activeRuleSets);
+  const priorityList: readonly string[] = isCaster
+    ? CASTER_BOOT_PRIORITY
+    : hasPhaseHint
+      ? CARRY_BOOT_PRIORITY_PHASE
+      : CARRY_BOOT_PRIORITY_TREADS;
+
+  const progressOf = (id: string): number => {
+    const status = getItemBuildStatus(ITEMS[id], ownedComponents, ownedItems);
+    return status.totalCount > 0 ? status.ownedCount / status.totalCount : 0;
+  };
+
+  const explicitScoreOf = (id: string): number => {
+    let best = 0;
+    for (const rs of activeRuleSets) {
+      const s = rs.keyItems[id]?.score ?? 0;
+      if (s > best) best = s;
+    }
+    return best;
+  };
+
+  const hasAnyExplicit = bootCandidates.some((id) => explicitScoreOf(id) > 0);
+  if (hasAnyExplicit) {
+    return bootCandidates
+      .slice()
+      .sort((a, b) => {
+        const diff = explicitScoreOf(b) - explicitScoreOf(a);
+        if (diff !== 0) return diff;
+        const pDiff = progressOf(b) - progressOf(a);
+        if (pDiff !== 0) return pDiff;
+        return priorityList.indexOf(a) - priorityList.indexOf(b);
+      })[0];
+  }
+
+  return bootCandidates
+    .slice()
+    .sort((a, b) => {
+      const rankA = priorityList.length - priorityList.indexOf(a) + progressOf(a) * 4;
+      const rankB = priorityList.length - priorityList.indexOf(b) + progressOf(b) * 4;
+      if (rankB !== rankA) return rankB - rankA;
+      return priorityList.indexOf(a) - priorityList.indexOf(b);
+    })[0];
 }
 
 /**
@@ -108,12 +559,65 @@ export function getAllowedShopGrades(
   return allowed;
 }
 
-interface SouvenirSynergyRule {
+export interface SouvenirSynergyRule {
+  id?: string;
+  heroIds?: string[];
   souvenirIds: string[];
   requiredItemIds: string[];
   mode: 'min' | 'bonus';
   value: number;
   reason: string;
+}
+
+function parsePickRateNum(pickRate?: string): number {
+  if (!pickRate) return 0;
+  const n = parseFloat(pickRate.replace('%', '').replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+}
+
+/**
+ * Полный список разрешённых общих сувениров для героя:
+ * сначала рекомендованные `guide.sharedSouvenirIds`, затем остальные активные
+ * сувениры из общего пула (59 всего; без дублирования 16 личных и без банов вроде Voodoo Staff на Largo).
+ */
+export function getAllowedSharedSouvenirIds(
+  heroId: string,
+  guide: Pick<Wave1HeroGuide, 'personalSouvenirIds' | 'sharedSouvenirIds'>
+): string[] {
+  const personalSet = new Set(guide.personalSouvenirIds);
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const id of guide.sharedSouvenirIds) {
+    if (seen.has(id) || personalSet.has(id)) continue;
+    const s = SOUVENIRS[id];
+    if (!s || !s.inSharedPool || s.disabledGlobally || s.disabledForHeroes?.includes(heroId)) {
+      continue;
+    }
+    seen.add(id);
+    result.push(id);
+  }
+
+  const remaining = Object.values(SOUVENIRS)
+    .filter(
+      (s) =>
+        s.inSharedPool === true &&
+        !s.disabledGlobally &&
+        !s.disabledForHeroes?.includes(heroId) &&
+        !personalSet.has(s.id) &&
+        !seen.has(s.id)
+    )
+    .sort((a, b) => {
+      const diff = parsePickRateNum(b.pickRate) - parsePickRateNum(a.pickRate);
+      return diff !== 0 ? diff : a.name.localeCompare(b.name);
+    });
+
+  for (const s of remaining) {
+    seen.add(s.id);
+    result.push(s.id);
+  }
+
+  return result;
 }
 
 /**
@@ -159,6 +663,191 @@ export const SOUVENIR_SYNERGIES: SouvenirSynergyRule[] = [
     value: 2,
     reason:
       'Снижение перезарядки от Spell Prism усиливает частоту срабатываний этого сувенира.',
+  },
+  // Волна 2: 12 пулобезопасных синергий (покрытие 26/26 героев Волны 2)
+  {
+    id: 'syn_w2_sniper_ranged_crit',
+    heroIds: ['sniper', 'windranger', 'gyrocopter', 'hoodwink', 'mirana', 'arc_warden'],
+    souvenirIds: [
+      'sawed-off-barrel',
+      'drum-magazine',
+      'bladed-fletchettes',
+      'rocket-rig',
+      'seed-repeater',
+      'sunburst-quiver',
+      'double-bubble',
+    ],
+    requiredItemIds: ['mjollnir', 'greater-crit', 'ballista'],
+    mode: 'bonus',
+    value: 4,
+    reason:
+      'У вас уже собран ключевой слот стрелка (Mjollnir / Daedalus / Ballista) — этот сувенир многократно усиливает проки и урон автоатак.',
+  },
+  {
+    id: 'syn_w2_melee_cleave_crit',
+    heroIds: ['kunkka', 'kez', 'ursa'],
+    souvenirIds: [
+      'claddish-cutlass',
+      'resonant-uchigatana',
+      'adepts-talon',
+      'sharp-shredders',
+      'dirty-claws',
+    ],
+    requiredItemIds: ['bfury', 'greater-crit', 'satanic'],
+    mode: 'bonus',
+    value: 4,
+    reason:
+      'Связка с Battle Fury / Daedalus / Satanic превращает частые ближние атаки и криты в мгновенную зачистку волн и отхил на боссах.',
+  },
+  {
+    id: 'syn_w2_marci_unleash_proc',
+    heroIds: ['marci'],
+    souvenirIds: ['tempest-wraps', 'porters-gauntlets', 'royal-escort-sash', 'springstep-boots'],
+    requiredItemIds: ['greater-crit', 'mjollnir', 'satanic', 'slippers-of-the-abyss'],
+    mode: 'bonus',
+    value: 4,
+    reason:
+      'Сверхбыстрые удары Unleash с уже купленными Daedalus / Mjollnir / Satanic / Slippers of the Abyss раскрывают этот сувенир на максимум.',
+  },
+  {
+    id: 'syn_w2_tank_armor_sustain',
+    heroIds: ['mars', 'axe', 'dawnbreaker'],
+    souvenirIds: [
+      'colosseum',
+      'boomstick',
+      'raging-rotor',
+      'executioners-whetstone',
+      'gleaming-hammer',
+      'solar-battery',
+    ],
+    requiredItemIds: ['assault', 'shivas-guard', 'arcanists-armor', 'spell-prism'],
+    mode: 'bonus',
+    value: 3,
+    reason:
+      "Броня и снижение КД от Assault Cuirass / Shiva's Guard / Arcanist's Armor / Spell Prism позволяют уверенно танковать волны и чаще прокать сувенир.",
+  },
+  {
+    id: 'syn_w2_sb_charge_move',
+    heroIds: ['spirit_breaker'],
+    souvenirIds: [
+      'planeshifting-gauntlets',
+      'frenzied-whistle',
+      'heavy-dice',
+      'imperators-regalia',
+    ],
+    requiredItemIds: ['octarine-core', 'spell-prism', 'shivas-guard', 'overwhelming-blink'],
+    mode: 'bonus',
+    value: 4,
+    reason:
+      'Снижение перезарядки Charge of Darkness и Overwhelming Blink ускоряет срабатывания разгона и башей.',
+  },
+  {
+    id: 'syn_w2_caster_octarine_bloodstone',
+    heroIds: [
+      'lina',
+      'timbersaw',
+      'void_spirit',
+      'venomancer',
+      'crystal_maiden',
+      'invoker',
+      'dark_seer',
+      'keeper_of_the_light',
+      'bex_bogg',
+      'techies',
+    ],
+    souvenirIds: [
+      'smoldering-soul',
+      'brightest-core',
+      'warped-saw',
+      'whirlwind-rig',
+      'dimensional-blade',
+      'rift-aid-kit',
+      'miasma-fang',
+      'nesting-urn',
+      'miniature-igloo',
+      'arctic-coat',
+      'sadrons-fourfold-splinter',
+      'gasters-focusing-lens',
+      'quantum-knuckles',
+      'damathryx-belt',
+      'wizards-staff',
+      'celestial-saddle',
+      'fertile-wraps',
+      'bloated-bilesac',
+      'bombastic-ordnance',
+      'cluster-charge',
+    ],
+    requiredItemIds: ['octarine-core', 'bloodstone', 'spell-prism', 'timeless-relic'],
+    mode: 'bonus',
+    value: 3,
+    reason:
+      'Octarine Core / Bloodstone / Spell Prism / Timeless Relic ускоряют цикл заклинаний и усиливают вампиризм/урон от этого сувенира.',
+  },
+  {
+    id: 'syn_w2_support_heal_circlet',
+    heroIds: ['dazzle', 'oracle'],
+    souvenirIds: [
+      'gravediggers-cloak',
+      'dezun-charm',
+      'false-prophets-manuscripts',
+      'flameweavers-spark',
+      'purification',
+    ],
+    requiredItemIds: ['guardian-greaves', 'octarine-core', 'caduceus', 'spell-prism'],
+    mode: 'bonus',
+    value: 4,
+    reason:
+      'Guardian Greaves / Caduceus / Octarine Core / Spell Prism усиливают цикл лечения и превращают его в стабильный АоЕ-урон и спасение команды.',
+  },
+  {
+    id: 'syn_w2_kunkka_ghostship_cdr',
+    heroIds: ['kunkka'],
+    souvenirIds: ['captains-wheel', 'sea-legs', 'tiny-boat'],
+    requiredItemIds: ['octarine-core', 'spell-prism', 'ultimate-scepter'],
+    mode: 'bonus',
+    value: 4,
+    reason:
+      "Снижение перезарядки от Octarine Core / Spell Prism и Aghanim's Scepter резко повышает частоту залпов Ghostship и Torrent.",
+  },
+  {
+    id: 'syn_w2_hoodwink_gleipnir_khanda',
+    heroIds: ['hoodwink'],
+    souvenirIds: ['seed-repeater', 'squirrel-scope', 'bandits-net', 'conifer-caltrops'],
+    requiredItemIds: ['gungir', 'khanda', 'octarine-core', 'spell-prism'],
+    mode: 'bonus',
+    value: 4,
+    reason:
+      'Gleipnir (+60 к радиусу) и Khanda напрямую усиливают Acorn Shot, Bushwhack и Sharpshooter в связке с сувенирами Hoodwink.',
+  },
+  {
+    id: 'syn_w2_arc_warden_field_wraith',
+    heroIds: ['arc_warden'],
+    souvenirIds: ['double-bubble', 'blastfire-wraith', 'flux-capacitor', 'attunement-core'],
+    requiredItemIds: ['mjollnir', 'gungir', 'khanda', 'spell-prism'],
+    mode: 'bonus',
+    value: 4,
+    reason:
+      'Копия Tempest Double дублирует проки Mjollnir / Gleipnir / Khanda и ускоряет цикл через Spell Prism.',
+  },
+  {
+    id: 'syn_w2_sniper_khanda_pike',
+    heroIds: ['sniper'],
+    souvenirIds: ['sawed-off-barrel', 'training-scope', 'flak-bombs'],
+    requiredItemIds: ['hurricane-pike', 'khanda', 'ballista'],
+    mode: 'bonus',
+    value: 4,
+    reason:
+      'Hurricane Pike, Ballista и Khanda дают Sniper безопасную дистанцию и взрывной урон под Assassinate / Headshot.',
+  },
+  {
+    id: 'syn_w2_shared_voodoo_ult_casters',
+    heroIds: ['timbersaw', 'hoodwink', 'dazzle', 'crystal_maiden', 'bex_bogg', 'techies'],
+    souvenirIds: ['death-ward'],
+    requiredItemIds: ['octarine-core', 'spell-prism', 'timeless-relic'],
+    mode: 'bonus',
+    value: 3,
+    reason:
+      'Снижение КД ультимейта через Octarine Core / Spell Prism чаще призывает тотем Voodoo Staff (75 чистого урона, до 6 отскоков). Разрешён у этих героев (отключён только у Largo).',
   },
 ];
 
@@ -242,8 +931,11 @@ export function scoreSouvenir(
   }
 
   for (const syn of SOUVENIR_SYNERGIES) {
+    if (syn.heroIds && !syn.heroIds.includes(guide.heroId)) continue;
     if (!syn.souvenirIds.includes(id)) continue;
-    if (!syn.requiredItemIds.some((itemId) => ctx.ownedI.has(itemId))) continue;
+    if (!syn.requiredItemIds.some((itemId) => guide.itemIds.includes(itemId) && ctx.ownedI.has(itemId))) {
+      continue;
+    }
     if (syn.mode === 'min') {
       score = Math.min(99, Math.max(score, syn.value));
       reason = syn.reason;
@@ -267,6 +959,8 @@ export function computeHeroAdvisor(
 ): AdvisorResult {
   const ownedS = new Set(loadout.souvenirs);
   const ownedI = new Set(loadout.items);
+  const ownedComponents = getOwnedComponents(loadout);
+  const ownedComponentCount = Object.values(ownedComponents).reduce((acc, n) => acc + n, 0);
   const affixStacks = getAffixStacks(loadout);
   const totalAffixCopies = Object.values(affixStacks).reduce((acc, a) => acc + a.length, 0);
 
@@ -369,6 +1063,9 @@ export function computeHeroAdvisor(
   if (totalAffixCopies > 0) {
     metrics.push({ label: 'Примочки', value: `${totalAffixCopies} шт.` });
   }
+  if (ownedComponentCount > 0) {
+    metrics.push({ label: 'Компоненты', value: `${ownedComponentCount} шт.` });
+  }
 
   const activeRuleSets =
     activeArchetypes.length > 0
@@ -407,18 +1104,29 @@ export function computeHeroAdvisor(
 
   const allSelectableAffixes: HeroAffix[] = [...guide.affixes, ...dynamicSouvenirAffixes];
 
-  // 1. Ранжирование предметов (возвращаем ВСЕ некупленные, с отметкой превышения потолка лавки)
+  // 1. Ранжирование предметов (возвращаем ВСЕ некупленные, с отметкой превышения потолка лавки,
+  //    учётом взятых компонентов и закреплением лучшего апнутого сапога на позиции #1)
+  const pinnedBootId = selectBestUpgradedBootId(
+    guide,
+    activeRuleSets,
+    ownedComponents,
+    ownedI
+  );
+  const { isCaster: isCasterProfile } = classifyBuildProfile(guide, activeRuleSets);
+
   const recommendedItems: Array<ScoredRecommendation<ItemEntry>> = guide.itemIds
     .filter((id) => !ownedI.has(id) && ITEMS[id])
     .map((id) => {
       const entry = ITEMS[id];
       let bestScore = 52;
       let bestReason = entry.effect;
+      let hasExplicitRule = false;
       let matchCount = 0;
 
       for (const rs of activeRuleSets) {
         const rule = rs.keyItems[id];
         if (rule) {
+          hasExplicitRule = true;
           matchCount++;
           if (rule.score > bestScore) {
             bestScore = rule.score;
@@ -448,13 +1156,52 @@ export function computeHeroAdvisor(
         bestReason = `После Battle Fury именно Daedalus даёт наибольший прирост урона по боссам. ${bestReason}`;
       }
 
-      return { entry, score: bestScore, reason: bestReason };
+      const buildStatus = getItemBuildStatus(entry, ownedComponents, ownedI);
+      let componentBonus: number | undefined;
+      let ownedComponentNote: string | undefined;
+
+      if (buildStatus.ownedCount > 0) {
+        const progress =
+          entry.cost > 0
+            ? buildStatus.ownedCost / entry.cost
+            : buildStatus.ownedCount / Math.max(1, buildStatus.totalCount);
+        componentBonus = Math.min(7, Math.max(3, Math.round(3 + progress * 4)));
+        bestScore = Math.min(99, bestScore + componentBonus);
+        ownedComponentNote = `Часть сборки взята: ${formatOwnedPartNames(buildStatus.ownedPartNames)}`;
+      }
+
+      const isPinnedBoot = Boolean(pinnedBootId && id === pinnedBootId && UPGRADED_BOOT_SET.has(id));
+      if (isPinnedBoot) {
+        bestScore = Math.min(99, Math.max(bestScore, 95));
+        if (!hasExplicitRule) {
+          const profileHint = isCasterProfile
+            ? 'Лучший апнутый сапог для вашей магической/поддерживающей сборки: даёт темп, выживаемость и экономит слот.'
+            : 'Лучший апнутый сапог для вашей сборки через урон с атак: ускоряет разгон и освобождает слот.';
+          bestReason = `${profileHint} ${bestReason}`;
+        }
+      }
+
+      return {
+        entry,
+        score: bestScore,
+        reason: bestReason,
+        buildStatus,
+        isPinnedBoot,
+        ownedComponentNote,
+        componentBonus,
+      };
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => {
+      if (Boolean(a.isPinnedBoot) !== Boolean(b.isPinnedBoot)) {
+        return a.isPinnedBoot ? -1 : 1;
+      }
+      return b.score - a.score;
+    });
 
   // 2. Ранжирование всех сувениров (единая функция scoreSouvenir — 1-в-1 с модалкой «Сравнить 3»)
+  const allowedSharedIds = getAllowedSharedSouvenirIds(guide.heroId, guide);
   const candidateSouvenirs = Array.from(
-    new Set([...guide.personalSouvenirIds, ...guide.sharedSouvenirIds])
+    new Set([...guide.personalSouvenirIds, ...allowedSharedIds])
   ).filter((id) => {
     const s = SOUVENIRS[id];
     return Boolean(s && !s.disabledGlobally && !s.disabledForHeroes?.includes(guide.heroId));
@@ -604,6 +1351,7 @@ export function computeHeroAdvisor(
     recommendedSouvenirs,
     recommendedAffixes,
     upgraderAdvice,
+    ownedComponentCount,
   };
 }
 
@@ -731,6 +1479,8 @@ export function compareSouvenirChoices(
 ): Array<ScoredRecommendation<SouvenirEntry> & { verdictTag: string }> {
   const ownedS = new Set(loadout.souvenirs);
   const ownedI = new Set(loadout.items);
+  const ownedComponents = getOwnedComponents(loadout);
+  const ownedComponentCount = Object.values(ownedComponents).reduce((acc, n) => acc + n, 0);
   const affixStacks = getAffixStacks(loadout);
   const totalAffixCopies = Object.values(affixStacks).reduce((acc, a) => acc + a.length, 0);
   const anyOwned = ownedS.size + ownedI.size + totalAffixCopies > 0;

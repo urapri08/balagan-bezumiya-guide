@@ -1,4 +1,5 @@
 import type { Wave1HeroGuide } from '../types/game';
+import { mergeWave1AffixesWithTruth } from './guides/wave1TruthBase';
 
 /**
  * 100% проверенные гайды для 5 героев Волны 1 (Legion Commander, Snapfire, Largo, Muerta, Troll Warlord).
@@ -28,7 +29,9 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
     personalSouvenirIds: ['commanders-warhorn', 'stonehall-gauntlet', 'bronze-legion-emblem', 'pyrebrand', 'axe', 'dark-rift-scythe', 'purification', 'tether', 'jaw-of-the-vile', 'old-pebble', 'oyo-malt-draught', 'rigwarls-backplate', 'shadow-priests-chasuble', 'slom-whistle', 'trample-claws', 'veil-of-avernus'],
     sharedSouvenirIds: ['aggrons-lucky-tibia', 'tag-team', 'blade-dance', 'shopkeepers-favor', 'goblins-greed', 'clasureme-cloak', 'unicycle', 'supernova'],
     itemIds: ['bfury', 'greater-crit', 'satanic', 'assault', 'berserkers-sabatons', 'aghanims-shard', 'spell-prism', 'black-king-bar', 'ultimate-scepter', 'radiance', 'ristuls-devotion', 'watchers-gaze', 'arcanists-armor', 'minotaur-horn', 'giants-ring', 'paladin-sword', 'pipe', 'butterfly'],
-    affixes: [
+    affixes: mergeWave1AffixesWithTruth(
+      'legion_commander',
+      [
       {
         id: 'lc_q_creep',
         abilityName: 'Overwhelming Odds',
@@ -182,7 +185,19 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
         why: "С Aghanim's Scepter позволяет снимать дебаффы и баффать сразу всю команду на большей дистанции.",
         tags: ['pyrebrand'],
       },
-    ],
+      ],
+      {
+        lc_q_creep: 'A002',
+        lc_q_as: 'A003',
+        lc_q_cd: 'A001',
+        lc_q_barrier: 'A005',
+        lc_q_barrier_dur: 'A006',
+        lc_e_dmg: 'A013',
+        lc_e_lifesteal: 'A012',
+        lc_w_regen: 'A009',
+        lc_w_radius: 'A011',
+      }
+    ),
     presets: [
       { id: 'lc_empty', label: 'Пустой старт', souvenirs: [], items: [], affixStacks: {} },
       { id: 'lc_warhorn', label: "Commander's Warhorn", souvenirs: ['commanders-warhorn'], items: [], affixStacks: {} },
@@ -403,7 +418,9 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
     personalSouvenirIds: ['spread-shooter', 'dragon-shells', 'autocannon', 'sugarsnaps', 'ball-of-light', 'clasureme-cloak', 'frostburn-skull', 'grand-magus-staff', 'gummy-vitamin', 'moon-glaive', 'oyo-malt-draught', 'rizzraks-saw', 'side-gunner', 'slom-whistle', 'slyraks-heart', 'trample-claws'],
     sharedSouvenirIds: ['gatling-core', 'aggrons-lucky-tibia', 'shopkeepers-favor', 'goblins-greed', 'supernova'],
     itemIds: ['mjollnir', 'octarine-core', 'hydras-breath', 'greater-crit', 'ballista', 'treads-of-ermacor', 'satanic', 'kaya-and-sange', 'gungir', 'watchers-gaze', 'desolator', 'hurricane-pike', 'wind-waker', 'bloodstone', 'spell-prism', 'black-king-bar'],
-    affixes: [
+    affixes: mergeWave1AffixesWithTruth(
+      'snapfire',
+      [
       {
         id: 'sf_e_attacks',
         abilityName: "Lil' Shredder",
@@ -490,7 +507,15 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
         why: 'Продлевает обстрел боссов и создаёт больше горящих луж магмы.',
         tags: ['dragon', 'autocannon'],
       },
-    ],
+      ],
+      {
+        sf_e_attacks: 'A029',
+        sf_e_dmg: 'A028',
+        sf_q_dmg: 'A020',
+        sf_q_cd: 'A022',
+        sf_r_globs: 'A034',
+      }
+    ),
     presets: [
       { id: 'sf_empty', label: 'Пустой старт', souvenirs: [], items: [], affixStacks: {} },
       { id: 'sf_spread', label: 'Spread Shooter', souvenirs: ['spread-shooter'], items: [], affixStacks: {} },
@@ -692,7 +717,9 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
     personalSouvenirIds: ['stomping-metronome', 'frogling-flippers', 'swan-song-score', 'bottomless-gullet', 'axe', 'ball-of-light', 'purification', 'clasureme-cloak', 'explosive-boots', 'tether', 'gorgons-gem', 'oyo-malt-draught', 'shadow-priests-chasuble', 'slom-whistle', 'staff-of-the-scion', 'veil-of-avernus'],
     sharedSouvenirIds: ['aggrons-lucky-tibia', 'frogling-bell', 'nishai-totem', 'shopkeepers-favor', 'supernova'],
     itemIds: ['octarine-core', 'kaya-and-sange', 'shivas-guard', 'guardian-greaves', 'ultimate-scepter', 'caduceus', 'ristuls-devotion', 'bloodstone', 'arcanists-armor', 'vermillion-robe', 'timeless-relic', 'spell-prism', 'wind-waker', 'boots-of-bearing', 'pipe'],
-    affixes: [
+    affixes: mergeWave1AffixesWithTruth(
+      'largo',
+      [
       {
         id: 'la_w_stomps',
         abilityName: 'Frogstomp',
@@ -750,7 +777,13 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
         why: 'Позволяет чаще применять главную боевую способность и запускать Caduceus с меньшей тратой маны.',
         tags: ['gullet', 'swan', 'planb'],
       },
-    ],
+      ],
+      {
+        la_w_stomps: 'A558',
+        la_q_dmg: 'A553',
+        la_q_cd: 'A554',
+      }
+    ),
     presets: [
       { id: 'la_empty', label: 'Пустой старт', souvenirs: [], items: [], affixStacks: {} },
       { id: 'la_metro', label: 'Stomping Metronome', souvenirs: ['stomping-metronome'], items: [], affixStacks: {} },
@@ -955,7 +988,9 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
     personalSouvenirIds: ['veilwalkers-shroud', 'deadeye-flintlocks', 'restless-round', 'revenant-charm', 'chaotic-sacrifice', 'clasureme-cloak', 'frostburn-skull', 'gatling-core', 'gorgons-gem', 'gummy-vitamin', 'lightning-generals-hat', 'moon-glaive', 'lightning-hands', 'side-gunner', 'slyraks-heart', 'staff-of-the-scion'],
     sharedSouvenirIds: ['aggrons-lucky-tibia', 'shopkeepers-favor', 'goblins-greed', 'supernova'],
     itemIds: ['devastator', 'mjollnir', 'hydras-breath', 'greater-crit', 'ballista', 'treads-of-ermacor', 'yasha-and-kaya', 'octarine-core', 'aghanims-shard', 'vindicators-axe', 'hurricane-pike', 'wind-waker', 'spell-prism', 'black-king-bar'],
-    affixes: [
+    affixes: mergeWave1AffixesWithTruth(
+      'muerta',
+      [
       {
         id: 'mu_e_chance',
         abilityName: 'Gunslinger',
@@ -1077,7 +1112,17 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
         why: "Усиливает урон и защитное отбрасывание Spectral Blast от Aghanim's Shard.",
         tags: ['veil', 'restless'],
       },
-    ],
+      ],
+      {
+        mu_e_chance: 'A204',
+        mu_r_dmg: 'A211',
+        mu_q_dmg: 'A195',
+        mu_q_ricochet: 'A198',
+        mu_w_ghosts: 'A199',
+        mu_d_cd: 'A207',
+        mu_d_dmg: 'A208',
+      }
+    ),
     presets: [
       { id: 'mu_empty', label: 'Пустой старт', souvenirs: [], items: [], affixStacks: {} },
       { id: 'mu_veil', label: "Veilwalker's Shroud", souvenirs: ['veilwalkers-shroud'], items: [], affixStacks: {} },
@@ -1279,7 +1324,9 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
     personalSouvenirIds: ['rage-band', 'hypnotic-salts', 'berserkers-kit', 'trick-hatchets', 'dark-rift-scythe', 'clasureme-cloak', 'kazurai-katana', 'jaw-of-the-vile', 'berserkers-blood', 'old-pebble', 'oyo-malt-draught', 'paragons-hammer', 'slom-whistle', 'slyraks-heart', 'tag-team', 'blade-dance'],
     sharedSouvenirIds: ['shopkeepers-favor', 'goblins-greed', 'supernova'],
     itemIds: ['bfury', 'mjollnir', 'greater-crit', 'butterfly', 'satanic', 'treads-of-ermacor', 'berserkers-sabatons', 'hydras-breath', 'sange-and-yasha', 'falcon-blade', 'moon-shard', 'watchers-gaze', 'spell-prism', 'ristuls-devotion', 'ultimate-scepter', 'wind-waker'],
-    affixes: [
+    affixes: mergeWave1AffixesWithTruth(
+      'troll_warlord',
+      [
       {
         id: 'tw_e_as',
         abilityName: 'Fervor',
@@ -1344,7 +1391,14 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
         why: 'Усиливает лечение во время долгого Battle Trance с сувениром Hypnotic Salts.',
         tags: ['salts', 'planb'],
       },
-    ],
+      ],
+      {
+        tw_e_as: 'A120',
+        tw_e_max: 'A119',
+        tw_w_dmg: 'A115',
+        tw_r_lifesteal: 'A127',
+      }
+    ),
     presets: [
       { id: 'tw_empty', label: 'Пустой старт', souvenirs: [], items: [], affixStacks: {} },
       { id: 'tw_rage', label: 'Rage Band', souvenirs: ['rage-band'], items: [], affixStacks: {} },

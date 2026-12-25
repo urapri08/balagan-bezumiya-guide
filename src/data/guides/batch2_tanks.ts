@@ -477,11 +477,11 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       ],
     },
     guestPicks: [
-      { npcName: 'Смышлик (Keeno)', img: './assets/upgrades/cooldown_reduction.svg', pick: "Keeno's Cooldown Reduction (+9% КД / −30 радиус)", why: 'Отлично работает на Spear of Mars, God\'s Rebuke и Arena Of Blood.' },
-      { npcName: 'Крепыш (Кентавр)', img: './assets/upgrades/vitality.svg', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Делает Mars ещё более непробиваемой стеной на передовой.' },
+      { npcName: 'Смышлик (Keeno)', img: './assets/upgrades/cooldown_reduction.svg', pick: "Keeno's Cooldown Reduction (+9% КД / −30 радиус)", why: 'Ускоряет Arena Of Blood, Spear of Mars и God\'s Rebuke, компенсируя потолок Ур. 4 у примочек.' },
+      { npcName: 'Крепыш (Кентавр)', img: './assets/upgrades/vitality.svg', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Делает Mars ещё более непробиваемой стеной на передовой под Bulwark.' },
       { npcName: 'Брызгун', img: './assets/upgrades/all_attributes.svg', pick: 'Plunge (+30 к силе / −20 к ловкости)', why: 'Сила усиливает и HP, и крит God\'s Rebuke, и атаки солдат Legion Standard.' },
       { npcName: 'Электрик (Zappy)', img: './assets/upgrades/spell_amp.svg', pick: "Zappy's Magic Resistance (+15% сопр. магии)", why: 'Закрывает главную слабость Bulwark — магический урон.' },
-      { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'Hexed Bargain (−10% цен) у Асмоделя; не берите Glass Cannon', why: 'Лишний получаемый урон противоречит роли танка.' },
+      { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен на Arcanist\'s Armor / Shiva\'s Guard); у Пого — 2× Очиститель вместо улучшения примочек', why: 'Все 18 примочек Mars ограничены грейдом 4 (level4Cap), поэтому очищайте лишнее и избегайте Glass Cannon.' },
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает Bulwark и контроль в самый опасный момент.', counter: 'Убирайте шаманов первым копьём или фокусом команды.' },
@@ -701,7 +701,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       },
     },
     cogUpgrades: {
-      metaBranches: 'На Timbersaw чаще всего берут «Лавку», «Везение» и «Мощь» — экономика позволяет рано собрать дорогой магический комплект (Kaya and Sange, Octarine Core, Bloodstone).',
+      metaBranches: 'На Timbersaw чаще всего берут «Лавку» (95%), «Везение» (93%) и «Скидки» (82%) — экономика и удешевление слотов позволяют рано собрать дорогой магический комплект (Kaya and Sange, Octarine Core, Bloodstone).',
       why: 'После третьей жизни в «Ресурсах» развивайте «Лавку» и «Везение», а при игре через Whirling Death и Chakram не забывайте про «Заклинания».',
       ladder: WAVE2_TRUTH_BASE.timbersaw.cogLadder,
       budgetNodes: {
@@ -955,11 +955,11 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       ],
     },
     guestPicks: [
-      { npcName: 'Смышлик (Keeno)', img: './assets/upgrades/cooldown_reduction.svg', pick: "Keeno's Cooldown Reduction (+9% КД / −30 радиус)", why: 'Полезно для Berserker\'s Call и Culling Blade.' },
-      { npcName: 'Крепыш (Кентавр)', img: './assets/upgrades/vitality.svg', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Огромный запас здоровья для провокации целых волн.' },
-      { npcName: 'Брызгун', img: './assets/upgrades/all_attributes.svg', pick: 'Plunge (+30 к силе / −20 к ловкости)', why: 'Чистое усиление выживаемости.' },
-      { npcName: 'Электрик (Zappy)', img: './assets/upgrades/spell_amp.svg', pick: "Zappy's Magic Resistance (+15% сопр. магии)", why: 'Магический урон — главный враг бронированного Axe.' },
-      { npcName: 'Асмодель / Пого', img: './assets/grades/life.webp', pick: 'Hexed Bargain (−10% цен) у Асмоделя; не берите Glass Cannon', why: 'Axe стоит в центре всех атак.' },
+      { npcName: 'Смышлик (Keeno)', img: './assets/upgrades/cooldown_reduction.svg', pick: "Keeno's Cooldown Reduction (+9% КД / −30 радиус)", why: 'Ускоряет Berserker\'s Call и Culling Blade (при игре через Raging Rotor следите за запасом маны).' },
+      { npcName: 'Крепыш (Кентавр)', img: './assets/upgrades/vitality.svg', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Огромный запас здоровья для провокации целых волн в Berserker\'s Call.' },
+      { npcName: 'Брызгун', img: './assets/upgrades/all_attributes.svg', pick: 'Plunge (+30 к силе / −20 к ловкости)', why: 'Чистое усиление выживаемости (ловкость Axe не нужна, а основной урон идёт от Counter Helix).' },
+      { npcName: 'Электрик (Zappy)', img: './assets/upgrades/spell_amp.svg', pick: "Zappy's Magic Resistance (+15% сопр. магии)", why: 'Магический урон — главный враг бронированного Axe под One Man Army.' },
+      { npcName: 'Пого', img: './assets/grades/reroll.webp', pick: 'Улучшение примочек (на Counter Helix до Ур. 5–7); не берите Glass Cannon', why: 'В отличие от Mars, примочки Axe не ограничены Ур. 4 — поднимайте урон Counter Helix выше и избегайте +10% входящего урона.' },
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Hex мешает нажать Raging Rotor и выключает выживаемость.', counter: 'Прыгайте на шаманов первыми и запирайте в Call.' },

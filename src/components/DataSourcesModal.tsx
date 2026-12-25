@@ -76,7 +76,7 @@ export function DataSourcesModal({ onClose }: DataSourcesModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Закрыть окно источников"
-            className="w-9 h-9 rounded-lg border flex items-center justify-center cursor-pointer shrink-0 transition hover:opacity-90"
+            className="w-11 h-11 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center cursor-pointer shrink-0 transition hover:opacity-90"
             style={{
               background: 'var(--bg-page)',
               borderColor: 'var(--border-subtle)',
@@ -98,7 +98,8 @@ export function DataSourcesModal({ onClose }: DataSourcesModalProps) {
               Пикрейты сувениров (например, <span className="font-mono font-bold">31% / 30% / 22%</span> у Legion Commander),
               проценты прокачки веток за шестерёнки («% вкладывают» и «% до 4-го узла»), ранги и дельта проходимости
               героев на сложности «Безумие» взяты напрямую из снимка{' '}
-              <strong>107 180 матчей / 428 524 забега</strong> на <span style={{ color: 'var(--accent)' }}>battlepass.ru</span>.
+              <strong>110 366 матчей / 441 264 забега</strong> (24 дек. 2026) на{' '}
+              <span style={{ color: 'var(--accent)' }}>battlepass.ru</span>.
             </p>
           </div>
 
@@ -127,14 +128,15 @@ export function DataSourcesModal({ onClose }: DataSourcesModalProps) {
               только те предметы и реликвии, которые реально падают этому герою в обычных слотах лавки.
             </li>
             <li>
-              <strong style={{ color: 'var(--text-main)' }}>Динамические синергии:</strong> если уже куплен{' '}
-              <span style={{ color: 'var(--text-main)' }}>Aghanim&apos;s Shard</span>, приоритет{' '}
-              <span style={{ color: 'var(--text-main)' }}>Bronze Legion Emblem</span> поднимается до{' '}
-              <span className="font-mono">98%</span>; связки с{' '}
-              <span style={{ color: 'var(--text-main)' }}>Battle Fury</span>,{' '}
-              <span style={{ color: 'var(--text-main)' }}>Parasma</span>,{' '}
-              <span style={{ color: 'var(--text-main)' }}>Spell Prism / Octarine Core</span> и{' '}
-              <span style={{ color: 'var(--text-main)' }}>Razzil&apos;s Midas Tonic</span> дают бонус{' '}
+              <strong style={{ color: 'var(--text-main)' }}>Динамические синергии (31/31 героев):</strong> движок{' '}
+              <span className="font-mono">SOUVENIR_SYNERGIES</span> учитывает связки предметов и сувениров для всех 31 героев (Волна 1 + Волна 2): например,{' '}
+              <span style={{ color: 'var(--text-main)' }}>Aghanim&apos;s Shard</span> поднимает{' '}
+              <span style={{ color: 'var(--text-main)' }}>Bronze Legion Emblem</span> до{' '}
+              <span className="font-mono">98%</span>, а ключевые слоты (<span style={{ color: 'var(--text-main)' }}>Battle Fury</span>,{' '}
+              <span style={{ color: 'var(--text-main)' }}>Daedalus / Mjollnir</span>,{' '}
+              <span style={{ color: 'var(--text-main)' }}>Octarine Core / Spell Prism</span>,{' '}
+              <span style={{ color: 'var(--text-main)' }}>Guardian Greaves</span>,{' '}
+              <span style={{ color: 'var(--text-main)' }}>Parasma</span>) дают бонус{' '}
               <span className="font-mono">+2…+4</span>; при 2+ личных сувенирах включается гибридный режим (<span className="font-mono">+3</span> к общим усилениям).
             </li>
             <li>
@@ -154,7 +156,7 @@ export function DataSourcesModal({ onClose }: DataSourcesModalProps) {
         <div className="t-panel p-3.5 space-y-2 border" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="flex items-center gap-2 font-bold text-[15px]" style={{ color: 'var(--text-main)' }}>
             <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--ok)' }} />
-            <span>Объём проверенной базы (валидатор V01–V12)</span>
+            <span>Объём проверенной базы (валидатор V01–V13)</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
             {[
@@ -179,7 +181,7 @@ export function DataSourcesModal({ onClose }: DataSourcesModalProps) {
           </div>
           <p className="text-xs m-0 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
             Фактический слой (цены, рецепты, пулы, описания, грейды примочек, экономика и баны) генерируется из единого
-            снимка сборки 7041 и проверяется 12 автопроверками при каждой сборке проекта. Тактические пояснения
+            снимка сборки 7041 и проверяется 13 автопроверками при каждой сборке проекта. Тактические пояснения
             («почему брать», контрмеры против боссов/капитанов и советы по гостям) — редакционная выжимка поверх этих данных.
           </p>
         </div>
@@ -198,7 +200,7 @@ export function DataSourcesModal({ onClose }: DataSourcesModalProps) {
                   href={s.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-2 rounded-lg border flex items-center justify-between gap-2 text-[13px] no-underline transition hover:opacity-90"
+                  className="px-3 py-2 min-h-[44px] sm:min-h-0 rounded-lg border flex items-center justify-between gap-2 text-[13px] no-underline transition hover:opacity-90"
                   style={{
                     background: 'var(--bg-page)',
                     borderColor: 'var(--border-subtle)',
@@ -224,7 +226,7 @@ export function DataSourcesModal({ onClose }: DataSourcesModalProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   title={s.desc}
-                  className="px-2.5 py-1.5 t-pill border inline-flex items-center gap-1.5 text-xs no-underline transition hover:opacity-90"
+                  className="px-2.5 py-1.5 min-h-[44px] sm:min-h-0 t-pill border inline-flex items-center gap-1.5 text-xs no-underline transition hover:opacity-90"
                   style={{
                     background: 'var(--bg-page)',
                     borderColor: 'var(--border-subtle)',
