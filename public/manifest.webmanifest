@@ -1,0 +1,19 @@
+{
+  "name": "Балаган безумия — Гайд Dota 2",
+  "short_name": "Балаган",
+  "description": "Интерактивный гайд и советник билдов для режима «Балаган безумия» в Dota 2",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f0f14",
+  "theme_color": "#0f0f14",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "./assets/boss/cogliacci.webp",
+      "sizes": "224x224",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}

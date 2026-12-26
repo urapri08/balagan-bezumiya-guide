@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type { HeroEntry, HeroRole, HeroTier, ThemeMode } from '../types/game';
+import { matchDotaQuery } from '../utils/search';
 
 interface HeroGridProps {
   heroes: HeroEntry[];
@@ -120,7 +121,6 @@ export function HeroGrid({
   };
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return heroes.filter((h) => {
       if (tier !== 'ALL' && h.tier !== tier) return false;
       if (role !== 'ALL' && h.role !== role) return false;
@@ -128,10 +128,7 @@ export function HeroGrid({
       if (unlock === 'PAID' && h.cost === 0) return false;
       if (completionFilter === 'DONE' && !completedSet.has(h.id)) return false;
       if (completionFilter === 'TODO' && completedSet.has(h.id)) return false;
-      if (q) {
-        const hay = `${h.name} ${h.aliases.join(' ')} ${h.role} ${h.attr}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (!matchDotaQuery(search, h.name, h.aliases.join(' '), h.role, h.attr)) return false;
       return true;
     });
   }, [heroes, search, tier, role, unlock, completionFilter, completedSet]);

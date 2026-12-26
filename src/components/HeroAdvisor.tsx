@@ -29,9 +29,11 @@ import { SOUVENIRS } from '../data/souvenirs';
 import {
   acquireCompletedItem,
   computeHeroAdvisor,
+  evaluateDiscountItem,
   getAffixStacks,
   getAllowedSharedSouvenirIds,
   getHeroCraftableItemIds,
+  getOffPoolDiscountItems,
   getOwnedComponents,
   gradeLabel,
   pluralRu,
@@ -41,9 +43,12 @@ import {
 } from '../engine/advisor';
 import { UpgradeLadder } from './UpgradeLadder';
 import { SouvenirChooserModal } from './SouvenirChooserModal';
+import { AffixChooserModal } from './AffixChooserModal';
 import { SkillBuildGrid } from './SkillBuildGrid';
 import { HeroSwitcher } from './HeroSwitcher';
 import { EntityIcon, PersonalSouvenirCard, SouvenirChip, renderScoreBadge } from './SouvenirCard';
+import { useHotkeys } from '../hooks/useHotkeys';
+import { matchDotaQuery } from '../utils/search';
 import type {
   HeroEntry,
   RecipePartStatus,
@@ -184,6 +189,9 @@ export function HeroAdvisor({
   const [openRecipes, setOpenRecipes] = useState<Record<string, boolean>>({});
   const [internalTab, setInternalTab] = useState<HeroSubTab>('advisor');
   const [chooserOpen, setChooserOpen] = useState(false);
+  const [affixChooserOpen, setAffixChooserOpen] = useState(false);
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const [discountSearch, setDiscountSearch] = useState('');
   const [inventoryOpen, setInventoryOpen] = useState(true);
   const [inspectedSouvenirId, setInspectedSouvenirId] = useState<string | null>(null);
   const [manualItemsOpen, setManualItemsOpen] = useState(false);
@@ -242,6 +250,9 @@ export function HeroAdvisor({
 
   // Сброс локального UI и загрузка Undo при смене героя (B6: Undo БЕЗ таймера, из localStorage)
   useEffect(() => {
+    setAffixChooserOpen(false);
+    setDiscountOpen(false);
+    setDiscountSearch('');
     setInspectedSouvenirId(null);
     setManualItemsOpen(false);
     setManualItemSearch('');
@@ -297,6 +308,46 @@ export function HeroAdvisor({
     setUndoState(null);
     writeStoredUndo(hero.id, null);
   };
+
+  useHotkeys([
+    {
+      code: 'KeyC',
+      shift: false,
+      handler: (e) => {
+        if (canCompare && !chooserOpen && !affixChooserOpen && !document.querySelector('[role="dialog"]')) {
+          e.preventDefault();
+          setChooserOpen(true);
+        }
+      },
+    },
+    {
+      code: 'KeyA',
+      shift: false,
+      handler: (e) => {
+        if (
+          advisor.allSelectableAffixes.length >= 2 &&
+          !affixChooserOpen &&
+          !chooserOpen &&
+          !document.querySelector('[role="dialog"]')
+        ) {
+          e.preventDefault();
+          setAffixChooserOpen(true);
+        }
+      },
+    },
+    {
+      code: 'KeyZ',
+      ctrlOrMeta: true,
+      shift: false,
+      handler: (e) => {
+        if (undoState) {
+          e.preventDefault();
+          onUpdateLoadout(undoState.prev);
+          clearUndo();
+        }
+      },
+    },
+  ]);
 
   const saveUndo = (label: string, prev: RunLoadout) => {
     const next: StoredUndo = { label, prev: cloneLoadout(prev) };
@@ -586,6 +637,31 @@ export function HeroAdvisor({
     [hero.id, guide]
   );
 
+  const offPoolDiscountItems = useMemo(
+    () => (discountOpen ? getOffPoolDiscountItems(hero.id, guide) : []),
+    [discountOpen, hero.id, guide]
+  );
+
+  const evaluatedDiscountItems = useMemo(() => {
+    if (!discountOpen) return [];
+    const verdictRank: Record<'TAKE' | 'SITUATIONAL' | 'SKIP', number> = {
+      TAKE: 0,
+      SITUATIONAL: 1,
+      SKIP: 2,
+    };
+    return offPoolDiscountItems
+      .filter((item) =>
+        matchDotaQuery(discountSearch, item.name, item.category, ...item.stats)
+      )
+      .map((item) => evaluateDiscountItem(guide, loadout, item.id))
+      .filter((ev): ev is NonNullable<typeof ev> => ev !== null)
+      .sort((a, b) => {
+        const vDiff = verdictRank[a.verdict] - verdictRank[b.verdict];
+        if (vDiff !== 0) return vDiff;
+        return a.item.name.localeCompare(b.item.name, 'ru');
+      });
+  }, [discountOpen, offPoolDiscountItems, discountSearch, guide, loadout]);
+
   const quickAddCount = isEsports ? 6 : 8;
   const quickAddItems = useMemo(
     () => advisor.recommendedItems.slice(0, quickAddCount),
@@ -609,17 +685,13 @@ export function HeroAdvisor({
   }, [heroCraftableItemIds, ownedI, quickAddIds, recommendedItemScoreById]);
 
   const filteredAllItems = useMemo(() => {
-    const q = manualItemSearch.trim().toLowerCase();
-    if (!q) return remainingCraftableItems;
+    if (!manualItemSearch.trim()) return remainingCraftableItems;
     return heroCraftableItemIds
       .filter((id) => {
         if (ownedI.has(id)) return false;
         const it = ITEMS[id];
         if (!it) return false;
-        return (
-          it.name.toLowerCase().includes(q) ||
-          it.category.toLowerCase().includes(q)
-        );
+        return matchDotaQuery(manualItemSearch, it.name, it.category, it.id);
       })
       .sort((a, b) => {
         const sa = recommendedItemScoreById.get(a)?.score ?? -1;
@@ -684,12 +756,11 @@ export function HeroAdvisor({
   ]);
 
   const filteredExtraSharedSouvenirIds = useMemo(() => {
-    const q = sharedSouvenirSearch.trim().toLowerCase();
-    if (!q) return extraSharedSouvenirIds;
+    if (!sharedSouvenirSearch.trim()) return extraSharedSouvenirIds;
     return extraSharedSouvenirIds.filter((id) => {
       const s = SOUVENIRS[id];
       if (!s) return false;
-      return s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q);
+      return matchDotaQuery(sharedSouvenirSearch, s.name, s.description, s.id);
     });
   }, [extraSharedSouvenirIds, sharedSouvenirSearch]);
 
@@ -1598,7 +1669,202 @@ export function HeroAdvisor({
         <h3 className="theme-heading text-base font-bold m-0">
           {isEsports ? 'Предметы' : 'Что покупать дальше'}
         </h3>
+        <button
+          type="button"
+          onClick={() =>
+            setDiscountOpen((v) => {
+              if (v) setDiscountSearch('');
+              return !v;
+            })
+          }
+          aria-expanded={discountOpen}
+          className="min-h-[44px] sm:min-h-[36px] lg:min-h-[28px] px-2.5 py-0.5 text-xs font-bold t-pill border cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition hover:opacity-90"
+          style={
+            discountOpen
+              ? {
+                  background: 'var(--accent-soft)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--accent)',
+                }
+              : {
+                  background: 'var(--bg-page)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-muted)',
+                }
+          }
+        >
+          <span>Скидка −20%?</span>
+          {discountOpen ? (
+            <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+          ) : (
+            <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+          )}
+        </button>
       </div>
+
+      {discountOpen && (
+        <div
+          className="t-panel p-2.5 space-y-2 border"
+          style={{ borderColor: 'var(--border-strong)', background: 'var(--bg-page)' }}
+        >
+          <div className="text-xs leading-snug break-words" style={{ color: 'var(--text-muted)' }}>
+            Внепуловые предметы из лавки за −20% (не входят в основной пул героя)
+          </div>
+
+          <div className="relative">
+            <Search
+              className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--text-muted)' }}
+            />
+            <input
+              id="advisor-discount-search"
+              name="advisor-discount-search"
+              type="text"
+              value={discountSearch}
+              onChange={(e) => setDiscountSearch(e.target.value)}
+              placeholder="Поиск внепулового предмета..."
+              aria-label="Поиск внепулового предмета со скидкой"
+              className="w-full min-h-[44px] sm:min-h-[36px] pl-8 pr-12 sm:pr-10 py-1 text-[13px] t-pill focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-main)',
+              }}
+            />
+            {discountSearch && (
+              <button
+                type="button"
+                aria-label="Очистить поиск скидок"
+                onClick={() => setDiscountSearch('')}
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 t-pill flex items-center justify-center cursor-pointer border-0"
+                style={{ background: 'transparent', color: 'var(--text-muted)' }}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {evaluatedDiscountItems.length === 0 ? (
+            <div className="text-[13px] py-1.5 text-center" style={{ color: 'var(--text-muted)' }}>
+              {discountSearch.trim()
+                ? `Внепуловый предмет «${discountSearch}» не найден.`
+                : 'Нет доступных внепуловых предметов для проверки.'}
+            </div>
+          ) : (
+            <div className="max-h-64 overflow-y-auto space-y-1.5 pr-0.5">
+              {evaluatedDiscountItems.map((ev) => {
+                const isAlreadyOwned = ownedI.has(ev.item.id);
+                const verdictStyle =
+                  ev.verdict === 'TAKE'
+                    ? {
+                        background: 'var(--ok-soft)',
+                        borderColor: 'var(--ok)',
+                        color: 'var(--ok)',
+                      }
+                    : ev.verdict === 'SITUATIONAL'
+                      ? {
+                          background: 'var(--warn-soft)',
+                          borderColor: 'var(--warn)',
+                          color: 'var(--warn)',
+                        }
+                      : {
+                          background: 'var(--bg-page)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-muted)',
+                        };
+
+                return (
+                  <div
+                    key={ev.item.id}
+                    className="rounded-lg p-2 border flex items-start gap-2"
+                    style={{
+                      background: 'var(--surface)',
+                      borderColor:
+                        ev.verdict === 'TAKE'
+                          ? 'var(--ok)'
+                          : ev.verdict === 'SITUATIONAL'
+                            ? 'var(--warn)'
+                            : 'var(--border-subtle)',
+                    }}
+                  >
+                    <EntityIcon
+                      src={ev.item.img}
+                      alt={ev.item.name}
+                      fallbackIcon="package"
+                      className="w-11 h-8 object-cover rounded border shrink-0"
+                      style={{ borderColor: 'var(--border-subtle)' }}
+                    />
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <span
+                            className="text-[13px] font-bold leading-tight break-words"
+                            style={{ color: 'var(--text-main)' }}
+                          >
+                            {ev.item.name}
+                          </span>
+                          <span className="text-xs font-mono inline-flex items-center gap-1 whitespace-nowrap">
+                            <span
+                              className="line-through opacity-70"
+                              style={{ color: 'var(--text-muted)' }}
+                            >
+                              {ev.item.cost}
+                            </span>
+                            <strong style={{ color: 'var(--accent)' }}>{ev.discountCost}з</strong>
+                            <span style={{ color: 'var(--ok)' }}>−{ev.savedGold}</span>
+                          </span>
+                          <span
+                            className="text-xs font-bold px-1.5 py-0.5 t-pill border leading-none whitespace-nowrap"
+                            style={verdictStyle}
+                          >
+                            {ev.verdictLabel}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isAlreadyOwned}
+                          onClick={() => handleAcquireItem(ev.item.id)}
+                          className="px-2 py-0.5 min-h-[44px] sm:min-h-[36px] lg:min-h-[28px] text-xs font-bold t-pill border cursor-pointer inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                          style={
+                            isAlreadyOwned
+                              ? {
+                                  background: 'var(--bg-page)',
+                                  borderColor: 'var(--border-subtle)',
+                                  color: 'var(--text-muted)',
+                                }
+                              : {
+                                  background: 'var(--bg-page)',
+                                  borderColor: 'var(--border-strong)',
+                                  color: 'var(--accent)',
+                                }
+                          }
+                        >
+                          {isAlreadyOwned ? (
+                            <span>Взят</span>
+                          ) : (
+                            <>
+                              <Plus className="w-3 h-3 shrink-0" />
+                              <span>Взял</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <p
+                        className="text-xs m-0 leading-snug break-words"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        {ev.reason}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className={isEsports ? 'space-y-2' : 'space-y-2.5'}>
         {visibleRecommendedItems.map(
@@ -2025,11 +2291,27 @@ export function HeroAdvisor({
             </button>
           )}
         </div>
-        {showHints && (
-          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            +1..+4 лавка • +5 Улучшалка
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {showHints && (
+            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              +1..+4 лавка • +5 Улучшалка
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={advisor.allSelectableAffixes.length < 2}
+            onClick={() => setAffixChooserOpen(true)}
+            title="Сравнить 3 предложенные примочки (клавиша A)"
+            className="min-h-[44px] sm:min-h-[36px] lg:min-h-[28px] px-2.5 py-0.5 text-xs font-bold t-pill border cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{
+              background: 'var(--accent-soft)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--accent)',
+            }}
+          >
+            <span>Сравнить 3</span>
+          </button>
+        </div>
       </div>
 
       {/* СОВЕТ ПО УЛУЧШАЛКЕ ПРИМОЧЕК — B3: explanation показывается ВСЕГДА, включая SKIP_EARLY */}
@@ -3043,6 +3325,20 @@ export function HeroAdvisor({
             setInspectedSouvenirId(null);
           }}
           onClose={() => setChooserOpen(false)}
+        />
+      )}
+
+      {affixChooserOpen && (
+        <AffixChooserModal
+          heroName={hero.name}
+          guide={guide}
+          loadout={loadout}
+          allAffixes={advisor.allSelectableAffixes}
+          onPick={(id, lv) => {
+            addAffixCopy(id, lv);
+            setAffixChooserOpen(false);
+          }}
+          onClose={() => setAffixChooserOpen(false)}
         />
       )}
     </div>

@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowLeft, Clock, Eye, Search, Shield, Skull, Sparkles, 
 import { BOSSES, DIFFICULTY_LEVELS, PATCH_1217_HIGHLIGHTS, ROUND_STAGES } from '../data/bosses';
 import { BESTIARY, type BestiaryFaction } from '../data/bestiary';
 import { BACKSTAGE_GUESTS, NPC_AFFIXES } from '../data/guests';
+import { matchDotaQuery } from '../utils/search';
 
 type BossSection = 'bosses' | 'bestiary' | 'guests' | 'rounds';
 
@@ -29,14 +30,12 @@ export function BossesRounds({
   const [bestiarySearch, setBestiarySearch] = useState('');
 
   const filteredBestiary = useMemo(() => {
-    const q = bestiarySearch.trim().toLowerCase();
     return BESTIARY.filter((e) => {
       if (bestiaryFaction !== 'ALL' && !e.factions.includes(bestiaryFaction)) return false;
       if (bestiaryRole === 'elite' && e.role === 'Волна') return false;
       if (bestiaryRole === 'wave' && e.role !== 'Волна') return false;
-      if (q) {
-        const hay = `${e.nameRu} ${e.nameEn} ${e.abilities.join(' ')} ${e.tactic}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+      if (!matchDotaQuery(bestiarySearch, e.nameRu, e.nameEn, e.abilities.join(' '), e.tactic)) {
+        return false;
       }
       return true;
     });

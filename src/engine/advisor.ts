@@ -1571,3 +1571,553 @@ export function compareSouvenirChoices(
           : 'Слабее остальных',
   }));
 }
+
+export interface AffixChoiceInput {
+  affixId: string;
+  level: number; // 1..4
+}
+
+export interface AffixChoiceEvaluation {
+  affixId: string;
+  level: number;
+  entry: HeroAffix;
+  effectiveScore: number;
+  baseScore: number;
+  verdict: 'BEST' | 'GOOD' | 'SKIP';
+  reason: string;
+  warnings: string[];
+}
+
+/**
+ * Сравнивает несколько предложенных в лавке примочек (с учётом их грейда Ур. 1..4
+ * и текущего инвентаря/стеков игрока).
+ */
+export function compareAffixChoices(
+  guide: Wave1HeroGuide,
+  loadout: RunLoadout,
+  choices: AffixChoiceInput[]
+): AffixChoiceEvaluation[] {
+  const advisor = computeHeroAdvisor(guide, loadout);
+  const ownedItems = new Set(loadout.items);
+  const affixStacks = getAffixStacks(loadout);
+
+  const selectableById = new Map<string, HeroAffix>(
+    advisor.allSelectableAffixes.map((entry) => [entry.id, entry])
+  );
+  const recommendedById = new Map<string, ScoredRecommendation<HeroAffix>>(
+    advisor.recommendedAffixes.map((rec) => [rec.entry.id, rec])
+  );
+
+  const seenKeys = new Set<string>();
+  const evaluated: Array<Omit<AffixChoiceEvaluation, 'verdict'> & { notes: string[] }> = [];
+
+  for (const choice of choices) {
+    if (!choice || !choice.affixId) continue;
+    const entry = selectableById.get(choice.affixId);
+    if (!entry) continue;
+
+    const level = Math.max(1, Math.min(4, Math.round(choice.level)));
+    const dedupeKey = `${choice.affixId}:${level}`;
+    if (seenKeys.has(dedupeKey)) continue;
+    seenKeys.add(dedupeKey);
+
+    const rec = recommendedById.get(choice.affixId);
+    const baseScore = rec ? rec.score : 65;
+    const recommendedMinLevel = rec?.recommendedMinLevel;
+    const currentStacks = rec?.currentStacks ?? affixStacks[entry.id] ?? [];
+
+    const warnings: string[] = [];
+    const notes: string[] = [];
+    let score = baseScore;
+
+    // 1. Скалирование по грейду (Ур. 1: +0, Ур. 2: +5, Ур. 3: +10, Ур. 4: +15)
+    score += (level - 1) * 5;
+
+    // 2. Сравнение с целевым минимальным уровнем
+    if (typeof recommendedMinLevel === 'number') {
+      if (level < recommendedMinLevel) {
+        const diff = recommendedMinLevel - level;
+        score -= diff === 1 ? 8 : 14;
+        warnings.push(`Ниже целевого Ур.${recommendedMinLevel}`);
+      } else {
+        score += 3;
+      }
+    }
+
+    // 3. Проверка потолка грейда Ур. 4
+    const isLevel4Capped = entry.maxGrade === 4 || Boolean(entry.level4Cap);
+    if (isLevel4Capped) {
+      if (level === 4) {
+        score += 4;
+        notes.push('Макс. грейд (Ур. 4) — Улучшалка не нужна');
+      } else {
+        warnings.push('Потолок грейда: Ур. 4');
+      }
+    }
+
+    // 4. Проверка требований Shard / Scepter
+    if (entry.requiresShard && !ownedItems.has('aghanims-shard')) {
+      score -= 16;
+      warnings.push("Нужен Aghanim's Shard");
+    }
+    if (
+      entry.requiresScepter &&
+      !ownedItems.has('ultimate-scepter') &&
+      !ownedItems.has('aghanims-scepter')
+    ) {
+      score -= 18;
+      warnings.push("Нужен Aghanim's Scepter");
+    }
+
+    // 5. Уже вставленные копии
+    if (currentStacks.length > 0) {
+      const maxOwned = Math.max(...currentStacks);
+      if (maxOwned > level) {
+        score -= 6;
+        warnings.push(`Уже есть Ур.${maxOwned}`);
+      }
+      if (baseScore >= 80) {
+        notes.push('Стакается с уже вставленной');
+      }
+    }
+
+    const effectiveScore = Math.max(1, Math.min(99, Math.round(score)));
+
+    evaluated.push({
+      affixId: entry.id,
+      level,
+      entry,
+      effectiveScore,
+      baseScore,
+      reason: '',
+      warnings,
+      notes,
+    });
+  }
+
+  evaluated.sort(
+    (a, b) =>
+      b.effectiveScore - a.effectiveScore ||
+      b.level - a.level ||
+      b.baseScore - a.baseScore
+  );
+
+  const topScore = evaluated[0]?.effectiveScore ?? 0;
+
+  return evaluated.map((item, idx) => {
+    const verdict: AffixChoiceEvaluation['verdict'] =
+      idx === 0
+        ? 'BEST'
+        : topScore - item.effectiveScore <= 8 && item.effectiveScore >= 60
+          ? 'GOOD'
+          : 'SKIP';
+
+    const parts: string[] = [];
+    if (verdict === 'BEST') {
+      parts.push(
+        `Лучший выбор среди предложенных (${gradeLabel(item.level)}, база ${item.baseScore}%).`
+      );
+    } else if (verdict === 'GOOD') {
+      parts.push(
+        `Достойная альтернатива (${gradeLabel(item.level)}, база ${item.baseScore}%).`
+      );
+    } else if (item.warnings.length > 0) {
+      parts.push(
+        `Слабее остальных (${gradeLabel(item.level)}): ${item.warnings.join(', ')}.`
+      );
+    } else {
+      parts.push(
+        `Уступает лучшему варианту по приоритету для текущей сборки (${gradeLabel(item.level)}, база ${item.baseScore}%).`
+      );
+    }
+
+    if (item.notes.length > 0) {
+      parts.push(`${item.notes.join('. ')}.`);
+    } else if (verdict !== 'SKIP' && item.warnings.length > 0) {
+      parts.push(`Учтите: ${item.warnings.join(', ')}.`);
+    }
+
+    return {
+      affixId: item.affixId,
+      level: item.level,
+      entry: item.entry,
+      effectiveScore: item.effectiveScore,
+      baseScore: item.baseScore,
+      verdict,
+      reason: parts.join(' '),
+      warnings: item.warnings,
+    };
+  });
+}
+
+export interface DiscountItemEvaluation {
+  item: ItemEntry;
+  discountCost: number;
+  savedGold: number;
+  verdict: 'TAKE' | 'SITUATIONAL' | 'SKIP';
+  verdictLabel: string;
+  reason: string;
+}
+
+const UNIVERSAL_SURVIVAL_HIGH_IDS = new Set([
+  'black-king-bar',
+  'wind-waker',
+  'refresher',
+  'satanic',
+  'shivas-guard',
+  'assault',
+  'pipe',
+  'crimson-guard',
+  'octarine-core',
+  'overwhelming-blink',
+  'bloodstone',
+]);
+
+const UNIVERSAL_UTILITY_IDS = new Set([
+  'glimmer-cape',
+  'force-staff',
+  'hurricane-pike',
+  'cyclone',
+  'solar-crest',
+  'guardian-greaves',
+  'boots-of-bearing',
+  'vladmir',
+  'ristuls-devotion',
+  'lotus-orb',
+  'linkens-sphere',
+  'heart',
+  'sheepstick',
+]);
+
+const CARRY_HIGH_IDS = new Set([
+  'greater-crit',
+  'mjollnir',
+  'butterfly',
+  'bloodthorn',
+  'monkey-king-bar',
+  'skadi',
+  'desolator',
+  'hydras-breath',
+  'satanic',
+  'bfury',
+  'swift-blink',
+  'harpoon',
+  'manta',
+  'sange-and-yasha',
+  'moon-shard',
+  'devastator',
+  'radiance',
+  'hurricane-pike',
+  'assault',
+  'black-king-bar',
+]);
+
+const CARRY_MID_IDS = new Set([
+  'lesser-crit',
+  'maelstrom',
+  'dragon-lance',
+  'echo-sabre',
+  'armlet',
+  'mask-of-madness',
+  'yasha',
+  'mage-slayer',
+  'orchid',
+  'specialists-array',
+  'enchanted-quiver',
+]);
+
+const CASTER_HIGH_IDS = new Set([
+  'octarine-core',
+  'bloodstone',
+  'kaya-and-sange',
+  'yasha-and-kaya',
+  'ethereal-blade',
+  'shivas-guard',
+  'gungir',
+  'refresher',
+  'arcane-blink',
+  'dagon-4',
+  'dagon-5',
+  'crellas-crozier',
+  'caduceus',
+  'ultimate-scepter',
+  'devastator',
+  'wind-waker',
+]);
+
+const CASTER_MID_IDS = new Set([
+  'aether-lens',
+  'kaya',
+  'veil-of-discord',
+  'rod-of-atos',
+  'phylactery',
+  'witch-blade',
+  'cyclone',
+  'dagon',
+  'dagon-2',
+  'dagon-3',
+  'quickening-charm',
+]);
+
+const TANK_HIGH_IDS = new Set([
+  'shivas-guard',
+  'assault',
+  'crimson-guard',
+  'pipe',
+  'black-king-bar',
+  'satanic',
+  'overwhelming-blink',
+  'bloodstone',
+  'skadi',
+  'radiance',
+  'sange-and-yasha',
+  'kaya-and-sange',
+  'berserkers-sabatons',
+  'guardian-greaves',
+  'vladmir',
+  'ristuls-devotion',
+]);
+
+const UNIVERSAL_STAT_IDS = new Set([
+  'skadi',
+  'sange-and-yasha',
+  'kaya-and-sange',
+  'yasha-and-kaya',
+  'manta',
+  'harpoon',
+  'gungir',
+  'ultimate-scepter',
+]);
+
+/**
+ * Сборные предметы вне личного пула лавки героя (для события со скидкой −20%).
+ * Изолировано от основного пула и рекомендаций: без реликвий и базовых компонентов.
+ */
+export function getOffPoolDiscountItems(
+  heroId: string,
+  guide: Wave1HeroGuide
+): ItemEntry[] {
+  const heroPool = new Set(getHeroCraftableItemIds(heroId, guide));
+  return Object.values(ITEMS)
+    .filter((item) => {
+      if (heroPool.has(item.id)) return false;
+      if (item.isRelic || item.category === 'Реликвия') return false;
+      if ((item.category as string) === 'Компонент') return false;
+      const hasRecipe = Boolean(item.recipeParts && item.recipeParts.length > 0);
+      if (!hasRecipe && item.cost < 1400) return false;
+      return true;
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Оценивает внепульный предмет со скидкой −20% с учётом героя и текущего инвентаря.
+ */
+export function evaluateDiscountItem(
+  guide: Wave1HeroGuide,
+  loadout: RunLoadout,
+  itemId: string
+): DiscountItemEvaluation | null {
+  const item = ITEMS[itemId];
+  if (!item) return null;
+
+  const discountCost = Math.round(item.cost * 0.8);
+  const savedGold = item.cost - discountCost;
+  const ownedItems = new Set(loadout.items);
+
+  if (ownedItems.has(itemId)) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'SKIP',
+      verdictLabel: 'Уже в инвентаре',
+      reason: `${item.name} уже собран в вашем инвентаре — покупать дубликат со скидкой −20% невыгодно.`,
+    };
+  }
+
+  if (item.category === 'Обувь' && UPGRADED_BOOT_IDS.some((id) => ownedItems.has(id))) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'SKIP',
+      verdictLabel: 'Скипать',
+      reason: `У вас уже есть апнутые сапоги — тратить ${discountCost} з. на вторую обувь нет смысла.`,
+    };
+  }
+
+  if (item.cost < 1400) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'SKIP',
+      verdictLabel: 'Скипать',
+      reason: `Экономия всего ${savedGold} з. — скидку −20% выгоднее оставить на дорогой ключевой слот.`,
+    };
+  }
+
+  const hero = HEROES_BY_ID.get(guide.heroId);
+  const role = hero?.role;
+  const attr = hero?.attr;
+  const isCarry = role === 'Керри / Урон';
+  const isTank = role === 'Танк';
+  const isCaster = role === 'Маг / Урон по области';
+  const isSupport = role === 'Поддержка / Лечение';
+  const isUniversalAttr = attr === 'Универсал';
+
+  const RANGED_ONLY_HERO_IDS = new Set([
+    'snapfire',
+    'windranger',
+    'oracle',
+    'sniper',
+    'dazzle',
+    'mirana',
+    'arc_warden',
+    'muerta',
+    'hoodwink',
+    'venomancer',
+    'keeper_of_the_light',
+    'lina',
+    'gyrocopter',
+    'crystal_maiden',
+    'invoker',
+    'bex_bogg',
+    'techies',
+  ]);
+  const MELEE_ONLY_ITEM_IDS = new Set(['battle-fury', 'echo-sabre', 'harpoon']);
+
+  if (RANGED_ONLY_HERO_IDS.has(guide.heroId) && MELEE_ONLY_ITEM_IDS.has(item.id)) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'SKIP',
+      verdictLabel: 'Скипать',
+      reason: `Предмет ближнего боя (${item.name}) не раскрывается на герое дальнего боя — скипать даже со скидкой −20%.`,
+    };
+  }
+
+  // 1. Универсальные топ-слоты на выживаемость / контроль / темп
+  if (
+    (item.id === 'black-king-bar' || item.id === 'wind-waker' || item.id === 'refresher') &&
+    savedGold >= 700
+  ) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'TAKE',
+      verdictLabel: 'Брать выгодно',
+      reason: `Топовый универсальный слот на выживаемость и темп: скидка −20% экономит ${savedGold} з. и усиливает финал.`,
+    };
+  }
+
+  // 2. Профильные сильные слоты по роли и атрибуту героя
+  if (isCarry && CARRY_HIGH_IDS.has(item.id)) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'TAKE',
+      verdictLabel: 'Брать выгодно',
+      reason: `Отлично ложится на керри (${hero?.name ?? guide.heroId}) для урона по боссам и экономит ${savedGold} з.`,
+    };
+  }
+
+  if (isTank && TANK_HIGH_IDS.has(item.id)) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'TAKE',
+      verdictLabel: 'Брать выгодно',
+      reason: `Сильный защитный/передовой слот для танка: со скидкой −20% экономите ${savedGold} з.`,
+    };
+  }
+
+  if ((isCaster || isSupport) && (CASTER_HIGH_IDS.has(item.id) || (isSupport && (item.id === 'guardian-greaves' || item.id === 'pipe' || item.id === 'boots-of-bearing')))) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'TAKE',
+      verdictLabel: 'Брать выгодно',
+      reason: `Сильно ускоряет цикл способностей и полезность в бою — экономия ${savedGold} з. окупает слот сразу.`,
+    };
+  }
+
+  if (isUniversalAttr && UNIVERSAL_STAT_IDS.has(item.id)) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'TAKE',
+      verdictLabel: 'Брать выгодно',
+      reason: `Универсальному герою выгоден каждый атрибут предмета — со скидкой −20% вы экономите ${savedGold} з.`,
+    };
+  }
+
+  // 3. Ситуативные варианты (средние профильные слоты, защитные/аурные слоты для любой роли)
+  if (
+    (isCarry && CARRY_MID_IDS.has(item.id)) ||
+    ((isCaster || isSupport) && CASTER_MID_IDS.has(item.id)) ||
+    UNIVERSAL_SURVIVAL_HIGH_IDS.has(item.id) ||
+    UNIVERSAL_UTILITY_IDS.has(item.id) ||
+    ((item.category === 'Защита и лечение' || item.category === 'Аура и поддержка') &&
+      item.cost >= 2500)
+  ) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'SITUATIONAL',
+      verdictLabel: 'Ситуативно',
+      reason: `Не обязателен в основном ядре, но с экономией ${savedGold} з. полезен под сложные волны и боссов.`,
+    };
+  }
+
+  if (isTank && (CARRY_HIGH_IDS.has(item.id) || CASTER_HIGH_IDS.has(item.id)) && item.cost >= 4000) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'SITUATIONAL',
+      verdictLabel: 'Ситуативно',
+      reason: `Можно взять как дополнительный урон/утилиту ради экономии ${savedGold} з., если выживаемости уже хватает.`,
+    };
+  }
+
+  // 4. Непрофильные предметы — скипать
+  if ((isCaster || isSupport) && (item.category === 'Урон' || CARRY_HIGH_IDS.has(item.id) || CARRY_MID_IDS.has(item.id))) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'SKIP',
+      verdictLabel: 'Скипать',
+      reason: `Предмет на физический урон слабо раскрывается на герое роли «${role}» — даже экономия ${savedGold} з. не окупает слот.`,
+    };
+  }
+
+  if (isCarry && (CASTER_HIGH_IDS.has(item.id) || CASTER_MID_IDS.has(item.id))) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'SKIP',
+      verdictLabel: 'Скипать',
+      reason: `Магический слот слабо усиливает автоатаки керри — лучше сохранить ${discountCost} з. на профильный предмет.`,
+    };
+  }
+
+  return {
+    item,
+    discountCost,
+    savedGold,
+    verdict: 'SKIP',
+    verdictLabel: 'Скипать',
+    reason: `Слабая синергия с текущей ролью героя — даже со скидкой −20% (−${savedGold} з.) лучше приберечь золото.`,
+  };
+}

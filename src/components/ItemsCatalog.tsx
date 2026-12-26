@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Coins, Eye, Gem, RotateCcw, Search, Shield, Sku
 import { ITEMS } from '../data/items';
 import { HEROES } from '../data/heroes';
 import type { ItemCategory } from '../types/game';
+import { matchDotaQuery } from '../utils/search';
 
 const CATEGORIES: Array<'ALL' | ItemCategory> = [
   'ALL',
@@ -269,16 +270,14 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
   };
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return allItems
       .filter((it) => {
         if (category !== 'ALL' && it.category !== category) return false;
         if (heroFilter !== 'ALL' && !it.recommendedFor.includes('all') && !it.recommendedFor.includes(heroFilter)) {
           return false;
         }
-        if (q) {
-          const hay = `${it.name} ${it.stats.join(' ')} ${it.components ?? ''} ${it.effect} ${it.category}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+        if (!matchDotaQuery(search, it.name, it.stats.join(' '), it.components, it.effect, it.category)) {
+          return false;
         }
         return true;
       })

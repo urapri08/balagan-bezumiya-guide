@@ -1,4 +1,4 @@
-import { BookOpen, Database, Grid3X3, HelpCircle, Shield, Swords, Type, Zap, Sparkles } from 'lucide-react';
+import { BookOpen, Database, Grid3X3, HelpCircle, Shield, Sun, Swords, Type, Zap, Sparkles } from 'lucide-react';
 import type { AppTab, FontPreset, ThemeMode } from '../types/game';
 
 interface HeaderProps {
@@ -14,6 +14,9 @@ interface HeaderProps {
   onGoHome: () => void;
   onOpenSources?: () => void;
   onOpenShuffle?: () => void;
+  wakeLockSupported?: boolean;
+  wakeLockActive?: boolean;
+  onToggleWakeLock?: () => void;
 }
 
 export function Header({
@@ -29,6 +32,9 @@ export function Header({
   onGoHome,
   onOpenSources,
   onOpenShuffle,
+  wakeLockSupported,
+  wakeLockActive,
+  onToggleWakeLock,
 }: HeaderProps) {
   return (
     <header
@@ -181,6 +187,33 @@ export function Header({
               {fontPreset === 'hybrid' ? 'Гибрид' : fontPreset === 'dota' ? 'Dota' : 'Классика'}
             </span>
           </button>
+
+          {wakeLockSupported && onToggleWakeLock && (
+            <button
+              type="button"
+              onClick={onToggleWakeLock}
+              aria-label="Не гасить экран во время катки"
+              aria-pressed={Boolean(wakeLockActive)}
+              title="Не гасить экран во время катки (Wake Lock)"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[36px] lg:min-h-[32px] px-2 xl:px-2.5 py-1 text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
+              style={
+                wakeLockActive
+                  ? {
+                      background: 'var(--accent-soft)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--accent)',
+                    }
+                  : {
+                      background: 'var(--surface)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-main)',
+                    }
+              }
+            >
+              <Sun className="w-4 h-4 xl:w-3.5 xl:h-3.5 shrink-0" />
+              <span className="hidden xl:inline">{wakeLockActive ? 'Не гасить' : 'Экран'}</span>
+            </button>
+          )}
 
           <button
             type="button"

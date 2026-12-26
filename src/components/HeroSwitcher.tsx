@@ -1,15 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import type { HeroEntry } from '../types/game';
+import { matchDotaQuery } from '../utils/search';
 
 interface HeroSwitcherProps {
   heroes: HeroEntry[];
   current: HeroEntry;
   onSelect: (heroId: string) => void;
-}
-
-function normalize(s: string): string {
-  return s.toLowerCase().replace(/ё/g, 'е').trim();
 }
 
 /**
@@ -33,9 +30,8 @@ export function HeroSwitcher({ heroes, current, onSelect }: HeroSwitcherProps) {
   );
 
   const filtered = useMemo(() => {
-    const q = normalize(query);
-    if (!q) return sorted;
-    return sorted.filter((h) => normalize(`${h.name} ${h.aliases.join(' ')}`).includes(q));
+    if (!query.trim()) return sorted;
+    return sorted.filter((h) => matchDotaQuery(query, h.name, h.aliases.join(' '), h.role));
   }, [sorted, query]);
 
   const close = (returnFocus: boolean) => {

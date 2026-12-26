@@ -82,6 +82,9 @@ const {
   removeCompletedItem,
   computeHeroAdvisor,
   compareSouvenirChoices,
+  compareAffixChoices,
+  getOffPoolDiscountItems,
+  evaluateDiscountItem,
 } = mods.advisor;
 
 const emptyLoadout = () => ({
@@ -720,4 +723,172 @@ test('AUD-MED-04: pinned #1 upgraded boot score is >= #2 item score across all 3
       assert.ok(first.score <= 100, `${hero.id}: pinned boot score must not exceed 100`);
     }
   }
+});
+
+test('Wave 2 #5 compareAffixChoices: higher grade beats lower grade, top gets BEST, dedupes identical pairs', () => {
+  const guide = ALL_GUIDES.sniper;
+  const affix = guide.affixes[0];
+  assert.ok(affix, 'Sniper should have at least one affix');
+
+  const res = compareAffixChoices(guide, emptyLoadout(), [
+    { affixId: affix.id, level: 1 },
+    { affixId: affix.id, level: 4 },
+    { affixId: affix.id, level: 2 },
+    { affixId: affix.id, level: 4 }, // duplicate pair should be ignored
+    { affixId: 'non-existent-affix', level: 3 }, // invalid should be ignored
+  ]);
+
+  assert.equal(res.length, 3);
+  assert.equal(res[0].level, 4);
+  assert.equal(res[0].verdict, 'BEST');
+  assert.equal(res[1].level, 2);
+  assert.equal(res[2].level, 1);
+  assert.ok(res[0].effectiveScore >= res[1].effectiveScore);
+  assert.ok(res[1].effectiveScore > res[2].effectiveScore);
+  assert.ok(res.every((r) => r.reason.length > 0));
+});
+
+test('Wave 2 #5 compareAffixChoices: requiresShard warning triggers when unowned and clears when owned', () => {
+  let shardHeroId = null;
+  let shardAffix = null;
+  for (const [heroId, guide] of Object.entries(ALL_GUIDES)) {
+    const found = guide.affixes.find((a) => a.requiresShard);
+    if (found) {
+      shardHeroId = heroId;
+      shardAffix = found;
+      break;
+    }
+  }
+  assert.ok(shardHeroId && shardAffix, 'Expected at least one affix with requiresShard across guides');
+
+  const guide = ALL_GUIDES[shardHeroId];
+  const withoutShard = compareAffixChoices(guide, emptyLoadout(), [
+    { affixId: shardAffix.id, level: 3 },
+  ]);
+  assert.equal(withoutShard.length, 1);
+  assert.ok(
+    withoutShard[0].warnings.includes("Нужен Aghanim's Shard"),
+    `Expected Shard warning, got: ${JSON.stringify(withoutShard[0].warnings)}`
+  );
+
+  const withShard = compareAffixChoices(
+    guide,
+    { ...emptyLoadout(), items: ['aghanims-shard'] },
+    [{ affixId: shardAffix.id, level: 3 }]
+  );
+  assert.equal(withShard.length, 1);
+  assert.ok(
+    !withShard[0].warnings.includes("Нужен Aghanim's Shard"),
+    'Shard warning should clear when aghanims-shard is owned'
+  );
+  assert.ok(
+    withShard[0].effectiveScore > withoutShard[0].effectiveScore,
+    `Owning Shard should increase effectiveScore (${withShard[0].effectiveScore} vs ${withoutShard[0].effectiveScore})`
+  );
+});
+
+test('Wave 2 #5 compareAffixChoices: level4Cap warning on Ур.<4 and max-grade note on Ур.4', () => {
+  const guide = ALL_GUIDES.windranger;
+  const cappedAffix = guide.affixes.find((a) => a.maxGrade === 4 || a.level4Cap);
+  assert.ok(cappedAffix, 'Windranger should have a level4Cap affix');
+
+  const res = compareAffixChoices(guide, emptyLoadout(), [
+    { affixId: cappedAffix.id, level: 2 },
+    { affixId: cappedAffix.id, level: 4 },
+  ]);
+
+  assert.equal(res.length, 2);
+  assert.equal(res[0].level, 4);
+  assert.equal(res[0].verdict, 'BEST');
+  assert.ok(
+    res[0].reason.includes('Макс. грейд (Ур. 4) — Улучшалка не нужна'),
+    `Expected max-grade note in reason, got: ${res[0].reason}`
+  );
+  assert.ok(!res[0].warnings.includes('Потолок грейда: Ур. 4'));
+
+  assert.equal(res[1].level, 2);
+  assert.ok(
+    res[1].warnings.includes('Потолок грейда: Ур. 4'),
+    `Expected level 4 cap warning on Ур.2, got: ${JSON.stringify(res[1].warnings)}`
+  );
+});
+
+test('Wave 2 #5 compareAffixChoices: existing higher copy warning and key affix stacking note', () => {
+  const guide = ALL_GUIDES.sniper;
+  const archLoadout = { ...emptyLoadout(), souvenirs: [guide.archetypes[0].souvenirId] };
+  const adv = computeHeroAdvisor(guide, archLoadout);
+  const keyAffix = adv.recommendedAffixes.find((a) => a.score >= 80);
+  assert.ok(keyAffix, 'Expected a key affix (score >= 80) on sniper');
+
+  const res = compareAffixChoices(
+    guide,
+    { ...archLoadout, affixStacks: { [keyAffix.entry.id]: [4] } },
+    [{ affixId: keyAffix.entry.id, level: 2 }]
+  );
+  assert.equal(res.length, 1);
+  assert.ok(res[0].warnings.includes('Уже есть Ур.4'));
+  assert.ok(res[0].reason.includes('Стакается с уже вставленной'));
+});
+
+test('Wave 2 #6 getOffPoolDiscountItems: zero overlap with craftable pool, zero relics/components, sorted A-Z across all 31 heroes', () => {
+  for (const hero of HEROES) {
+    const guide = ALL_GUIDES[hero.id];
+    const poolSet = new Set(getHeroCraftableItemIds(hero.id, guide));
+    const offPool = getOffPoolDiscountItems(hero.id, guide);
+
+    assert.ok(offPool.length > 0, `${hero.id}: expected non-empty off-pool discount items`);
+
+    for (let i = 0; i < offPool.length; i++) {
+      const item = offPool[i];
+      assert.ok(!poolSet.has(item.id), `${hero.id}: off-pool item ${item.id} overlaps craftable pool`);
+      assert.ok(!item.isRelic && item.category !== 'Реликвия', `${hero.id}: relic ${item.id} must not be in off-pool`);
+      assert.notEqual(item.category, 'Компонент', `${hero.id}: base component ${item.id} must not be in off-pool`);
+      if (i > 0) {
+        assert.ok(
+          offPool[i - 1].name.localeCompare(item.name) <= 0,
+          `${hero.id}: off-pool list must be sorted alphabetically (${offPool[i - 1].name} vs ${item.name})`
+        );
+      }
+    }
+  }
+});
+
+test('Wave 2 #6 evaluateDiscountItem: exact -20% math, owned SKIP, and sensible TAKE/SITUATIONAL/SKIP verdicts', () => {
+  const sniperGuide = ALL_GUIDES.sniper;
+  const oracleGuide = ALL_GUIDES.oracle;
+
+  assert.equal(evaluateDiscountItem(sniperGuide, emptyLoadout(), 'does-not-exist'), null);
+
+  // Exact -20% discount math & TAKE on universal/carry off-pool item (e.g. black-king-bar or wind-waker)
+  const bkbEval = evaluateDiscountItem(sniperGuide, emptyLoadout(), 'black-king-bar');
+  assert.ok(bkbEval);
+  assert.equal(bkbEval.discountCost, Math.round(ITEMS['black-king-bar'].cost * 0.8));
+  assert.equal(bkbEval.savedGold, ITEMS['black-king-bar'].cost - bkbEval.discountCost);
+  assert.equal(bkbEval.verdict, 'TAKE');
+  assert.equal(bkbEval.verdictLabel, 'Брать выгодно');
+  assert.ok(bkbEval.reason.length > 0);
+
+  // Already owned -> SKIP (Уже в инвентаре)
+  const ownedEval = evaluateDiscountItem(
+    sniperGuide,
+    { ...emptyLoadout(), items: ['black-king-bar'] },
+    'black-king-bar'
+  );
+  assert.ok(ownedEval);
+  assert.equal(ownedEval.verdict, 'SKIP');
+  assert.equal(ownedEval.verdictLabel, 'Уже в инвентаре');
+
+  // SITUATIONAL check (e.g. pipe on sniper)
+  const pipeEval = evaluateDiscountItem(sniperGuide, emptyLoadout(), 'pipe');
+  assert.ok(pipeEval);
+  assert.equal(pipeEval.verdict, 'SITUATIONAL');
+  assert.equal(pipeEval.verdictLabel, 'Ситуативно');
+  assert.ok(pipeEval.reason.length > 0);
+
+  // SKIP check: physical melee carry item (bfury) on pure support (oracle)
+  const bfuryOnOracle = evaluateDiscountItem(oracleGuide, emptyLoadout(), 'bfury');
+  assert.ok(bfuryOnOracle);
+  assert.equal(bfuryOnOracle.verdict, 'SKIP');
+  assert.equal(bfuryOnOracle.verdictLabel, 'Скипать');
+  assert.ok(bfuryOnOracle.reason.length > 0);
 });

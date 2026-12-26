@@ -4,6 +4,7 @@ import { SOUVENIRS } from '../data/souvenirs';
 import { compareSouvenirChoices, getAllowedSharedSouvenirIds } from '../engine/advisor';
 import { EntityIcon } from './SouvenirCard';
 import type { HeroEntry, RunLoadout, SouvenirEntry, Wave1HeroGuide } from '../types/game';
+import { matchDotaQuery } from '../utils/search';
 
 interface SouvenirChooserModalProps {
   hero: HeroEntry;
@@ -58,18 +59,15 @@ export function SouvenirChooserModal({
     [guide, hero.id]
   );
 
-  const matchQuery = (s: SouvenirEntry, q: string) =>
-    !q || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q);
+  const filteredPersonal = useMemo(
+    () => personalPool.filter((s) => matchDotaQuery(search, s.name, s.description)),
+    [personalPool, search]
+  );
 
-  const filteredPersonal = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return personalPool.filter((s) => matchQuery(s, q));
-  }, [personalPool, search]);
-
-  const filteredShared = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return sharedPool.filter((s) => matchQuery(s, q));
-  }, [sharedPool, search]);
+  const filteredShared = useMemo(
+    () => sharedPool.filter((s) => matchDotaQuery(search, s.name, s.description)),
+    [sharedPool, search]
+  );
 
   const totalFiltered = filteredPersonal.length + filteredShared.length;
 

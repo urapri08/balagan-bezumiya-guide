@@ -2,12 +2,15 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { HEROES } from './data/heroes';
 import { hasHeroGuide, loadHeroGuide } from './data/guides';
 import { usePersistentState } from './hooks/usePersistentState';
+import { useHotkeys, focusVisibleSearchInput } from './hooks/useHotkeys';
+import { useWakeLock } from './hooks/useWakeLock';
 import { Header } from './components/Header';
 import { HeroGrid } from './components/HeroGrid';
 import { HeroAdvisor } from './components/HeroAdvisor';
 import { ItemsCatalog } from './components/ItemsCatalog';
 import { BossesRounds } from './components/BossesRounds';
 import { DataSourcesModal } from './components/DataSourcesModal';
+import { HotkeysModal } from './components/HotkeysModal';
 import type { AppTab, FontPreset, RunLoadout, ThemeMode, Wave1HeroGuide } from './types/game';
 
 const ShuffleHelperModal = lazy(() =>
@@ -127,8 +130,10 @@ export function App() {
   const [returnHeroId, setReturnHeroId] = useState<string | null>(null);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [shuffleOpen, setShuffleOpen] = useState(false);
+  const [hotkeysOpen, setHotkeysOpen] = useState(false);
   const [selectedGuide, setSelectedGuide] = useState<Wave1HeroGuide | null>(null);
   const [guideLoading, setGuideLoading] = useState(false);
+  const wakeLock = useWakeLock();
 
   const lastViewKeyRef = useRef<string>(`${initialRoute.tab}:${initialRoute.heroId ?? ''}`);
 
@@ -249,6 +254,59 @@ export function App() {
     writeHashRoute({ tab: 'bosses', heroId: null, bossesSection: section });
   }, []);
 
+  useHotkeys([
+    {
+      code: 'KeyN',
+      shift: false,
+      handler: (e) => {
+        e.preventDefault();
+        setShuffleOpen((v) => !v);
+      },
+    },
+    {
+      code: 'KeyH',
+      shift: false,
+      handler: (e) => {
+        e.preventDefault();
+        setTheme((t) => (t === 'esports' ? 'carnival' : 'esports'));
+      },
+    },
+    {
+      key: '?',
+      handler: (e) => {
+        e.preventDefault();
+        setHotkeysOpen((v) => !v);
+      },
+    },
+    {
+      code: 'Slash',
+      shift: true,
+      handler: (e) => {
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        setHotkeysOpen((v) => !v);
+      },
+    },
+    {
+      code: 'Slash',
+      shift: false,
+      handler: (e) => {
+        if (focusVisibleSearchInput()) {
+          e.preventDefault();
+        }
+      },
+    },
+    {
+      key: 'Escape',
+      allowInInput: true,
+      handler: () => {
+        if (hotkeysOpen) {
+          setHotkeysOpen(false);
+        }
+      },
+    },
+  ]);
+
   const selectedHero = selectedHeroId ? HEROES.find((h) => h.id === selectedHeroId) ?? null : null;
   const activeGuide = selectedGuide && selectedGuide.heroId === selectedHeroId ? selectedGuide : null;
   const returnHeroObj = returnHeroId ? HEROES.find((h) => h.id === returnHeroId) ?? null : null;
@@ -270,6 +328,11 @@ export function App() {
         onGoHome={() => handleSelectTab('heroes')}
         onOpenSources={() => setSourcesOpen(true)}
         onOpenShuffle={() => setShuffleOpen(true)}
+        wakeLockSupported={wakeLock.supported}
+        wakeLockActive={wakeLock.active}
+        onToggleWakeLock={() => {
+          void wakeLock.toggle();
+        }}
       />
 
       <main
@@ -328,6 +391,7 @@ export function App() {
       </main>
 
       {sourcesOpen && <DataSourcesModal onClose={() => setSourcesOpen(false)} />}
+      <HotkeysModal open={hotkeysOpen} onClose={() => setHotkeysOpen(false)} />
       {shuffleOpen && (
         <Suspense fallback={null}>
           <ShuffleHelperModal open={shuffleOpen} onClose={() => setShuffleOpen(false)} />
