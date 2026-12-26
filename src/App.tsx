@@ -327,6 +327,7 @@ export function App() {
         onSelectTab={handleSelectTab}
         onGoHome={() => handleSelectTab('heroes')}
         onOpenSources={() => setSourcesOpen(true)}
+        onOpenHotkeys={() => setHotkeysOpen(true)}
         onOpenShuffle={() => setShuffleOpen(true)}
         wakeLockSupported={wakeLock.supported}
         wakeLockActive={wakeLock.active}

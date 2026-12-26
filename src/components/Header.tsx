@@ -4,6 +4,7 @@ import {
   Database,
   Grid3X3,
   HelpCircle,
+  Keyboard,
   Settings,
   Shield,
   Sparkles,
@@ -26,6 +27,7 @@ interface HeaderProps {
   onSelectTab: (tab: AppTab) => void;
   onGoHome: () => void;
   onOpenSources?: () => void;
+  onOpenHotkeys?: () => void;
   onOpenShuffle?: () => void;
   wakeLockSupported?: boolean;
   wakeLockActive?: boolean;
@@ -44,6 +46,7 @@ export function Header({
   onSelectTab,
   onGoHome,
   onOpenSources,
+  onOpenHotkeys,
   onOpenShuffle,
   wakeLockSupported,
   wakeLockActive,
@@ -339,6 +342,38 @@ export function Header({
                       }
                     >
                       {wakeLockActive ? 'ВКЛ' : 'ВЫКЛ'}
+                    </span>
+                  </button>
+                )}
+
+                {onOpenHotkeys && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenHotkeys();
+                    }}
+                    className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg cursor-pointer border flex items-center justify-between gap-2 text-left transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
+                    style={{
+                      background: 'var(--bg-page)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-main)',
+                    }}
+                  >
+                    <span className="flex items-center gap-2 text-[13px] font-semibold">
+                      <Keyboard className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                      <span>Горячие клавиши</span>
+                    </span>
+                    <span
+                      className="text-xs font-mono font-bold px-1.5 py-0.5 rounded leading-none"
+                      style={{
+                        background: 'var(--surface-elevated)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--accent)',
+                      }}
+                    >
+                      ?
                     </span>
                   </button>
                 )}
