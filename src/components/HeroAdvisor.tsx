@@ -250,6 +250,7 @@ export function HeroAdvisor({
 
   // Сброс локального UI и загрузка Undo при смене героя (B6: Undo БЕЗ таймера, из localStorage)
   useEffect(() => {
+    setOpenRecipes({});
     setAffixChooserOpen(false);
     setDiscountOpen(false);
     setDiscountSearch('');
@@ -1869,7 +1870,7 @@ export function HeroAdvisor({
       <div className={isEsports ? 'space-y-2' : 'space-y-2.5'}>
         {visibleRecommendedItems.map(
           ({ entry: it, score, reason, buildStatus, isPinnedBoot, ownedComponentNote, componentBonus }, idx) => {
-          const isOpen = openRecipes[it.id] ?? (isEsports ? idx === 0 : idx < 2);
+          const isOpen = Boolean(openRecipes[it.id]);
           const parts = buildStatus?.parts ?? [];
           const hasOwnedParts = Boolean(buildStatus && buildStatus.ownedCount > 0);
           return (
