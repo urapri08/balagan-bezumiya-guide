@@ -113,7 +113,7 @@ function writeHashRoute(route: {
 
 export function App() {
   const [theme, setTheme] = usePersistentState<ThemeMode>('bb_theme_v1', 'carnival');
-  const [fontPreset, setFontPreset] = usePersistentState<FontPreset>('bb_font_v2', 'hybrid');
+  const [fontPreset, setFontPreset] = usePersistentState<FontPreset>('bb_font_v3', 'hybrid');
   const [showHints, setShowHints] = usePersistentState<boolean>('bb_hints_v1', true);
   const [completedHeroes, setCompletedHeroes] = usePersistentState<string[]>('bb_completed_heroes_v1', []);
   const [runByHero, setRunByHero] = usePersistentState<Record<string, RunLoadout>>('bb_runs_v1', {});
