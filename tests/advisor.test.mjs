@@ -81,6 +81,7 @@ const {
   acquireCompletedItem,
   removeCompletedItem,
   computeHeroAdvisor,
+  computeBossCheckpoint,
   compareSouvenirChoices,
   compareAffixChoices,
   getOffPoolDiscountItems,
@@ -891,4 +892,116 @@ test('Wave 2 #6 evaluateDiscountItem: exact -20% math, owned SKIP, and sensible 
   assert.equal(bfuryOnOracle.verdict, 'SKIP');
   assert.equal(bfuryOnOracle.verdictLabel, 'Скипать');
   assert.ok(bfuryOnOracle.reason.length > 0);
+});
+
+test('Wave 4 #12 computeBossCheckpoint: auto-stage transitions (0->1, 2->2, 4->3) ignore aghanims-shard', () => {
+  const guide = ALL_GUIDES.sniper;
+
+  // 0 slots (even with Shard) -> Stage 1 warn
+  const s1Warn = computeBossCheckpoint(guide, {
+    ...emptyLoadout(),
+    items: ['aghanims-shard'],
+  });
+  assert.equal(s1Warn.stage, 1);
+  assert.equal(s1Warn.isAuto, true);
+  assert.equal(s1Warn.bossLabel, 'Босс Р4');
+  assert.equal(s1Warn.status, 'warn');
+
+  // 1 slot -> Stage 1 ready
+  const s1Ready = computeBossCheckpoint(guide, {
+    ...emptyLoadout(),
+    items: ['treads-of-ermacor'],
+  });
+  assert.equal(s1Ready.stage, 1);
+  assert.equal(s1Ready.isAuto, true);
+  assert.equal(s1Ready.status, 'ready');
+
+  // 2 slots without save -> Stage 2 warn
+  const s2Warn = computeBossCheckpoint(guide, {
+    ...emptyLoadout(),
+    items: ['treads-of-ermacor', 'mjollnir'],
+  });
+  assert.equal(s2Warn.stage, 2);
+  assert.equal(s2Warn.isAuto, true);
+  assert.equal(s2Warn.bossLabel, 'Босс Р9');
+  assert.equal(s2Warn.status, 'warn');
+
+  // 4 slots without save -> Stage 3 warn
+  const s3Warn = computeBossCheckpoint(guide, {
+    ...emptyLoadout(),
+    items: ['treads-of-ermacor', 'mjollnir', 'greater-crit', 'ballista'],
+  });
+  assert.equal(s3Warn.stage, 3);
+  assert.equal(s3Warn.isAuto, true);
+  assert.equal(s3Warn.bossLabel, 'Финал Р14');
+  assert.equal(s3Warn.status, 'warn');
+});
+
+test('Wave 4 #12 computeBossCheckpoint: manual stage override forces stage and sets isAuto=false', () => {
+  const guide = ALL_GUIDES.sniper;
+  const manualS3 = computeBossCheckpoint(guide, emptyLoadout(), 3);
+  assert.equal(manualS3.stage, 3);
+  assert.equal(manualS3.isAuto, false);
+  assert.equal(manualS3.bossLabel, 'Финал Р14');
+  assert.equal(manualS3.status, 'warn');
+  assert.ok(manualS3.headline.includes('Кольяччи'));
+
+  const manualS2Ready = computeBossCheckpoint(
+    guide,
+    { ...emptyLoadout(), items: ['satanic'] },
+    2
+  );
+  assert.equal(manualS2Ready.stage, 2);
+  assert.equal(manualS2Ready.isAuto, false);
+  assert.equal(manualS2Ready.status, 'ready');
+});
+
+test('Wave 4 #12 computeBossCheckpoint: Stage 3 warns on invis without BKB (True Sight 3500)', () => {
+  const guide = ALL_GUIDES.sniper;
+  const invisWarn = computeBossCheckpoint(
+    guide,
+    {
+      ...emptyLoadout(),
+      items: ['treads-of-ermacor', 'mjollnir', 'greater-crit', 'glimmer-cape'],
+    },
+    'auto'
+  );
+  assert.equal(invisWarn.stage, 3);
+  assert.equal(invisWarn.status, 'warn');
+  assert.ok(invisWarn.headline.includes('True Sight 3500'));
+
+  const silverEdgeWarn = computeBossCheckpoint(
+    guide,
+    { ...emptyLoadout(), items: ['silver-edge'] },
+    3
+  );
+  assert.equal(silverEdgeWarn.stage, 3);
+  assert.equal(silverEdgeWarn.status, 'warn');
+  assert.ok(silverEdgeWarn.headline.includes('True Sight 3500'));
+});
+
+test('Wave 4 #12 computeBossCheckpoint: Stage 3 is ready when BKB or Satanic is owned', () => {
+  const guide = ALL_GUIDES.sniper;
+  const withBkbAndInvis = computeBossCheckpoint(
+    guide,
+    {
+      ...emptyLoadout(),
+      items: ['treads-of-ermacor', 'mjollnir', 'glimmer-cape', 'black-king-bar'],
+    },
+    'auto'
+  );
+  assert.equal(withBkbAndInvis.stage, 3);
+  assert.equal(withBkbAndInvis.status, 'ready');
+  assert.ok(withBkbAndInvis.headline.includes('Кольяччи'));
+
+  const withSatanic = computeBossCheckpoint(
+    guide,
+    {
+      ...emptyLoadout(),
+      items: ['treads-of-ermacor', 'mjollnir', 'greater-crit', 'satanic'],
+    },
+    'auto'
+  );
+  assert.equal(withSatanic.stage, 3);
+  assert.equal(withSatanic.status, 'ready');
 });

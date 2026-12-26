@@ -156,6 +156,8 @@ export function HeroSwitcher({ heroes, current, onSelect }: HeroSwitcherProps) {
               />
               <input
                 ref={inputRef}
+                id="hero-switcher-search"
+                name="heroSwitcherSearch"
                 type="text"
                 value={query}
                 onChange={(e) => {

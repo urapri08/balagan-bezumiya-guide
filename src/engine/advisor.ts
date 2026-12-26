@@ -1513,8 +1513,41 @@ function computeUpgraderAdvice(
   };
 }
 
+export const RANDOM_AFFIX_RARE_ID = '__random_affix_rare__';
+export const RANDOM_AFFIX_LEGENDARY_ID = '__random_affix_legendary__';
+
+export const RANDOM_AFFIX_CHOICES: Record<string, SouvenirEntry> = {
+  [RANDOM_AFFIX_RARE_ID]: {
+    id: RANDOM_AFFIX_RARE_ID,
+    name: 'Случайная примочка (Редкая, Ур. 3)',
+    img: '',
+    description: 'Награда после босса Р4/Р9: случайная редкая примочка (Ур. 3) вместо сувенира.',
+    cost: 0,
+    heroIds: [],
+    inSharedPool: false,
+    isHeroOnly: false,
+    isSharedOnly: false,
+  },
+  [RANDOM_AFFIX_LEGENDARY_ID]: {
+    id: RANDOM_AFFIX_LEGENDARY_ID,
+    name: 'Случайная примочка (Легендарная, Ур. 4)',
+    img: '',
+    description: 'Награда после босса Р4/Р9: случайная легендарная примочка (Ур. 4) вместо сувенира.',
+    cost: 0,
+    heroIds: [],
+    inSharedPool: false,
+    isHeroOnly: false,
+    isSharedOnly: false,
+  },
+};
+
+export function isRandomAffixChoiceId(id: string): boolean {
+  return id === RANDOM_AFFIX_RARE_ID || id === RANDOM_AFFIX_LEGENDARY_ID;
+}
+
 /**
- * Сравнивает 2 или 3 доступных на выбор сувенира с учётом ТЕКУЩЕГО инвентаря игрока.
+ * Сравнивает 2 или 3 доступных на выбор сувенира (или случайную Редкую/Легендарную примочку после босса)
+ * с учётом ТЕКУЩЕГО инвентаря игрока.
  */
 export function compareSouvenirChoices(
   guide: Wave1HeroGuide,
@@ -1549,12 +1582,55 @@ export function compareSouvenirChoices(
     heroCraftableItemSet,
   };
 
+  // Оценка полезности случайной примочки (Ур. 3 Редкая / Ур. 4 Легендарная) после босса Р4/Р9
+  const scoreRandomAffix = (id: string): { score: number; reason: string } => {
+    const keyAffixIds = new Set<string>();
+    for (const rs of activeRuleSets) {
+      for (const [afId, info] of Object.entries(rs.keyAffixes)) {
+        if (info.score >= 82) keyAffixIds.add(afId);
+      }
+    }
+    const poolSize = Math.max(1, guide.affixes.length);
+    const hitRate = keyAffixIds.size / poolSize;
+    const hasLevel4Caps = guide.affixes.some((af) => af.maxGrade === 4 || af.level4Cap);
+
+    if (id === RANDOM_AFFIX_LEGENDARY_ID) {
+      let score = 78;
+      if (hasPersonal) score += 3;
+      if (hitRate >= 0.4) score += 2;
+      if (hasLevel4Caps) score += 2;
+      score = Math.max(75, Math.min(85, score));
+      return {
+        score,
+        reason: hasPersonal
+          ? 'Сильный темп после босса: Легендарная (Ур. 4) экономит золото/Улучшалку и обыгрывает слабые сувениры, но уступает ключевым личным (86%+).'
+          : 'Хороший запасной вариант, если оба сувенира слабые — но если среди вариантов есть сильный личный сувенир (86%+), лучше брать сувенир.',
+      };
+    }
+
+    let score = 68;
+    if (hitRate >= 0.4) score += 3;
+    if (!hasPersonal) score -= 3;
+    score = Math.max(63, Math.min(73, score));
+    return {
+      score,
+      reason:
+        'Редкую (Ур. 3) примочку выгодно брать только если оба предложенных сувенира совсем не подходят сборке (<68%).',
+    };
+  };
+
   const scored = candidateIds
     .filter((id) => {
+      if (isRandomAffixChoiceId(id)) return true;
       const s = SOUVENIRS[id];
       return Boolean(s && !s.disabledGlobally && !s.disabledForHeroes?.includes(guide.heroId));
     })
     .map((id) => {
+      if (isRandomAffixChoiceId(id)) {
+        const entry = RANDOM_AFFIX_CHOICES[id];
+        const { score, reason } = scoreRandomAffix(id);
+        return { entry, score, reason };
+      }
       const entry = SOUVENIRS[id];
       const { score, reason } = scoreSouvenir(id, guide, loadout, activeRuleSets, souvenirCtx);
       return { entry, score, reason };
@@ -2119,5 +2195,135 @@ export function evaluateDiscountItem(
     verdict: 'SKIP',
     verdictLabel: 'Скипать',
     reason: `Слабая синергия с текущей ролью героя — даже со скидкой −20% (−${savedGold} з.) лучше приберечь золото.`,
+  };
+}
+
+export type MatchStageMode = 'auto' | 1 | 2 | 3;
+
+export interface BossCheckpoint {
+  stage: 1 | 2 | 3;
+  isAuto: boolean;
+  bossLabel: string;
+  status: 'ready' | 'warn';
+  headline: string;
+}
+
+const STAGE2_SAVE_IDS = new Set<string>([
+  'black-king-bar',
+  'satanic',
+  'manta-style',
+  'manta',
+  'lotus-orb',
+  'linkens-sphere',
+  'wind-waker',
+  'euls-scepter',
+  'cyclone',
+  'guardian-greaves',
+  'pipe',
+  'crimson-guard',
+  'shivas-guard',
+  'heart',
+  'bloodstone',
+  'aeon-disk',
+  'glimmer-cape',
+  'force-staff',
+  'hurricane-pike',
+]);
+
+const INVIS_ITEM_IDS = new Set<string>([
+  'silver-edge',
+  'shadow-blade',
+  'glimmer-cape',
+]);
+
+const STAGE3_HEAVY_SAVE_IDS = new Set<string>([
+  'satanic',
+  'wind-waker',
+  'lotus-orb',
+  'heart',
+  'shivas-guard',
+  'guardian-greaves',
+  'bloodstone',
+  'pipe',
+  'crimson-guard',
+]);
+
+export function computeBossCheckpoint(
+  guide: Wave1HeroGuide,
+  loadout: RunLoadout,
+  mode?: MatchStageMode
+): BossCheckpoint {
+  const slotItems = loadout.items.filter((id) => id !== 'aghanims-shard');
+  const slotCount = slotItems.length;
+  const isAuto = mode === undefined || mode === 'auto';
+
+  const stage: 1 | 2 | 3 = isAuto
+    ? slotCount <= 1
+      ? 1
+      : slotCount <= 3
+        ? 2
+        : 3
+    : mode;
+
+  const ownedItems = new Set(loadout.items);
+
+  if (stage === 1) {
+    const personalSet = new Set(guide.personalSouvenirIds);
+    const hasUpgradedBoot = slotItems.some((id) => UPGRADED_BOOT_SET.has(id));
+    const hasPersonalSouvenir = loadout.souvenirs.some((id) => personalSet.has(id));
+    const ready = hasUpgradedBoot || slotCount >= 1 || hasPersonalSouvenir;
+    return {
+      stage: 1,
+      isAuto,
+      bossLabel: 'Босс Р4',
+      status: ready ? 'ready' : 'warn',
+      headline: ready
+        ? 'темп в порядке'
+        : 'соберите апнутый сапог и первый слот темпа',
+    };
+  }
+
+  if (stage === 2) {
+    const hasStage2Save = loadout.items.some((id) => STAGE2_SAVE_IDS.has(id));
+    return {
+      stage: 2,
+      isAuto,
+      bossLabel: 'Босс Р9',
+      status: hasStage2Save ? 'ready' : 'warn',
+      headline: hasStage2Save
+        ? 'сейв-слот собран'
+        : 'проверьте сейв/диспел (BKB, Satanic, Lotus, Manta)',
+    };
+  }
+
+  const hasBkb = ownedItems.has('black-king-bar');
+  const hasInvis = loadout.items.some((id) => INVIS_ITEM_IDS.has(id));
+  if (hasInvis && !hasBkb) {
+    return {
+      stage: 3,
+      isAuto,
+      bossLabel: 'Финал Р14',
+      status: 'warn',
+      headline: 'True Sight 3500 — инвиз не спасёт, доберите BKB или сейв',
+    };
+  }
+
+  const hasHeavySave = loadout.items.some((id) => STAGE3_HEAVY_SAVE_IDS.has(id));
+  if (!hasBkb && !hasHeavySave) {
+    return {
+      stage: 3,
+      isAuto,
+      bossLabel: 'Финал Р14',
+      status: 'warn',
+      headline: 'нужен BKB или плотный сейв против Кольяччи',
+    };
+  }
+
+  return {
+    stage: 3,
+    isAuto,
+    bossLabel: 'Финал Р14',
+    status: 'ready',
+    headline: 'сборка готова к Кольяччи',
   };
 }

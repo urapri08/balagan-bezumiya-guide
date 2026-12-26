@@ -963,6 +963,29 @@ function itemInHeroPool(itemId, heroId) {
   }
   if (!hasTrueSight3500) errs.push('Missing True Sight 3500 mention in src/');
   if (!hasBuild7041) errs.push('Missing build 7041 mention in src/');
+
+  // Check compiled guide prose for leaked internal identifiers (level4Cap / maxGrade:)
+  const leakedIdentRe = /\blevel4Cap\b|\bmaxGrade\s*:/;
+  for (const h of heroes) {
+    const entry = guideByHeroId.get(h.id);
+    if (!entry) continue;
+    const { label, guide } = entry;
+    const texts = [
+      ['intro', guide.intro],
+      ['firstShopTip', guide.firstShopTip],
+      ['planB.summary', guide.planB?.summary],
+      ['cogUpgrades.why', guide.cogUpgrades?.why],
+      ['cogUpgrades.metaBranches', guide.cogUpgrades?.metaBranches],
+      ...(guide.archetypes || []).map((a, i) => [`archetypes[${i}].summary`, a.summary]),
+      ...(guide.tips || []).map((t, i) => [`tips[${i}].text`, t.text]),
+      ...(guide.guestPicks || []).map((g, i) => [`guestPicks[${i}].why`, g.why]),
+    ];
+    for (const [field, val] of texts) {
+      if (typeof val === 'string' && leakedIdentRe.test(val)) {
+        errs.push(`${label} (${h.id}): leaked code identifier in ${field}`);
+      }
+    }
+  }
   record('V12', 'STALE_MECHANICS_LINTER', errs);
 }
 

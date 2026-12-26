@@ -44,9 +44,9 @@ export function StickyLoadoutBar({
 
   return (
     <>
-      {/* Desktop: compact sticky loadout bar right below Header */}
+      {/* Desktop & tablet: compact sticky loadout bar right below Header (2-row header 113px at md, 1-row 61px at lg+) */}
       <div
-        className="hidden md:block sticky top-[58px] z-30 mb-3"
+        className="hidden md:block sticky top-[116px] lg:top-[64px] z-30 mb-3"
         role="region"
         aria-label="Быстрая панель сборки"
       >

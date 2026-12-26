@@ -1151,7 +1151,7 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
                     4×6 поверх Dota 2 (удобно на 1 мониторе).
                   </li>
                   <li>
-                    <strong style={{ color: 'var(--text-main)' }}>Повтор (`0.1×`–`1×`) и «Прогнать трекер отсюда»</strong>{' '}
+                    <strong style={{ color: 'var(--text-main)' }}>Повтор (0.1×–1×) и «Прогнать трекер отсюда»</strong>{' '}
                     — после «Стоп» можно отмотать на показ наград, поправить кликом любую ячейку и заново прогнать
                     трекинг в замедлении.
                   </li>

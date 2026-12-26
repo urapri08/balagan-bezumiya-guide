@@ -152,18 +152,21 @@ export function HotkeysModal({ open, onClose }: HotkeysModalProps): JSX.Element 
             </div>
           ))}
 
-          <p className="text-xs m-0 pt-1 text-center" style={{ color: 'var(--text-muted)' }}>
-            Не срабатывают при вводе в полях поиска и при Alt-Tab. Закрыть —{' '}
-            <kbd
-              className="px-1.5 py-0.5 rounded border font-mono text-xs font-semibold"
-              style={{
-                background: 'var(--bg-page)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-main)',
-              }}
-            >
-              Esc
-            </kbd>
+          <p className="text-xs m-0 pt-1 text-center leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+            Не работают в полях поиска и при Alt-Tab.{' '}
+            <span className="whitespace-nowrap">
+              Закрыть —{' '}
+              <kbd
+                className="px-1.5 py-0.5 rounded border font-mono text-xs font-semibold"
+                style={{
+                  background: 'var(--bg-page)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-main)',
+                }}
+              >
+                Esc
+              </kbd>
+            </span>
           </p>
         </div>
       </div>

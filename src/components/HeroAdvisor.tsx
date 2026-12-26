@@ -28,6 +28,7 @@ import { ITEMS } from '../data/items';
 import { SOUVENIRS } from '../data/souvenirs';
 import {
   acquireCompletedItem,
+  computeBossCheckpoint,
   computeHeroAdvisor,
   evaluateDiscountItem,
   getAffixStacks,
@@ -40,6 +41,7 @@ import {
   removeCompletedItem,
   toggleOwnedComponent,
   toggleRecipePart,
+  type MatchStageMode,
 } from '../engine/advisor';
 import { UpgradeLadder } from './UpgradeLadder';
 import { SouvenirChooserModal } from './SouvenirChooserModal';
@@ -212,6 +214,7 @@ export function HeroAdvisor({
   const [hoveredSouvenirId, setHoveredSouvenirId] = useState<string | null>(null);
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
   const [hoveredItemSource, setHoveredItemSource] = useState<'quick' | 'list' | null>(null);
+  const [stageMode, setStageMode] = useState<MatchStageMode>('auto');
 
   const spotlightRef = useRef<HTMLDivElement>(null);
   const highlightTimerRef = useRef<number | null>(null);
@@ -271,6 +274,10 @@ export function HeroAdvisor({
   const wave1Heroes = useMemo(() => HEROES.filter((h) => h.wave1Ready), []);
 
   const advisor = useMemo(() => computeHeroAdvisor(guide, loadout), [guide, loadout]);
+  const bossCheckpoint = useMemo(
+    () => computeBossCheckpoint(guide, loadout, stageMode),
+    [guide, loadout, stageMode]
+  );
   const souvenirNamesById = useMemo(() => {
     const map: Record<string, string> = {};
     for (const [id, s] of Object.entries(SOUVENIRS)) {
@@ -347,6 +354,7 @@ export function HeroAdvisor({
     setHoveredSouvenirId(null);
     setHoveredItemId(null);
     setHoveredItemSource(null);
+    setStageMode('auto');
     setUndoState(readStoredUndo(hero.id));
   }, [hero.id]);
 
@@ -3071,7 +3079,7 @@ export function HeroAdvisor({
                 <button
                   type="button"
                   onClick={() => setHeroTab('progression')}
-                  className="inline-flex items-center text-xs font-bold underline bg-transparent border-0 p-0 cursor-pointer shrink-0 whitespace-nowrap"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-[28px] px-2 -my-2 sm:my-0 text-xs font-bold underline bg-transparent border-0 cursor-pointer shrink-0 whitespace-nowrap"
                   style={{ color: 'var(--accent)' }}
                 >
                   Сетка 1–15 →
@@ -3101,6 +3109,104 @@ export function HeroAdvisor({
               }}
             >
               {advisor.summary}
+            </div>
+
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-0.5">
+              <div className="inline-flex items-center gap-1.5 shrink-0">
+                <span
+                  className="text-xs font-bold uppercase tracking-wide whitespace-nowrap"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Этап
+                </span>
+                <div
+                  className="inline-flex items-center p-0.5 t-pill border shrink-0"
+                  style={{ background: 'var(--bg-page)', borderColor: 'var(--border-subtle)' }}
+                  role="group"
+                  aria-label="Этап матча"
+                  title={
+                    bossCheckpoint.isAuto
+                      ? `Автоопределение этапа: ${bossCheckpoint.stage} (по слотам). Нажмите цифру для ручного выбора.`
+                      : `Выбран этап ${bossCheckpoint.stage} вручную. Нажмите повторно, чтобы вернуть Авто.`
+                  }
+                >
+                  {([1, 2, 3] as const).map((s) => {
+                    const isActive = bossCheckpoint.stage === s;
+                    const isManual = stageMode === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setStageMode((prev) => (prev === s ? 'auto' : s))}
+                        aria-pressed={isActive}
+                        title={
+                          isManual
+                            ? `Этап ${s} (ручной) — нажмите снова, чтобы вернуть Авто`
+                            : isActive
+                              ? `Этап ${s} (Авто) — нажмите, чтобы зафиксировать`
+                              : `Переключить чекпоинт на этап ${s}`
+                        }
+                        className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] lg:min-h-[24px] lg:min-w-[28px] px-2 text-xs font-bold t-pill cursor-pointer border-0 transition hover:opacity-90"
+                        style={
+                          isManual
+                            ? {
+                                background: 'var(--accent)',
+                                color: 'var(--accent-text)',
+                              }
+                            : isActive
+                              ? {
+                                  background: 'var(--accent-soft)',
+                                  color: 'var(--accent)',
+                                }
+                              : {
+                                  background: 'transparent',
+                                  color: 'var(--text-muted)',
+                                }
+                        }
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div
+                className="flex-1 min-w-0 px-2.5 py-1 rounded-lg border text-xs leading-snug"
+                style={
+                  bossCheckpoint.status === 'ready'
+                    ? {
+                        background: 'var(--ok-soft)',
+                        borderColor: 'var(--ok)',
+                        color: 'var(--ok)',
+                      }
+                    : {
+                        background: 'var(--warn-soft)',
+                        borderColor: 'var(--warn)',
+                        color: 'var(--warn)',
+                      }
+                }
+              >
+                <span className="font-extrabold whitespace-nowrap">
+                  {bossCheckpoint.bossLabel}:{' '}
+                </span>
+                <span className="font-semibold break-words" style={{ color: 'var(--text-main)' }}>
+                  {bossCheckpoint.headline}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenBosses}
+                className="min-h-[44px] sm:min-h-[34px] lg:min-h-[28px] px-2.5 text-xs font-bold t-pill border cursor-pointer shrink-0 whitespace-nowrap transition hover:opacity-90"
+                style={{
+                  background: 'var(--bg-page)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--accent)',
+                }}
+              >
+                Боссы →
+              </button>
             </div>
           </div>
 

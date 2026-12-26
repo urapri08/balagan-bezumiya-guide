@@ -579,8 +579,8 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
 
       {/* Filters (44px mobile search input, clear button, wrap chips, result counter) */}
       <div className="t-card p-3 space-y-2.5">
-        <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-          <div className="relative flex-1">
+        <div className="flex flex-col lg:flex-row gap-2 items-stretch lg:items-center">
+          <div className="relative flex-1 min-w-[240px]">
             <Search
               className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               style={{ color: 'var(--text-muted)' }}

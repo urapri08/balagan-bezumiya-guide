@@ -1,7 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Check, Gift, RotateCcw, Search, Trophy, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import {
+  AlertCircle,
+  Check,
+  ClipboardPaste,
+  Gift,
+  ImageUp,
+  Loader2,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Trophy,
+  X,
+} from 'lucide-react';
 import { SOUVENIRS } from '../data/souvenirs';
-import { compareSouvenirChoices, getAllowedSharedSouvenirIds } from '../engine/advisor';
+import {
+  compareSouvenirChoices,
+  getAllowedSharedSouvenirIds,
+  isRandomAffixChoiceId,
+  RANDOM_AFFIX_CHOICES,
+  RANDOM_AFFIX_LEGENDARY_ID,
+  RANDOM_AFFIX_RARE_ID,
+} from '../engine/advisor';
+import { matchSouvenirsFromImageBlob } from '../engine/souvenirMatcher';
 import { EntityIcon } from './SouvenirCard';
 import type { HeroEntry, RunLoadout, SouvenirEntry, Wave1HeroGuide } from '../types/game';
 import { matchDotaQuery } from '../utils/search';
@@ -26,6 +46,13 @@ export function SouvenirChooserModal({
   const [selected, setSelected] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const [limitHint, setLimitHint] = useState(false);
+  const [scanState, setScanState] = useState<
+    | { kind: 'idle' }
+    | { kind: 'scanning' }
+    | { kind: 'ok'; count: number; elapsedMs: number }
+    | { kind: 'error'; message: string }
+  >({ kind: 'idle' });
+  const scanReqIdRef = useRef(0);
 
   const ownedSet = useMemo(() => new Set(loadout.souvenirs), [loadout.souvenirs]);
 
@@ -58,6 +85,107 @@ export function SouvenirChooserModal({
         .filter(isAllowedForHero),
     [guide, hero.id]
   );
+
+  const selectableCandidates = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{ id: string; img: string }> = [];
+    for (const s of [...personalPool, ...sharedPool]) {
+      if (ownedSet.has(s.id) || seen.has(s.id)) continue;
+      seen.add(s.id);
+      list.push({ id: s.id, img: s.img });
+    }
+    return list;
+  }, [personalPool, sharedPool, ownedSet]);
+
+  const runImageMatch = useCallback(
+    async (blob: Blob) => {
+      const reqId = ++scanReqIdRef.current;
+      setScanState({ kind: 'scanning' });
+      try {
+        const { matches, elapsedMs } = await matchSouvenirsFromImageBlob(blob, selectableCandidates);
+        if (scanReqIdRef.current !== reqId) return;
+        if (matches.length === 0) {
+          setScanState({ kind: 'error', message: 'Не удалось распознать сувениры на скриншоте' });
+          return;
+        }
+        setSelected(matches.slice(0, 3).map((m) => m.id));
+        setLimitHint(false);
+        setScanState({ kind: 'ok', count: matches.length, elapsedMs });
+      } catch {
+        if (scanReqIdRef.current !== reqId) return;
+        setScanState({ kind: 'error', message: 'Не удалось прочитать изображение из буфера' });
+      }
+    },
+    [selectableCandidates]
+  );
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      let imageFile: File | null = null;
+      if (items) {
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (item.type.startsWith('image/')) {
+            imageFile = item.getAsFile();
+            if (imageFile) break;
+          }
+        }
+      }
+      if (!imageFile && e.clipboardData?.files) {
+        for (let i = 0; i < e.clipboardData.files.length; i++) {
+          const file = e.clipboardData.files[i];
+          if (file.type.startsWith('image/')) {
+            imageFile = file;
+            break;
+          }
+        }
+      }
+      if (!imageFile) return;
+      e.preventDefault();
+      void runImageMatch(imageFile);
+    };
+
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('paste', onPaste);
+    };
+  }, [runImageMatch]);
+
+  const handleClipboardButtonClick = async () => {
+    if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
+      setScanState({
+        kind: 'error',
+        message: 'Нажмите Ctrl+V в этом окне или выберите скриншот из файла',
+      });
+      return;
+    }
+    try {
+      const clipboardItems = await navigator.clipboard.read();
+      for (const item of clipboardItems) {
+        const imageType = item.types.find((t) => t.startsWith('image/'));
+        if (imageType) {
+          const blob = await item.getType(imageType);
+          await runImageMatch(blob);
+          return;
+        }
+      }
+      setScanState({ kind: 'error', message: 'Не удалось прочитать изображение из буфера' });
+    } catch {
+      setScanState({ kind: 'error', message: 'Не удалось прочитать изображение из буфера' });
+    }
+  };
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setScanState({ kind: 'error', message: 'Не удалось прочитать изображение из буфера' });
+      return;
+    }
+    void runImageMatch(file);
+  };
 
   const filteredPersonal = useMemo(
     () => personalPool.filter((s) => matchDotaQuery(search, s.name, s.description)),
@@ -181,11 +309,82 @@ export function SouvenirChooserModal({
 
         {/* Scrollable Content */}
         <div className="p-4 space-y-4 overflow-y-auto flex-1">
+          {/* Compact Screenshot Scan Utility Strip */}
+          <div
+            className="t-panel px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+            style={{ background: 'var(--bg-page)', borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleClipboardButtonClick}
+                disabled={scanState.kind === 'scanning'}
+                className="px-3 py-1.5 min-h-[44px] sm:min-h-[36px] text-[13px] font-bold t-pill cursor-pointer inline-flex items-center gap-1.5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:opacity-60"
+                style={{
+                  background: 'var(--accent-soft)',
+                  border: '1px solid var(--accent)',
+                  color: 'var(--accent)',
+                }}
+              >
+                {scanState.kind === 'scanning' ? (
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                ) : (
+                  <ClipboardPaste className="w-4 h-4 shrink-0" />
+                )}
+                <span>Вставить скрин (Ctrl+V)</span>
+              </button>
+
+              <label
+                htmlFor="souvenir-scan-file"
+                className="px-3 py-1.5 min-h-[44px] sm:min-h-[36px] text-[13px] font-bold t-pill cursor-pointer inline-flex items-center gap-1.5 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent)]"
+                style={{
+                  background: 'var(--surface-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-main)',
+                }}
+              >
+                <ImageUp className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                <span>Из файла</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  id="souvenir-scan-file"
+                  name="souvenirScanFile"
+                  onChange={handleFileChange}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+
+            {scanState.kind !== 'idle' && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="text-[13px] font-semibold leading-snug break-words max-w-full"
+                style={{
+                  color:
+                    scanState.kind === 'ok'
+                      ? 'var(--ok)'
+                      : scanState.kind === 'error'
+                        ? 'var(--danger)'
+                        : 'var(--accent)',
+                }}
+              >
+                {scanState.kind === 'scanning'
+                  ? 'Распознаём скриншот…'
+                  : scanState.kind === 'ok'
+                    ? `Распознано ${scanState.count} ${scanState.count === 1 ? 'сувенир' : 'сувенира'} за ${scanState.elapsedMs} мс — при необходимости поправьте кликом`
+                    : scanState.message}
+              </div>
+            )}
+          </div>
+
           {/* 3 Visual Offer Slots */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {[0, 1, 2].map((slotIdx) => {
               const sid = selected[slotIdx];
-              const s = sid ? SOUVENIRS[sid] : null;
+              const s = sid ? (SOUVENIRS[sid] ?? RANDOM_AFFIX_CHOICES[sid] ?? null) : null;
+              const isRandomAffix = Boolean(sid && isRandomAffixChoiceId(sid));
               const isWin = winner && winner.entry.id === sid;
               return (
                 <button
@@ -206,7 +405,12 @@ export function SouvenirChooserModal({
                 >
                   {s ? (
                     <>
-                      <EntityIcon src={s.img} alt={s.name} className="w-11 h-11 object-cover rounded shrink-0" />
+                      <EntityIcon
+                        src={s.img}
+                        alt={s.name}
+                        fallbackIcon={isRandomAffix ? 'sparkles' : 'gift'}
+                        className="w-11 h-11 object-cover rounded shrink-0"
+                      />
                       <div className="min-w-0 flex-1">
                         <div
                           title={s.name}
@@ -229,6 +433,36 @@ export function SouvenirChooserModal({
                       Вариант {slotIdx + 1} — выберите ниже
                     </div>
                   )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Выбор после босса 1 / 2: сравнение сувениров со случайной Редкой (Ур. 3) или Легендарной (Ур. 4) примочкой */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wide shrink-0" style={{ color: 'var(--text-muted)' }}>
+              После босса Р4/Р9:
+            </span>
+            {[
+              { id: RANDOM_AFFIX_RARE_ID, label: 'Случайная Редкая (Ур. 3)', color: '#f073d8' },
+              { id: RANDOM_AFFIX_LEGENDARY_ID, label: 'Случайная Легендарная (Ур. 4)', color: '#e8a23a' },
+            ].map(({ id, label, color }) => {
+              const picked = selected.includes(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => toggleSlot(id)}
+                  aria-pressed={picked}
+                  className="px-2.5 py-1 min-h-[44px] sm:min-h-[34px] text-xs font-bold t-pill border cursor-pointer inline-flex items-center gap-1.5 transition hover:opacity-90"
+                  style={
+                    picked
+                      ? { background: `${color}24`, borderColor: color, color }
+                      : { background: 'var(--bg-page)', borderColor: 'var(--border-subtle)', color }
+                  }
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>{picked ? `✓ ${label}` : `+ ${label}`}</span>
                 </button>
               );
             })}
@@ -297,14 +531,20 @@ export function SouvenirChooserModal({
                   <button
                     type="button"
                     onClick={() => {
-                      onPickWinner(winner.entry.id);
+                      if (!isRandomAffixChoiceId(winner.entry.id)) {
+                        onPickWinner(winner.entry.id);
+                      }
                       onClose();
                     }}
                     className="px-3.5 py-2 min-h-[44px] sm:min-h-[38px] text-[13px] font-extrabold t-pill cursor-pointer flex items-center gap-1.5 shadow"
                     style={{ background: 'var(--ok)', color: '#031a10' }}
                   >
                     <Check className="w-4 h-4" />
-                    <span>Взять {winner.entry.name}</span>
+                    <span>
+                      {isRandomAffixChoiceId(winner.entry.id)
+                        ? 'Беру примочку (закрыть)'
+                        : `Взять ${winner.entry.name}`}
+                    </span>
                   </button>
                 )}
               </div>
@@ -323,6 +563,7 @@ export function SouvenirChooserModal({
                     <EntityIcon
                       src={v.entry.img}
                       alt={v.entry.name}
+                      fallbackIcon={isRandomAffixChoiceId(v.entry.id) ? 'sparkles' : 'gift'}
                       className="w-10 h-10 object-cover rounded border shrink-0"
                       style={{ borderColor: idx === 0 ? 'var(--ok)' : 'var(--border-subtle)' }}
                     />
@@ -341,7 +582,7 @@ export function SouvenirChooserModal({
                             {v.verdictTag} ({v.score}%)
                           </span>
                         </div>
-                        {idx > 0 && (
+                        {idx > 0 && !isRandomAffixChoiceId(v.entry.id) && (
                           <button
                             type="button"
                             onClick={() => {
