@@ -45,7 +45,6 @@ import { SkillBuildGrid } from './SkillBuildGrid';
 import { HeroSwitcher } from './HeroSwitcher';
 import { EntityIcon, PersonalSouvenirCard, SouvenirChip, renderScoreBadge } from './SouvenirCard';
 import type {
-  AdvisorPreset,
   HeroEntry,
   RecipePartStatus,
   RunLoadout,
@@ -147,6 +146,13 @@ function readStoredUndo(heroId: string): StoredUndo | null {
   return null;
 }
 
+function quickScoreStyle(score: number): { background: string; color: string } {
+  if (score >= 85) return { background: 'var(--accent)', color: 'var(--accent-text)' };
+  if (score >= 72) return { background: 'var(--ok)', color: '#031a10' };
+  if (score >= 58) return { background: 'var(--warn)', color: '#161005' };
+  return { background: 'var(--surface-elevated)', color: 'var(--text-muted)' };
+}
+
 function writeStoredUndo(heroId: string, val: StoredUndo | null) {
   try {
     if (val) {
@@ -183,9 +189,11 @@ export function HeroAdvisor({
   const [manualItemsOpen, setManualItemsOpen] = useState(false);
   const [manualItemSearch, setManualItemSearch] = useState('');
   const [showAllItems, setShowAllItems] = useState(false);
+  const [showAllAffixes, setShowAllAffixes] = useState(false);
   const [showAllSharedSouvenirs, setShowAllSharedSouvenirs] = useState(false);
   const [sharedSouvenirSearch, setSharedSouvenirSearch] = useState('');
   const [highlightedAffixId, setHighlightedAffixId] = useState<string | null>(null);
+  const [pendingScrollAffixId, setPendingScrollAffixId] = useState<string | null>(null);
   const [undoState, setUndoState] = useState<StoredUndo | null>(() => readStoredUndo(hero.id));
 
   const spotlightRef = useRef<HTMLDivElement>(null);
@@ -237,11 +245,26 @@ export function HeroAdvisor({
     setInspectedSouvenirId(null);
     setManualItemsOpen(false);
     setManualItemSearch('');
+    setShowAllItems(false);
+    setShowAllAffixes(false);
     setShowAllSharedSouvenirs(false);
     setSharedSouvenirSearch('');
     setHighlightedAffixId(null);
+    setPendingScrollAffixId(null);
     setUndoState(readStoredUndo(hero.id));
   }, [hero.id]);
+
+  // Плавный скролл к карточке примочки после раскрытия списка
+  useEffect(() => {
+    if (!pendingScrollAffixId) return;
+    const el = document.getElementById(`affix-card-${pendingScrollAffixId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setPendingScrollAffixId(null);
+    } else if (showAllAffixes) {
+      setPendingScrollAffixId(null);
+    }
+  }, [pendingScrollAffixId, showAllAffixes]);
 
   // Очистка таймера подсветки карточки примочки
   useEffect(() => {
@@ -373,9 +396,15 @@ export function HeroAdvisor({
   };
 
   const scrollToAffixCard = (affixId: string) => {
-    const el = document.getElementById(`affix-card-${affixId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const inTopSix = advisor.recommendedAffixes.slice(0, 6).some((r) => r.entry.id === affixId);
+    if (!showAllAffixes && !inTopSix) {
+      setShowAllAffixes(true);
+      setPendingScrollAffixId(affixId);
+    } else {
+      document.getElementById(`affix-card-${affixId}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
     }
     setHighlightedAffixId(affixId);
     if (highlightTimerRef.current !== null) {
@@ -454,29 +483,6 @@ export function HeroAdvisor({
     }
     setInspectedSouvenirId(null);
     onUpdateLoadout({ souvenirs: [], items: [], components: {}, affixStacks: {} });
-  };
-
-  const applyPreset = (preset: AdvisorPreset) => {
-    if (
-      totalMarked > 0 &&
-      !window.confirm(
-        `Применить пример «${preset.label}»? Текущая сборка будет заменена (отменить можно кнопкой сверху).`
-      )
-    ) {
-      return;
-    }
-    saveUndo(`Применён пример: ${preset.label}`, loadout);
-    const nextStacks: Record<string, number[]> = {};
-    for (const [k, v] of Object.entries(preset.affixStacks)) {
-      if (Array.isArray(v) && v.length > 0) nextStacks[k] = [...v];
-    }
-    setInspectedSouvenirId(null);
-    onUpdateLoadout({
-      souvenirs: [...preset.souvenirs],
-      items: [...preset.items],
-      components: {},
-      affixStacks: nextStacks,
-    });
   };
 
   const toggleRecipe = (id: string) => {
@@ -562,10 +568,17 @@ export function HeroAdvisor({
     ? advisor.recommendedItems
     : advisor.recommendedItems.slice(0, 6);
 
-  const visibleRecommendedItemIds = useMemo(
-    () => new Set(visibleRecommendedItems.map((r) => r.entry.id)),
-    [visibleRecommendedItems]
-  );
+  const visibleRecommendedAffixes = showAllAffixes
+    ? advisor.recommendedAffixes
+    : advisor.recommendedAffixes.slice(0, 6);
+
+  const recommendedItemScoreById = useMemo(() => {
+    const map = new Map<string, { score: number; isPinnedBoot?: boolean }>();
+    for (const r of advisor.recommendedItems) {
+      map.set(r.entry.id, { score: r.score, isPinnedBoot: r.isPinnedBoot });
+    }
+    return map;
+  }, [advisor.recommendedItems]);
 
   // Все сборные предметы и реликвии из реального пула героя (без базовых компонентов)
   const heroCraftableItemIds = useMemo(
@@ -573,26 +586,48 @@ export function HeroAdvisor({
     [hero.id, guide]
   );
 
-  // B2: внутри «+ Вручную» без поиска скрываем предметы, уже показанные в «Что покупать дальше»;
-  // при вводе поиска ищем по ВСЕМ некупленным сборным предметам пула героя
-  const manualOnlyItems = useMemo(
-    () => heroCraftableItemIds.filter((id) => !ownedI.has(id) && !visibleRecommendedItemIds.has(id)),
-    [heroCraftableItemIds, ownedI, visibleRecommendedItemIds]
+  const quickAddCount = isEsports ? 6 : 8;
+  const quickAddItems = useMemo(
+    () => advisor.recommendedItems.slice(0, quickAddCount),
+    [advisor.recommendedItems, quickAddCount]
   );
 
-  const filteredManualItems = useMemo(() => {
+  const quickAddIds = useMemo(
+    () => new Set(quickAddItems.map((r) => r.entry.id)),
+    [quickAddItems]
+  );
+
+  const remainingCraftableItems = useMemo(() => {
+    return heroCraftableItemIds
+      .filter((id) => !ownedI.has(id) && !quickAddIds.has(id))
+      .sort((a, b) => {
+        const sa = recommendedItemScoreById.get(a)?.score ?? -1;
+        const sb = recommendedItemScoreById.get(b)?.score ?? -1;
+        if (sa !== sb) return sb - sa;
+        return (ITEMS[a]?.name ?? a).localeCompare(ITEMS[b]?.name ?? b, 'ru');
+      });
+  }, [heroCraftableItemIds, ownedI, quickAddIds, recommendedItemScoreById]);
+
+  const filteredAllItems = useMemo(() => {
     const q = manualItemSearch.trim().toLowerCase();
-    if (!q) return manualOnlyItems;
-    return heroCraftableItemIds.filter((id) => {
-      if (ownedI.has(id)) return false;
-      const it = ITEMS[id];
-      if (!it) return false;
-      return (
-        it.name.toLowerCase().includes(q) ||
-        it.category.toLowerCase().includes(q)
-      );
-    });
-  }, [manualItemSearch, manualOnlyItems, heroCraftableItemIds, ownedI]);
+    if (!q) return remainingCraftableItems;
+    return heroCraftableItemIds
+      .filter((id) => {
+        if (ownedI.has(id)) return false;
+        const it = ITEMS[id];
+        if (!it) return false;
+        return (
+          it.name.toLowerCase().includes(q) ||
+          it.category.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        const sa = recommendedItemScoreById.get(a)?.score ?? -1;
+        const sb = recommendedItemScoreById.get(b)?.score ?? -1;
+        if (sa !== sb) return sb - sa;
+        return (ITEMS[a]?.name ?? a).localeCompare(ITEMS[b]?.name ?? b, 'ru');
+      });
+  }, [manualItemSearch, remainingCraftableItems, heroCraftableItemIds, ownedI, recommendedItemScoreById]);
 
   const { featuredPersonalSouvenirIds, primarySharedSouvenirIds, extraSharedSouvenirIds } = useMemo(() => {
     const allowedPersonal = guide.personalSouvenirIds.filter((id) =>
@@ -658,30 +693,17 @@ export function HeroAdvisor({
     });
   }, [extraSharedSouvenirIds, sharedSouvenirSearch]);
 
-  const topNextSouvenir = advisor.recommendedSouvenirs[0] ?? null;
-  const activeSpotlight = useMemo(() => {
-    if (inspectedSouvenirId && SOUVENIRS[inspectedSouvenirId]) {
-      const entry = SOUVENIRS[inspectedSouvenirId];
-      const info = advisor.souvenirScores[inspectedSouvenirId];
-      return {
-        entry,
-        score: info?.score ?? (entry.heroIds?.includes(hero.id) ? 84 : 60),
-        reason: info?.reason ?? entry.description,
-        isOwned: ownedS.has(inspectedSouvenirId),
-        isInspected: true,
-      };
-    }
-    if (topNextSouvenir) {
-      return {
-        entry: topNextSouvenir.entry,
-        score: topNextSouvenir.score,
-        reason: topNextSouvenir.reason,
-        isOwned: false,
-        isInspected: false,
-      };
-    }
-    return null;
-  }, [inspectedSouvenirId, advisor.souvenirScores, hero.id, ownedS, topNextSouvenir]);
+  const inspectedSpotlight = useMemo(() => {
+    if (!inspectedSouvenirId || !SOUVENIRS[inspectedSouvenirId]) return null;
+    const entry = SOUVENIRS[inspectedSouvenirId];
+    const info = advisor.souvenirScores[inspectedSouvenirId];
+    return {
+      entry,
+      score: info?.score ?? (entry.heroIds?.includes(hero.id) ? 84 : 60),
+      reason: info?.reason ?? entry.description,
+      isOwned: ownedS.has(inspectedSouvenirId),
+    };
+  }, [inspectedSouvenirId, advisor.souvenirScores, hero.id, ownedS]);
 
   // Метрики берём напрямую из advisor.ts (Shard уже исключён из «Слоты: X/6» и выведен отдельно)
   const displayMetrics = advisor.metrics;
@@ -689,17 +711,17 @@ export function HeroAdvisor({
   // ==================== REUSABLE BLOCKS ====================
 
   const abilityStrip = (
-    <div className="flex items-center gap-1 flex-nowrap sm:flex-wrap">
+    <div className={`flex items-center ${isEsports ? 'gap-1.5' : 'gap-2'} flex-nowrap sm:flex-wrap`}>
       {guide.abilities.map((ab) => (
         <div
           key={ab.name}
-          className={`relative ${isEsports ? 'w-7 h-7 sm:w-8 sm:h-8' : 'w-8 h-8 sm:w-9 sm:h-9'} rounded overflow-hidden border shrink-0`}
-          style={{ borderColor: ab.priority === 1 ? 'var(--accent)' : 'var(--border-subtle)' }}
+          className={`relative ${isEsports ? 'w-9 h-9 rounded-md' : 'w-11 h-11 sm:w-12 sm:h-12 rounded-lg'} overflow-hidden border shrink-0 shadow-sm`}
+          style={{ borderColor: ab.priority === 1 ? 'var(--accent)' : 'var(--border-strong)' }}
           title={`${ab.name} (${ab.key}) — приоритет #${ab.priority}: ${ab.note}`}
         >
           <img src={ab.img} alt={ab.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
           <span
-            className="absolute bottom-0 right-0 px-0.5 font-extrabold leading-none text-xs rounded-tl"
+            className="absolute bottom-0 right-0 px-1 py-0.5 font-extrabold leading-none text-xs rounded-tl"
             style={{ background: 'rgba(0,0,0,0.88)', color: 'var(--accent)' }}
           >
             {ab.key}
@@ -709,50 +731,243 @@ export function HeroAdvisor({
     </div>
   );
 
-  const ownedItemsSection = (
-    <div className="space-y-1 min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-          {isEsports ? 'Предметы' : 'Купленные предметы'}
+  const renderQuickAddTile = (
+    id: string,
+    scoreInfo?: { score: number; isPinnedBoot?: boolean }
+  ) => {
+    const it = ITEMS[id];
+    if (!it) return null;
+    const badgeStyle = scoreInfo
+      ? quickScoreStyle(scoreInfo.score)
+      : { background: 'rgba(0,0,0,0.78)', color: 'var(--accent)' };
+    return (
+      <button
+        key={id}
+        type="button"
+        onClick={() => handleAcquireItem(it.id)}
+        title={
+          scoreInfo
+            ? `${it.name} (${it.cost} з.) — ${scoreInfo.isPinnedBoot ? 'Сапог #1 • ' : ''}приоритет ${scoreInfo.score}% • добавить`
+            : `${it.name} (${it.cost} з.) • добавить`
+        }
+        aria-label={`Добавить ${it.name}`}
+        className="w-full min-h-[44px] px-2 py-1.5 rounded-lg border cursor-pointer flex items-center gap-2 text-left transition hover:opacity-95 min-w-0"
+        style={{
+          background: 'var(--bg-page)',
+          borderColor: scoreInfo?.isPinnedBoot ? 'var(--accent)' : 'var(--border-subtle)',
+        }}
+      >
+        <div
+          className="relative w-11 h-8 rounded overflow-hidden shrink-0 border"
+          style={{ borderColor: scoreInfo?.isPinnedBoot ? 'var(--accent)' : 'var(--border-subtle)' }}
+        >
+          <EntityIcon
+            src={it.img}
+            alt={it.name}
+            fallbackIcon="package"
+            className="w-full h-full object-cover"
+          />
+        </div>
+        <span
+          className="flex-1 min-w-0 text-xs font-semibold leading-tight break-words"
+          style={{ color: 'var(--text-main)' }}
+        >
+          {it.name}
         </span>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span
-            className="text-xs font-mono font-bold px-1.5 py-0.5 rounded whitespace-nowrap"
-            style={{
-              background: slotItems.length > 6 ? 'var(--danger-soft)' : 'var(--bg-page)',
-              color: slotItems.length > 6 ? 'var(--danger)' : 'var(--accent)',
-              border: `1px solid ${slotItems.length > 6 ? 'var(--danger)' : 'var(--border-subtle)'}`,
-            }}
-            title="В Dota 2 у героя 6 основных слотов (Aghanim's Shard слот не занимает)"
-          >
-            Слоты: {slotItems.length}/6
+        <span
+          className="shrink-0 text-xs font-mono font-extrabold px-1.5 py-0.5 rounded leading-none whitespace-nowrap"
+          style={
+            scoreInfo
+              ? badgeStyle
+              : { background: 'var(--surface-elevated)', color: 'var(--accent)' }
+          }
+        >
+          {scoreInfo ? `${scoreInfo.isPinnedBoot ? '#1 ' : ''}${scoreInfo.score}%` : `${it.cost}з`}
+        </span>
+      </button>
+    );
+  };
+
+  const totalSlotTiles = Math.max(6, slotItems.length);
+
+  const ownedItemsSection = (
+    <div
+      className={
+        isEsports
+          ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 items-start min-w-0'
+          : 'grid grid-cols-1 lg:grid-cols-[216px_minmax(0,1fr)] gap-3 items-start min-w-0'
+      }
+    >
+      {/* Left Column — Слоты героя (compact 6-slot Dota 2 backpack + Shard + Components) */}
+      <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+            Слоты героя
           </span>
-          {slotItems.length > 6 && (
+          <div className="flex items-center gap-1 flex-wrap">
             <span
-              className="text-xs font-extrabold px-1.5 py-0.5 t-pill whitespace-nowrap leading-none"
+              className="text-xs font-mono font-bold px-1.5 py-0.5 rounded whitespace-nowrap leading-none"
               style={{
-                background: 'var(--danger-soft)',
-                color: 'var(--danger)',
-                border: '1px solid var(--danger)',
+                background: slotItems.length > 6 ? 'var(--danger-soft)' : 'var(--bg-page)',
+                color: slotItems.length > 6 ? 'var(--danger)' : 'var(--accent)',
+                border: `1px solid ${slotItems.length > 6 ? 'var(--danger)' : 'var(--border-subtle)'}`,
               }}
+              title="В Dota 2 у героя 6 основных слотов (Aghanim's Shard слот не занимает)"
             >
-              +{slotItems.length - 6} лишних
+              Слоты: {slotItems.length}/6
             </span>
-          )}
-          {hasShard && (
-            <span
-              className="text-xs font-extrabold px-1.5 py-0.5 t-pill whitespace-nowrap leading-none"
-              style={{
-                background: 'var(--ok-soft)',
-                color: 'var(--ok)',
-                border: '1px solid var(--ok)',
-              }}
-              title="Aghanim's Shard не занимает слот инвентаря"
-            >
-              Shard ✓
-            </span>
-          )}
-          {manualOnlyItems.length > 0 && (
+            {slotItems.length > 6 && (
+              <span
+                className="text-xs font-extrabold px-1.5 py-0.5 t-pill whitespace-nowrap leading-none"
+                style={{
+                  background: 'var(--danger-soft)',
+                  color: 'var(--danger)',
+                  border: '1px solid var(--danger)',
+                }}
+              >
+                +{slotItems.length - 6} {pluralRu(slotItems.length - 6, 'лишний', 'лишних', 'лишних')}
+              </span>
+            )}
+            {hasShard && (
+              <button
+                type="button"
+                onClick={() => handleRemoveItem('aghanims-shard')}
+                title="Aghanim's Shard не занимает слот инвентаря — нажмите, чтобы убрать"
+                aria-label="Убрать Aghanim's Shard"
+                className="text-xs font-extrabold px-2 py-0.5 min-h-[44px] sm:min-h-[36px] lg:min-h-[26px] t-pill whitespace-nowrap leading-none inline-flex items-center gap-1 cursor-pointer transition hover:opacity-90"
+                style={{
+                  background: 'var(--ok-soft)',
+                  color: 'var(--ok)',
+                  border: '1px solid var(--ok)',
+                }}
+              >
+                <span>Shard ✓</span>
+                <X className="w-3 h-3 shrink-0" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5">
+          {Array.from({ length: totalSlotTiles }, (_, idx) => {
+            const itemId = slotItems[idx];
+            const it = itemId ? ITEMS[itemId] : undefined;
+            const slotHeightClass = isEsports ? 'h-11 min-h-[44px]' : 'h-12 min-h-[48px]';
+            if (!itemId || !it) {
+              return (
+                <div
+                  key={`empty-slot-${idx}`}
+                  role="img"
+                  aria-label={`Пустой слот ${idx + 1}`}
+                  className={`w-full ${slotHeightClass} rounded-lg border border-dashed flex items-center justify-center select-none`}
+                  style={{
+                    background: 'var(--bg-page)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  <span aria-hidden="true" className="text-xs font-mono opacity-40">{idx + 1}</span>
+                </div>
+              );
+            }
+            const isOverflow = idx >= 6;
+            return (
+              <button
+                key={`owned-${itemId}-${idx}`}
+                type="button"
+                onClick={() => handleRemoveItem(itemId)}
+                title={`${it.name} — убрать из слота ${idx + 1}`}
+                aria-label={`Убрать ${it.name} из слота ${idx + 1}`}
+                className={`relative w-full ${slotHeightClass} rounded-lg overflow-hidden border cursor-pointer p-0 transition hover:opacity-90`}
+                style={{
+                  background: 'var(--bg-page)',
+                  borderColor: isOverflow ? 'var(--danger)' : 'var(--accent)',
+                }}
+              >
+                <EntityIcon
+                  src={it.img}
+                  alt={it.name}
+                  fallbackIcon="package"
+                  className="w-full h-full object-cover"
+                />
+                <span
+                  className="absolute top-0 right-0 bg-black/75 rounded-bl p-0.5 flex items-center justify-center leading-none"
+                  style={{ color: isOverflow ? 'var(--danger)' : 'var(--text-main)' }}
+                >
+                  <X className="w-3 h-3" />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {ownedComponentEntries.length > 0 && (
+          <div
+            className="space-y-1 pt-1.5 border-t"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--ok)' }}>
+                Компоненты в сборке ({advisor.ownedComponentCount})
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {ownedComponentEntries.map(([key, count]) => {
+                const meta = resolveComponentMeta(key);
+                return (
+                  <button
+                    key={`comp-${key}`}
+                    type="button"
+                    onClick={() => handleDecrementComponent(key)}
+                    title={`${meta.label} — убрать 1 шт.`}
+                    className="inv-chip px-2 py-0.5 min-h-[44px] sm:min-h-[36px] lg:min-h-[28px] flex items-center gap-1.5 cursor-pointer max-w-full"
+                    style={{
+                      background: 'var(--ok-soft)',
+                      borderColor: 'var(--ok)',
+                    }}
+                  >
+                    <EntityIcon
+                      src={meta.img}
+                      alt={meta.label}
+                      fallbackIcon="package"
+                      glyphOnly
+                      className="w-5 h-3.5 object-cover rounded-sm shrink-0"
+                    />
+                    <span
+                      className={`text-[13px] font-semibold ${isEsports ? 'break-words text-left' : 'truncate'}`}
+                      style={{ color: 'var(--text-main)' }}
+                    >
+                      {meta.label}
+                    </span>
+                    {count > 1 && (
+                      <span
+                        className="text-xs font-mono font-bold px-1 py-0.5 rounded leading-none shrink-0"
+                        style={{ background: 'var(--bg-page)', color: 'var(--ok)' }}
+                      >
+                        ×{count}
+                      </span>
+                    )}
+                    {meta.cost !== undefined && (
+                      <span className="text-xs font-mono shrink-0" style={{ color: 'var(--text-muted)' }}>
+                        {meta.cost}
+                      </span>
+                    )}
+                    <X className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--ok)' }} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Right Column — Быстро добавить (compact horizontal tiles + % priority + «Все предметы») */}
+      <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+            Быстро добавить
+          </span>
+          {(remainingCraftableItems.length > 0 || manualItemsOpen) && (
             <button
               type="button"
               onClick={() =>
@@ -761,185 +976,93 @@ export function HeroAdvisor({
                   return !v;
                 })
               }
-              className="px-2 py-0.5 min-h-[44px] sm:min-h-[28px] text-[13px] font-bold t-pill cursor-pointer border transition"
+              aria-expanded={manualItemsOpen}
+              className="min-h-[44px] sm:min-h-[36px] lg:min-h-[28px] px-2.5 py-0.5 text-xs font-bold t-pill border cursor-pointer transition inline-flex items-center gap-1"
               style={{
                 background: manualItemsOpen ? 'var(--accent-soft)' : 'var(--bg-page)',
                 borderColor: manualItemsOpen ? 'var(--border-strong)' : 'var(--border-subtle)',
                 color: manualItemsOpen ? 'var(--accent)' : 'var(--text-muted)',
               }}
             >
-              {manualItemsOpen ? 'Скрыть' : `+ Вручную (${manualOnlyItems.length})`}
+              <span>
+                {manualItemsOpen
+                  ? 'Скрыть все'
+                  : `Все предметы (+${remainingCraftableItems.length})`}
+              </span>
             </button>
           )}
         </div>
-      </div>
 
-      {loadout.items.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
-          {loadout.items.map((id) => {
-            const it = ITEMS[id];
-            if (!it) return null;
-            const isShard = id === 'aghanims-shard';
-            return (
-              <button
-                key={`owned-${id}`}
-                type="button"
-                onClick={() => handleRemoveItem(id)}
-                title={isShard ? "Aghanim's Shard (не занимает слот) — убрать" : 'Убрать предмет'}
-                className="inv-chip owned px-2 py-0.5 min-h-[44px] sm:min-h-[28px] flex items-center gap-1.5 cursor-pointer max-w-full"
-              >
-                <EntityIcon
-                  src={it.img}
-                  alt={it.name}
-                  fallbackIcon="package"
-                  glyphOnly
-                  className="w-5 h-3.5 object-cover rounded-sm shrink-0"
-                />
-                <span className="text-[13px] font-bold truncate" style={{ color: 'var(--accent)' }}>
-                  {it.name}
-                </span>
-                <X className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
-              </button>
-            );
-          })}
-        </div>
-      ) : (
-        isEsports &&
-        showHints &&
-        !manualItemsOpen &&
-        ownedComponentEntries.length === 0 && (
-          <p className="text-[13px] leading-snug m-0" style={{ color: 'var(--text-muted)' }}>
-            Отмечайте кнопкой «+ Взял» в списке предметов.
-          </p>
-        )
-      )}
-
-      {manualItemsOpen && manualOnlyItems.length > 0 && (
-        <div
-          className="space-y-2 pt-2 border-t"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          <div className="relative">
-            <Search
-              className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              style={{ color: 'var(--text-muted)' }}
-            />
-            <input
-              type="text"
-              value={manualItemSearch}
-              onChange={(e) => setManualItemSearch(e.target.value)}
-              placeholder="Поиск сборного предмета..."
-              aria-label="Поиск сборного предмета"
-              className="w-full min-h-[44px] sm:min-h-[32px] pl-8 pr-10 py-1 text-[13px] t-pill outline-none"
-              style={{
-                background: 'var(--bg-page)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-main)',
-              }}
-            />
-            {manualItemSearch && (
-              <button
-                type="button"
-                aria-label="Очистить поиск предметов"
-                onClick={() => setManualItemSearch('')}
-                className="absolute right-0.5 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-7 sm:h-7 t-pill flex items-center justify-center cursor-pointer border-0"
-                style={{ background: 'transparent', color: 'var(--text-muted)' }}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+        {quickAddItems.length > 0 ? (
+          <div className={isEsports ? 'grid grid-cols-2 gap-1.5' : 'grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-1.5'}>
+            {quickAddItems.map((r) =>
+              renderQuickAddTile(r.entry.id, { score: r.score, isPinnedBoot: r.isPinnedBoot })
             )}
           </div>
-
-          {filteredManualItems.length === 0 ? (
-            <div className="text-[13px] py-1" style={{ color: 'var(--text-muted)' }}>
-              Предмет «{manualItemSearch}» не найден в сборном пуле героя.
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pr-0.5">
-              {filteredManualItems.map((id) => {
-                const it = ITEMS[id];
-                if (!it) return null;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => handleAcquireItem(id)}
-                    title={`${it.name} (${it.cost}) — добавить в инвентарь`}
-                    className="inv-chip px-2 py-0.5 min-h-[44px] sm:min-h-[28px] flex items-center gap-1.5 cursor-pointer max-w-full"
-                  >
-                    <EntityIcon
-                      src={it.img}
-                      alt={it.name}
-                      fallbackIcon="package"
-                      glyphOnly
-                      className="w-5 h-3.5 object-cover rounded-sm shrink-0"
-                    />
-                    <span className="text-[13px] font-semibold truncate" style={{ color: 'var(--text-main)' }}>
-                      {it.name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {ownedComponentEntries.length > 0 && (
-        <div
-          className="space-y-1 pt-1.5 border-t"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          <div className="flex items-center justify-between gap-1.5">
-            <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--ok)' }}>
-              Компоненты в сборке ({advisor.ownedComponentCount})
-            </span>
+        ) : (
+          <div className="text-xs py-1.5" style={{ color: 'var(--text-muted)' }}>
+            Все рекомендованные предметы уже куплены.
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {ownedComponentEntries.map(([key, count]) => {
-              const meta = resolveComponentMeta(key);
-              return (
+        )}
+
+        {manualItemsOpen && (
+          <div
+            className="space-y-2 pt-2 border-t"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="relative">
+              <Search
+                className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ color: 'var(--text-muted)' }}
+              />
+              <input
+                id="advisor-manual-item-search"
+                name="advisor-manual-item-search"
+                type="text"
+                value={manualItemSearch}
+                onChange={(e) => setManualItemSearch(e.target.value)}
+                placeholder="Поиск сборного предмета..."
+                aria-label="Поиск сборного предмета"
+                className="w-full min-h-[44px] sm:min-h-[36px] pl-8 pr-12 sm:pr-10 py-1 text-[13px] t-pill focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
+                style={{
+                  background: 'var(--bg-page)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-main)',
+                }}
+              />
+              {manualItemSearch && (
                 <button
-                  key={`comp-${key}`}
                   type="button"
-                  onClick={() => handleDecrementComponent(key)}
-                  title={`${meta.label} — убрать 1 шт.`}
-                  className="inv-chip px-2 py-0.5 min-h-[44px] sm:min-h-[28px] flex items-center gap-1.5 cursor-pointer max-w-full"
-                  style={{
-                    background: 'var(--ok-soft)',
-                    borderColor: 'var(--ok)',
-                  }}
+                  aria-label="Очистить поиск предметов"
+                  onClick={() => setManualItemSearch('')}
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 t-pill flex items-center justify-center cursor-pointer border-0"
+                  style={{ background: 'transparent', color: 'var(--text-muted)' }}
                 >
-                  <EntityIcon
-                    src={meta.img}
-                    alt={meta.label}
-                    fallbackIcon="package"
-                    glyphOnly
-                    className="w-5 h-3.5 object-cover rounded-sm shrink-0"
-                  />
-                  <span className="text-[13px] font-semibold truncate" style={{ color: 'var(--text-main)' }}>
-                    {meta.label}
-                  </span>
-                  {count > 1 && (
-                    <span
-                      className="text-xs font-mono font-bold px-1 py-0.5 rounded leading-none shrink-0"
-                      style={{ background: 'var(--bg-page)', color: 'var(--ok)' }}
-                    >
-                      ×{count}
-                    </span>
-                  )}
-                  {meta.cost !== undefined && (
-                    <span className="text-xs font-mono shrink-0" style={{ color: 'var(--text-muted)' }}>
-                      {meta.cost}
-                    </span>
-                  )}
-                  <X className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--ok)' }} />
+                  <X className="w-3.5 h-3.5" />
                 </button>
-              );
-            })}
+              )}
+            </div>
+
+            {filteredAllItems.length === 0 ? (
+              <div className="text-[13px] py-1" style={{ color: 'var(--text-muted)' }}>
+                {manualItemSearch.trim()
+                  ? `Предмет «${manualItemSearch}» не найден в сборном пуле героя.`
+                  : 'Все остальные предметы уже показаны выше или куплены.'}
+              </div>
+            ) : (
+              <div
+                className={`max-h-60 overflow-y-auto pr-0.5 grid gap-1.5 ${
+                  isEsports ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4'
+                }`}
+              >
+                {filteredAllItems.map((id) =>
+                  renderQuickAddTile(id, recommendedItemScoreById.get(id))
+                )}
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 
@@ -958,7 +1081,7 @@ export function HeroAdvisor({
               type="button"
               onClick={() => scrollToAffixCard(af.id)}
               title={`Перейти к карточке «${af.abilityName} — ${af.stat}»`}
-              className="px-2 py-1 min-h-[44px] sm:min-h-[28px] rounded flex items-center gap-1.5 border text-[13px] font-semibold cursor-pointer transition hover:opacity-90"
+              className="px-2 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[28px] rounded flex items-center gap-1.5 border text-[13px] font-semibold cursor-pointer transition hover:opacity-90"
               style={{
                 background: 'var(--bg-page)',
                 borderColor: `${levelColor(lv)}80`,
@@ -988,30 +1111,20 @@ export function HeroAdvisor({
 
   // ==================== HEADER & NAV ====================
 
-  // ==================== SHARED SPOTLIGHT BLOCK (B5, A8) ====================
-  const renderSpotlightBlock = (compact: boolean) => {
-    if (!activeSpotlight) {
-      return (
-        <div
-          ref={spotlightRef}
-          className={`t-panel ${compact ? 'px-2.5 py-2' : 'px-3 py-2'} flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold`}
-          style={{ borderLeft: '3px solid var(--ok)', color: 'var(--ok)' }}
-        >
-          <span>✓ Все рекомендованные сувениры выбраны</span>
-        </div>
-      );
-    }
+  // ==================== ON-DEMAND SOUVENIR INSPECT BLOCK (открывается по клику на (i)) ====================
+  const renderInspectBlock = (compact: boolean) => {
+    if (!inspectedSpotlight) return null;
 
     return (
       <div
         ref={spotlightRef}
-        className={`t-panel t-card-featured ${compact ? 'p-2.5 space-y-1.5' : 'px-3 py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2'}`}
+        className={`t-panel t-card-featured ${compact ? 'p-2.5 space-y-1.5' : 'px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2'}`}
         style={{ borderLeft: '3px solid var(--accent)' }}
       >
-        <div className={`flex items-start ${compact ? 'gap-2' : 'sm:items-center gap-2'} min-w-0 flex-1`}>
+        <div className={`flex items-start ${compact ? 'gap-2' : 'sm:items-center gap-2.5'} min-w-0 flex-1`}>
           <EntityIcon
-            src={activeSpotlight.entry.img}
-            alt={activeSpotlight.entry.name}
+            src={inspectedSpotlight.entry.img}
+            alt={inspectedSpotlight.entry.name}
             className="w-8 h-8 object-cover rounded border shrink-0"
             style={{ borderColor: 'var(--border-strong)' }}
           />
@@ -1022,24 +1135,17 @@ export function HeroAdvisor({
                   className="text-xs font-extrabold uppercase tracking-wide px-1.5 py-0.5 t-pill whitespace-nowrap leading-none"
                   style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
                 >
-                  {activeSpotlight.isInspected
-                    ? `Разбор: ${activeSpotlight.entry.name}`
-                    : 'Добор #1'}
+                  Разбор: {inspectedSpotlight.entry.name}
                 </span>
-                {!activeSpotlight.isInspected && (
-                  <span className="text-[13px] font-bold" style={{ color: 'var(--text-main)' }}>
-                    {activeSpotlight.entry.name}
-                  </span>
-                )}
                 {!compact && (
                   <span
                     className="text-xs px-1.5 py-0.5 rounded font-mono"
                     style={{ background: 'var(--bg-page)', color: 'var(--text-muted)' }}
                   >
-                    {activeSpotlight.entry.heroIds?.includes(hero.id) ? 'Личный' : 'Общий'}
+                    {inspectedSpotlight.entry.heroIds?.includes(hero.id) ? 'Личный' : 'Общий'}
                   </span>
                 )}
-                {activeSpotlight.isOwned ? (
+                {inspectedSpotlight.isOwned ? (
                   <span
                     className="text-xs font-extrabold px-1.5 py-0.5 t-pill whitespace-nowrap leading-none"
                     style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}
@@ -1047,58 +1153,44 @@ export function HeroAdvisor({
                     ✓ Взят
                   </span>
                 ) : (
-                  renderScoreBadge(activeSpotlight.score, compact)
+                  renderScoreBadge(inspectedSpotlight.score, compact)
                 )}
               </div>
 
-              {activeSpotlight.isInspected && (
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setInspectedSouvenirId(null)}
-                    className="px-2 py-0.5 min-h-[44px] sm:min-h-[26px] text-xs font-bold t-pill cursor-pointer border whitespace-nowrap"
-                    style={{
-                      background: 'var(--bg-page)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--accent)',
-                    }}
-                  >
-                    ← к Добор #1
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Закрыть разбор сувенира"
-                    title="Закрыть разбор"
-                    onClick={() => setInspectedSouvenirId(null)}
-                    className="min-w-[44px] min-h-[44px] sm:min-w-[26px] sm:min-h-[26px] t-pill flex items-center justify-center cursor-pointer border shrink-0"
-                    style={{
-                      background: 'var(--bg-page)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+              {compact && (
+                <button
+                  type="button"
+                  aria-label="Закрыть разбор сувенира"
+                  title="Закрыть разбор"
+                  onClick={() => setInspectedSouvenirId(null)}
+                  className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] lg:min-w-[26px] lg:min-h-[26px] t-pill flex items-center justify-center cursor-pointer border shrink-0"
+                  style={{
+                    background: 'var(--bg-page)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               )}
             </div>
 
             <p
-              className={`text-[13px] m-0 leading-snug ${activeSpotlight.isInspected ? '' : compact ? 'line-clamp-2' : 'line-clamp-2 lg:line-clamp-none'}`}
+              className="text-[13px] m-0 leading-snug"
               style={{ color: 'var(--text-main)' }}
             >
-              {activeSpotlight.reason}
+              {inspectedSpotlight.reason}
             </p>
           </div>
         </div>
 
-        <div className={`flex flex-wrap items-center gap-1.5 shrink-0 ${compact ? 'pt-0.5' : ''}`}>
+        <div className={`flex items-center gap-1.5 shrink-0 ${compact ? 'pt-0.5' : ''}`}>
           <button
             type="button"
-            onClick={() => handleToggleSouvenir(activeSpotlight.entry.id)}
-            className={`${compact ? 'flex-1' : ''} px-3 py-1 min-h-[44px] sm:min-h-[32px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1 border`}
+            onClick={() => handleToggleSouvenir(inspectedSpotlight.entry.id)}
+            className={`${compact ? 'flex-1' : ''} px-3 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[32px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1 border`}
             style={
-              activeSpotlight.isOwned
+              inspectedSpotlight.isOwned
                 ? {
                     background: 'var(--danger-soft)',
                     borderColor: 'var(--danger)',
@@ -1111,7 +1203,7 @@ export function HeroAdvisor({
                   }
             }
           >
-            {activeSpotlight.isOwned ? (
+            {inspectedSpotlight.isOwned ? (
               <>
                 <X className="w-3.5 h-3.5" />
                 <span>Убрать</span>
@@ -1124,21 +1216,20 @@ export function HeroAdvisor({
             )}
           </button>
 
-          {compact && (
+          {!compact && (
             <button
               type="button"
-              disabled={!canCompare}
-              title={canCompare ? 'Сравнить до 3 предложенных сувениров' : 'Осталось меньше 2 доступных сувениров'}
-              onClick={() => setChooserOpen(true)}
-              className="px-2.5 py-1 min-h-[44px] sm:min-h-[32px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-label="Закрыть разбор сувенира"
+              title="Закрыть разбор"
+              onClick={() => setInspectedSouvenirId(null)}
+              className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] lg:min-w-[32px] lg:min-h-[32px] t-pill flex items-center justify-center cursor-pointer border shrink-0"
               style={{
                 background: 'var(--bg-page)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--accent)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-muted)',
               }}
             >
-              <Gift className="w-3.5 h-3.5" />
-              <span>Сравнить 3</span>
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
@@ -1160,7 +1251,7 @@ export function HeroAdvisor({
             type="button"
             onClick={() => setShowAllSharedSouvenirs((v) => !v)}
             aria-expanded={showAllSharedSouvenirs}
-            className="px-2.5 py-1 min-h-[44px] sm:min-h-[34px] text-xs font-bold t-pill cursor-pointer border inline-flex items-center gap-1 transition"
+            className="px-2.5 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[34px] text-xs font-bold t-pill cursor-pointer border inline-flex items-center gap-1 transition"
             style={{
               background: showAllSharedSouvenirs ? 'var(--accent-soft)' : 'var(--bg-page)',
               borderColor: showAllSharedSouvenirs ? 'var(--border-strong)' : 'var(--border-subtle)',
@@ -1213,12 +1304,14 @@ export function HeroAdvisor({
               style={{ color: 'var(--text-muted)' }}
             />
             <input
+              id="advisor-shared-souvenir-search"
+              name="advisor-shared-souvenir-search"
               type="text"
               value={sharedSouvenirSearch}
               onChange={(e) => setSharedSouvenirSearch(e.target.value)}
               placeholder="Поиск по общим сувенирам..."
               aria-label="Поиск по общим сувенирам"
-              className="w-full min-h-[44px] sm:min-h-[36px] pl-9 pr-12 sm:pr-11 py-1.5 text-[13px] t-pill outline-none"
+              className="w-full min-h-[44px] sm:min-h-[36px] pl-9 pr-12 sm:pr-11 py-1.5 text-[13px] t-pill focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
               style={{
                 background: 'var(--bg-page)',
                 border: '1px solid var(--border-subtle)',
@@ -1254,7 +1347,7 @@ export function HeroAdvisor({
               </button>
             </div>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pr-0.5">
               {filteredExtraSharedSouvenirIds.map((id) => {
                 const s = SOUVENIRS[id];
                 if (!s) return null;
@@ -1280,38 +1373,6 @@ export function HeroAdvisor({
     </div>
   );
 
-  const presetsSection = guide.presets.length > 0 && (
-    <details
-      className="pt-1.5 border-t group"
-      style={{ borderColor: 'var(--border-subtle)' }}
-    >
-      <summary
-        className="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-[44px] sm:min-h-[34px] flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide select-none"
-        style={{ color: 'var(--accent)' }}
-      >
-        <span>Примеры сборок ({guide.presets.length})</span>
-        <ChevronDown className="w-4 h-4 shrink-0 transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="flex flex-wrap gap-1.5 pt-1.5">
-        {guide.presets.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            onClick={() => applyPreset(preset)}
-            className="px-2.5 py-1 min-h-[44px] sm:min-h-[34px] text-[13px] font-semibold t-pill cursor-pointer border inline-flex items-center gap-1.5 text-left transition hover:opacity-90"
-            style={{
-              background: preset.isPlanB ? 'var(--danger-soft)' : 'var(--bg-page)',
-              borderColor: preset.isPlanB ? 'var(--danger)' : 'var(--border-subtle)',
-              color: preset.isPlanB ? 'var(--danger)' : 'var(--text-main)',
-            }}
-          >
-            <span>{preset.label}</span>
-          </button>
-        ))}
-      </div>
-    </details>
-  );
-
   // ==================== HUD SIDEBAR INVENTORY (3-колоночный боевой режим) ====================
   const hudInventorySidebar = (
     <aside className="t-card p-2.5 space-y-2.5">
@@ -1331,7 +1392,7 @@ export function HeroAdvisor({
             <button
               type="button"
               onClick={resetRun}
-              className="px-2.5 py-1 min-h-[44px] sm:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
+              className="px-2.5 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
               style={{
                 background: 'var(--danger-soft)',
                 borderColor: 'var(--danger)',
@@ -1345,7 +1406,7 @@ export function HeroAdvisor({
           <button
             type="button"
             onClick={() => setInventoryOpen((v) => !v)}
-            className="lg:hidden px-2.5 py-1 min-h-[44px] sm:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
+            className="lg:hidden px-2.5 py-1 min-h-[44px] sm:min-h-[36px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
             style={{
               background: 'var(--bg-page)',
               borderColor: 'var(--border-subtle)',
@@ -1401,8 +1462,8 @@ export function HeroAdvisor({
         {/* 2. Общие и остальные сувениры */}
         {renderSharedSouvenirsSection(true)}
 
-        {/* 3. Spotlight */}
-        {renderSpotlightBlock(true)}
+        {/* 3. Разбор выбранного сувенира (по клику на i) */}
+        {renderInspectBlock(true)}
 
         {/* 4. Купленные предметы */}
         <div className="pt-1.5 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -1411,43 +1472,18 @@ export function HeroAdvisor({
 
         {/* 5. Вставленные примочки (read-only) */}
         {socketedAffixesSection}
-
-        {/* 6. Примеры сборок (presets) */}
-        {presetsSection}
       </div>
     </aside>
   );
 
-  // ==================== FULL-WIDTH INVENTORY («Подробная», A7 merged status!) ====================
+  // ==================== FULL-WIDTH INVENTORY («Подробная», статус перенесён в шапку героя) ====================
   const detailedInventoryPanel = (
     <div className="t-card p-2.5 space-y-1.5">
-      {/* A3: H2 = text-lg (18px), A7: merged compact statusBanner in header row */}
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <h2 className="theme-heading text-lg font-bold m-0 whitespace-nowrap leading-tight">
-            Сборка героя
+            Инвентарь и сувениры
           </h2>
-          <span
-            className="text-xs font-extrabold px-2 py-0.5 t-pill whitespace-nowrap leading-none"
-            style={{ background: accentColor, color: '#0c0f15' }}
-          >
-            {advisor.badge}
-          </span>
-          <span
-            title={advisor.summary}
-            className="text-[13px] font-semibold truncate max-w-[240px] sm:max-w-none"
-            style={{ color: 'var(--text-main)' }}
-          >
-            {advisor.title}
-          </span>
-          <button
-            type="button"
-            onClick={() => setHeroTab('progression')}
-            className="hidden sm:inline-flex items-center min-h-[44px] sm:min-h-0 text-xs font-bold underline bg-transparent border-0 p-0 cursor-pointer shrink-0 whitespace-nowrap"
-            style={{ color: 'var(--accent)' }}
-          >
-            Сетка 1–15 →
-          </button>
           {!inventoryOpen && (
             <span className="text-[13px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
               Сув.: <strong style={{ color: 'var(--accent)' }}>{loadout.souvenirs.length}</strong> • Слоты:{' '}
@@ -1457,21 +1493,11 @@ export function HeroAdvisor({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {displayMetrics.slice(0, 2).map((m) => (
-            <span
-              key={m.label}
-              className="hidden lg:inline-flex items-center text-xs px-2 py-0.5 t-pill whitespace-nowrap"
-              style={{ background: 'var(--bg-page)', border: '1px solid var(--border-subtle)' }}
-            >
-              <span style={{ color: 'var(--text-muted)' }}>{m.label}:&nbsp;</span>
-              <strong style={{ color: 'var(--accent)' }}>{m.value}</strong>
-            </span>
-          ))}
           {totalMarked > 0 && (
             <button
               type="button"
               onClick={resetRun}
-              className="px-2.5 py-0.5 min-h-[44px] sm:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
+              className="px-2.5 py-0.5 min-h-[44px] sm:min-h-[36px] lg:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
               style={{
                 background: 'var(--danger-soft)',
                 borderColor: 'var(--danger)',
@@ -1485,7 +1511,7 @@ export function HeroAdvisor({
           <button
             type="button"
             onClick={() => setInventoryOpen((v) => !v)}
-            className="px-2.5 py-0.5 min-h-[44px] sm:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
+            className="px-2.5 py-0.5 min-h-[44px] sm:min-h-[36px] lg:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border"
             style={{
               background: 'var(--bg-page)',
               borderColor: 'var(--border-subtle)',
@@ -1497,21 +1523,6 @@ export function HeroAdvisor({
           </button>
         </div>
       </div>
-
-      {/* Компактная 1-строчная сводка показывается только при активной сборке, чтобы экономить высоту первого экрана */}
-      {totalMarked > 0 && (
-        <div
-          className="px-2.5 py-1 rounded-lg flex items-center gap-2 text-[13px]"
-          style={{
-            background: 'var(--surface-elevated)',
-            borderLeft: `3px solid ${accentColor}`,
-          }}
-        >
-          <p className="m-0 leading-snug flex-1 min-w-0 line-clamp-2 sm:line-clamp-3" style={{ color: 'var(--text-main)' }}>
-            {advisor.summary}
-          </p>
-        </div>
-      )}
 
       {inventoryOpen && (
         <div className="space-y-1.5">
@@ -1565,84 +1576,18 @@ export function HeroAdvisor({
           {/* Общие и остальные сувениры компактными чипами */}
           {renderSharedSouvenirsSection(false)}
 
-          {/* Купленные предметы — компактная строка на всю ширину */}
+          {/* Разбор выбранного сувенира (открывается только по клику на i) */}
+          {renderInspectBlock(false)}
+
+          {/* Купленные предметы — рюкзак слева + быстрое добавление справа */}
           <div className="pt-1.5 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
             {ownedItemsSection}
           </div>
 
-          {/* Spotlight Bar */}
-          {renderSpotlightBlock(false)}
-
           {/* Read-only socketed affixes */}
           {socketedAffixesSection}
-
-          {/* Примеры сборок (presets) */}
-          {presetsSection}
         </div>
       )}
-    </div>
-  );
-
-  // ==================== STATUS BANNER (only used in HUD mode; merged in Detailed) ====================
-  const showStatusSummary = totalMarked > 0 || showHints;
-
-  const hudStatusBanner = (
-    <div
-      className="t-card t-card-featured px-2.5 py-2 space-y-1"
-      style={{
-        borderColor: accentColor,
-        background: 'var(--surface-elevated)',
-      }}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex items-center gap-2 flex-wrap min-w-0">
-          <span
-            className="text-xs font-extrabold px-2 py-0.5 t-pill whitespace-nowrap leading-none"
-            style={{ background: accentColor, color: '#0c0f15' }}
-          >
-            {advisor.badge}
-          </span>
-          <h3 className="theme-heading text-[15px] font-bold m-0">
-            {advisor.title}
-          </h3>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {displayMetrics.map((m) => (
-            <span
-              key={m.label}
-              className="text-xs px-2 py-0.5 t-pill whitespace-nowrap"
-              style={{ background: 'var(--bg-page)', border: '1px solid var(--border-subtle)' }}
-            >
-              <span style={{ color: 'var(--text-muted)' }}>{m.label}: </span>
-              <strong style={{ color: 'var(--accent)' }}>{m.value}</strong>
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {showStatusSummary && (
-        <p className="m-0 text-[13px] leading-snug" style={{ color: 'var(--text-main)' }}>
-          {advisor.summary}
-        </p>
-      )}
-
-      <div
-        className="text-[13px] pt-1 border-t flex flex-wrap items-center justify-between gap-2"
-        style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
-      >
-        <div className="min-w-0 truncate">
-          <strong style={{ color: 'var(--accent)' }}>Способности: </strong>
-          <span style={{ color: 'var(--text-main)' }}>{advisor.skillNote}</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setHeroTab('progression')}
-          className="text-[13px] min-h-[44px] sm:min-h-0 inline-flex items-center font-bold underline bg-transparent border-0 p-0 cursor-pointer shrink-0"
-          style={{ color: 'var(--accent)' }}
-        >
-          Сетка 1–15 →
-        </button>
-      </div>
     </div>
   );
 
@@ -1650,8 +1595,7 @@ export function HeroAdvisor({
   const itemsPanel = (
     <div className={`t-card ${isEsports ? 'p-2.5 space-y-2' : 'p-3.5 space-y-2.5'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {/* A3: Подробная H3 = text-base (16px), HUD H3 = text-[15px] */}
-        <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+        <h3 className="theme-heading text-base font-bold m-0">
           {isEsports ? 'Предметы' : 'Что покупать дальше'}
         </h3>
       </div>
@@ -1749,7 +1693,7 @@ export function HeroAdvisor({
                       <button
                         type="button"
                         onClick={() => handleAcquireItem(it.id)}
-                        className="px-2.5 py-1 min-h-[44px] sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-0.5"
+                        className="px-2.5 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-0.5"
                         style={{
                           background: 'var(--bg-page)',
                           border: '1px solid var(--border-strong)',
@@ -1825,7 +1769,7 @@ export function HeroAdvisor({
                   )}
 
                   <p
-                    className={`${isEsports ? 'text-[13px] leading-snug line-clamp-3' : 'text-[15px] leading-relaxed'} m-0 mt-1.5`}
+                    className={`${isEsports ? 'text-[13px] leading-snug' : 'text-[15px] leading-relaxed'} m-0 mt-1.5`}
                     style={{ color: 'var(--text-muted)' }}
                   >
                     {reason}
@@ -1837,7 +1781,7 @@ export function HeroAdvisor({
                         type="button"
                         onClick={() => toggleRecipe(it.id)}
                         aria-expanded={isOpen}
-                        className="w-full px-2.5 py-1 min-h-[44px] sm:min-h-[30px] rounded text-[13px] font-semibold cursor-pointer flex items-center justify-between gap-2 border transition"
+                        className="w-full px-2.5 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[30px] rounded text-[13px] font-semibold cursor-pointer flex items-center justify-between gap-2 border transition"
                         style={{
                           background: isOpen ? 'var(--surface)' : 'var(--bg-page)',
                           borderColor: hasOwnedParts
@@ -1941,7 +1885,7 @@ export function HeroAdvisor({
                                           ? 'Убрать из слота инвентаря'
                                           : `Снять компонент ${part.name}`
                                     }
-                                    className="px-2.5 py-1 min-h-[44px] sm:min-h-[28px] text-xs font-bold t-pill cursor-pointer flex items-center gap-1 border shrink-0 transition"
+                                    className="px-2.5 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[28px] text-xs font-bold t-pill cursor-pointer flex items-center gap-1 border shrink-0 transition"
                                     style={
                                       !part.owned
                                         ? {
@@ -2004,7 +1948,7 @@ export function HeroAdvisor({
                             <button
                               type="button"
                               onClick={() => handleAcquireItem(it.id)}
-                              className="px-3 py-1 min-h-[44px] sm:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1.5 border shrink-0 transition"
+                              className="px-3 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[30px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1.5 border shrink-0 transition"
                               style={
                                 buildStatus.remainingCost === 0
                                   ? {
@@ -2038,6 +1982,7 @@ export function HeroAdvisor({
         <button
           type="button"
           onClick={() => setShowAllItems((v) => !v)}
+          aria-expanded={showAllItems}
           className="w-full py-2 min-h-[44px] sm:min-h-[36px] text-[13px] font-bold t-pill cursor-pointer border"
           style={{
             background: 'var(--bg-page)',
@@ -2066,15 +2011,14 @@ export function HeroAdvisor({
     <div className={`t-card ${isEsports ? 'p-2.5 space-y-2' : 'p-3.5 space-y-3'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          {/* A3: Подробная H3 = text-base (16px), HUD H3 = text-[15px] */}
-          <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+          <h3 className="theme-heading text-base font-bold m-0">
             Примочки и Улучшалка
           </h3>
           {onOpenGrades && (
             <button
               type="button"
               onClick={onOpenGrades}
-              className="text-xs min-h-[44px] sm:min-h-0 inline-flex items-center font-bold underline bg-transparent border-0 p-0 cursor-pointer whitespace-nowrap"
+              className="text-xs min-h-[44px] sm:min-h-[36px] lg:min-h-0 inline-flex items-center font-bold underline bg-transparent border-0 p-0 cursor-pointer whitespace-nowrap"
               style={{ color: 'var(--accent)' }}
             >
               Грейды 1–7 ↗
@@ -2152,7 +2096,7 @@ export function HeroAdvisor({
                 <button
                   type="button"
                   onClick={() => upgradeBestCopyOf(upg.targetAffixId!)}
-                  className="px-2.5 py-1 min-h-[44px] sm:min-h-[30px] text-[13px] font-extrabold t-pill cursor-pointer flex items-center gap-1"
+                  className="px-2.5 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[30px] text-[13px] font-extrabold t-pill cursor-pointer flex items-center gap-1"
                   style={{ background: 'var(--ok)', color: '#031a10' }}
                 >
                   <ArrowUp className="w-3.5 h-3.5" />
@@ -2172,7 +2116,7 @@ export function HeroAdvisor({
 
       {/* СТАБИЛЬНЫЙ СПИСОК ПРИМОЧЕК */}
       <div className={isEsports ? 'space-y-2' : 'space-y-2.5'}>
-        {advisor.recommendedAffixes.map(
+        {visibleRecommendedAffixes.map(
           ({ entry: af, score, reason, currentStacks, recommendedMinLevel, minLevelLabel }) => {
             const isSouv = af.sourceKind === 'souvenir';
             const stacks = currentStacks ?? [];
@@ -2313,7 +2257,7 @@ export function HeroAdvisor({
                             type="button"
                             onClick={() => addAffixCopy(af.id, lv)}
                             title={`Добавить копию Ур.${lv}${isBestTarget ? ' (рекомендуемый уровень)' : ''}`}
-                            className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[34px] px-2 text-xs rounded font-mono font-bold cursor-pointer transition border hover:opacity-90"
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] lg:min-h-[28px] lg:min-w-[34px] px-2 text-xs rounded font-mono font-bold cursor-pointer transition border hover:opacity-90"
                             style={{
                               background: isBestTarget ? `${levelColor(lv)}22` : 'var(--bg-page)',
                               color: isBestTarget ? levelColor(lv) : 'var(--text-main)',
@@ -2337,7 +2281,7 @@ export function HeroAdvisor({
                             type="button"
                             onClick={() => addAffixCopy(af.id, 5)}
                             title="Получено Улучшалкой (выше лавки)"
-                            className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-0 px-2 text-xs rounded font-mono font-bold cursor-pointer transition border inline-flex items-center justify-center gap-1 hover:opacity-90"
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] lg:min-h-[28px] lg:min-w-0 px-2 text-xs rounded font-mono font-bold cursor-pointer transition border inline-flex items-center justify-center gap-1 hover:opacity-90"
                             style={{
                               background: recommendedMinLevel === 5 ? `${levelColor(5)}22` : 'var(--bg-page)',
                               color: recommendedMinLevel === 5 ? levelColor(5) : 'var(--text-main)',
@@ -2377,7 +2321,7 @@ export function HeroAdvisor({
                               aria-label={`Повысить до Ур.${lv + 1}`}
                               title={`Апнуть Улучшалкой до ${gradeLabel(lv + 1)}`}
                               onClick={() => upgradeAffixCopy(af.id, idx)}
-                              className="w-11 h-11 sm:w-7 sm:h-7 cursor-pointer border-0 flex items-center justify-center"
+                              className="w-11 h-11 sm:w-9 sm:h-9 lg:w-7 lg:h-7 cursor-pointer border-0 flex items-center justify-center"
                               style={{ background: 'var(--surface)', color: 'var(--ok)' }}
                             >
                               <ArrowUp className="w-3.5 h-3.5" />
@@ -2388,7 +2332,7 @@ export function HeroAdvisor({
                             aria-label="Удалить копию"
                             title="Убрать копию"
                             onClick={() => removeAffixCopy(af.id, idx)}
-                            className="w-11 h-11 sm:w-7 sm:h-7 cursor-pointer border-0 flex items-center justify-center"
+                            className="w-11 h-11 sm:w-9 sm:h-9 lg:w-7 lg:h-7 cursor-pointer border-0 flex items-center justify-center"
                             style={{ background: 'var(--bg-page)', color: 'var(--text-muted)' }}
                           >
                             <X className="w-3.5 h-3.5" />
@@ -2400,43 +2344,49 @@ export function HeroAdvisor({
 
                   {/* Значения по уровням: поддержка сдвоенных/строенных stats[] (CRIT-16) */}
                   {hasMultiStats && af.stats ? (
-                    <div className="space-y-1">
-                      {af.stats.map((stLine, stIdx) => (
-                        <div
-                          key={`${af.id}-statline-${stIdx}`}
-                          className="flex flex-wrap items-center gap-1"
-                        >
-                          <span
-                            className="text-xs font-semibold mr-0.5"
-                            style={{ color: 'var(--text-main)' }}
-                          >
-                            {stLine.name}:
-                          </span>
-                          {stLine.values.map((v, i) => {
-                            const lvNum = i + 1;
-                            if (!v || v.trim() === '' || v.trim() === '—') return null;
-                            return (
-                              <span
-                                key={`${stIdx}-${lvNum}`}
-                                className="text-xs px-1.5 py-0.5 rounded font-mono"
-                                style={{
-                                  background: 'var(--bg-page)',
-                                  border: '1px solid var(--border-subtle)',
-                                  color: levelColor(lvNum),
-                                }}
-                              >
-                                Ур.{lvNum}: <strong>{v}</strong>
-                              </span>
-                            );
-                          })}
-                        </div>
-                      ))}
+                    <div className="space-y-1.5">
+                      {af.stats.map((stLine, stIdx) => {
+                        const visibleVals = stLine.values
+                          .map((v, i) => ({ v, lvNum: i + 1 }))
+                          .filter(({ v }) => Boolean(v && v.trim() !== '' && v.trim() !== '—'));
+                        return (
+                          <div key={`${af.id}-statline-${stIdx}`} className="space-y-1">
+                            <div
+                              className="text-xs font-semibold leading-tight"
+                              style={{ color: 'var(--text-main)' }}
+                            >
+                              {stLine.name}:
+                            </div>
+                            <div
+                              className={
+                                isEsports && visibleVals.length >= 4
+                                  ? 'grid grid-cols-2 gap-1'
+                                  : 'flex flex-wrap items-center gap-1'
+                              }
+                            >
+                              {visibleVals.map(({ v, lvNum }) => (
+                                <span
+                                  key={`${stIdx}-${lvNum}`}
+                                  className="text-xs px-1.5 py-0.5 rounded font-mono whitespace-nowrap"
+                                  style={{
+                                    background: 'var(--bg-page)',
+                                    border: '1px solid var(--border-subtle)',
+                                    color: levelColor(lvNum),
+                                  }}
+                                >
+                                  Ур.{lvNum}: <strong>{v}</strong>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
                       {extraLevels.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1">
                           {extraLevels.map((lvNum) => (
                             <span
                               key={lvNum}
-                              className="text-xs px-1.5 py-0.5 rounded font-mono"
+                              className="text-xs px-1.5 py-0.5 rounded font-mono whitespace-nowrap"
                               style={{
                                 background: 'var(--bg-page)',
                                 border: '1px dashed var(--border-subtle)',
@@ -2457,7 +2407,7 @@ export function HeroAdvisor({
                         return (
                           <span
                             key={i}
-                            className="text-xs px-1.5 py-0.5 rounded font-mono"
+                            className="text-xs px-1.5 py-0.5 rounded font-mono whitespace-nowrap"
                             style={{
                               background: 'var(--bg-page)',
                               border: '1px solid var(--border-subtle)',
@@ -2471,7 +2421,7 @@ export function HeroAdvisor({
                       {extraLevels.map((lvNum) => (
                         <span
                           key={lvNum}
-                          className="text-xs px-1.5 py-0.5 rounded font-mono"
+                          className="text-xs px-1.5 py-0.5 rounded font-mono whitespace-nowrap"
                           style={{
                             background: 'var(--bg-page)',
                             border: '1px dashed var(--border-subtle)',
@@ -2485,7 +2435,7 @@ export function HeroAdvisor({
                   )}
 
                   <p
-                    className={`${isEsports ? 'text-[13px] leading-snug line-clamp-3' : 'text-[15px] leading-relaxed'} m-0`}
+                    className={`${isEsports ? 'text-[13px] leading-snug' : 'text-[15px] leading-relaxed'} m-0`}
                     style={{ color: 'var(--text-muted)' }}
                   >
                     {reason}
@@ -2496,6 +2446,24 @@ export function HeroAdvisor({
           }
         )}
       </div>
+
+      {advisor.recommendedAffixes.length > 6 && (
+        <button
+          type="button"
+          onClick={() => setShowAllAffixes((v) => !v)}
+          aria-expanded={showAllAffixes}
+          className="w-full py-2 min-h-[44px] sm:min-h-[36px] text-[13px] font-bold t-pill cursor-pointer border"
+          style={{
+            background: 'var(--bg-page)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--accent)',
+          }}
+        >
+          {showAllAffixes
+            ? 'Показать топ-6 примочек'
+            : `Показать все остальные примочки (+${advisor.recommendedAffixes.length - 6})`}
+        </button>
+      )}
     </div>
   );
 
@@ -2504,7 +2472,7 @@ export function HeroAdvisor({
     <button
       type="button"
       onClick={onToggleCompleted}
-      className={`${compactMobile ? 'px-2.5' : 'px-3'} py-1 min-h-[44px] sm:min-h-[32px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1 border shrink-0 whitespace-nowrap`}
+      className={`${compactMobile ? 'px-2.5' : 'px-3'} py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[32px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1 border shrink-0 whitespace-nowrap`}
       style={{
         background: isCompleted ? 'var(--ok-soft)' : 'var(--bg-page)',
         borderColor: isCompleted ? 'var(--ok)' : 'var(--border-subtle)',
@@ -2530,7 +2498,7 @@ export function HeroAdvisor({
         <button
           type="button"
           onClick={onBack}
-          className="px-3 py-1.5 min-h-[44px] sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap transition hover:opacity-90"
+          className="px-3 py-1.5 min-h-[44px] sm:min-h-[36px] lg:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap transition hover:opacity-90"
           style={{
             background: 'var(--surface)',
             border: '1px solid var(--border-subtle)',
@@ -2544,13 +2512,13 @@ export function HeroAdvisor({
         <HeroSwitcher heroes={wave1Heroes} current={hero} onSelect={onSwitchHero} />
       </div>
 
-      {/* Чистая карточка героя с крупным портретом / фигуркой */}
+      {/* Чистая карточка героя с крупным портретом + сводка сборки по центру + фиксированная кнопка победы справа */}
       <div className={`t-card ${isEsports ? 'px-3 py-2' : 'px-3 py-2.5 sm:px-4 sm:py-3'}`}>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3.5">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0 lg:shrink-0">
             {hero.figureImg ? (
               <div
-                className={`relative ${isEsports ? 'w-14 h-14 rounded-xl' : 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl'} shrink-0 flex items-end justify-center overflow-hidden border`}
+                className={`relative ${isEsports ? 'w-20 h-20 rounded-xl' : 'w-24 h-24 sm:w-32 sm:h-32 rounded-2xl'} shrink-0 flex items-end justify-center overflow-hidden border`}
                 style={{
                   background:
                     'radial-gradient(circle at 50% 35%, rgba(244,190,79,0.22) 0%, rgba(15,15,20,0.95) 76%)',
@@ -2571,34 +2539,89 @@ export function HeroAdvisor({
                 alt={hero.name}
                 decoding="async"
                 fetchPriority="high"
-                className={`${isEsports ? 'w-16 h-12' : 'w-24 h-16'} object-cover rounded-xl border shrink-0`}
+                className={`${isEsports ? 'w-24 h-16' : 'w-28 h-20 sm:w-36 sm:h-24'} object-cover rounded-xl border shrink-0`}
                 style={{ borderColor: 'var(--border-strong)' }}
               />
             )}
 
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <h1 className={`theme-heading ${isEsports ? 'text-lg' : 'text-xl sm:text-2xl'} font-bold m-0 leading-tight`}>
+                <h1 className={`theme-heading ${isEsports ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold m-0 leading-tight`}>
                   {hero.name}
                 </h1>
-                <span className={`tier-${hero.tier} text-xs font-extrabold px-2 py-0.5 rounded leading-none shrink-0`}>
+                <span className={`tier-${hero.tier} text-[13px] font-extrabold px-2.5 py-1 rounded leading-none shrink-0`}>
                   {hero.tier}-тир
                 </span>
                 <span
-                  className="text-xs px-2 py-0.5 t-pill font-semibold whitespace-nowrap shrink-0"
+                  className="text-[13px] px-2.5 py-1 t-pill font-semibold whitespace-nowrap shrink-0"
                   style={{ background: 'var(--ok-soft)', color: 'var(--ok)' }}
                 >
                   {hero.cost === 0 ? 'Бесплатный' : '100 шест.'}
                 </span>
               </div>
-              <div className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+              <div className="text-[15px] font-medium" style={{ color: 'var(--text-muted)' }}>
                 {hero.attr} • {hero.role}
               </div>
-              <div className="flex items-center gap-2">{abilityStrip}</div>
+              <div className="flex items-center gap-2.5 pt-0.5">{abilityStrip}</div>
             </div>
           </div>
 
-          <div className="shrink-0 self-start sm:self-center">{winButton(false)}</div>
+          <div
+            className="flex-1 min-w-0 lg:border-l lg:pl-4 space-y-1.5"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="theme-heading text-base font-bold whitespace-nowrap" style={{ color: 'var(--text-main)' }}>
+                  Сборка героя
+                </span>
+                <span
+                  className="text-xs font-extrabold px-2 py-0.5 t-pill whitespace-nowrap leading-none"
+                  style={{ background: accentColor, color: '#0c0f15' }}
+                >
+                  {advisor.badge}
+                </span>
+                <span className="text-[13px] font-semibold" style={{ color: 'var(--text-main)' }}>
+                  {advisor.title}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setHeroTab('progression')}
+                  className="inline-flex items-center text-xs font-bold underline bg-transparent border-0 p-0 cursor-pointer shrink-0 whitespace-nowrap"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  Сетка 1–15 →
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                {displayMetrics.slice(0, 2).map((m) => (
+                  <span
+                    key={m.label}
+                    className="inline-flex items-center text-xs px-2 py-0.5 t-pill whitespace-nowrap"
+                    style={{ background: 'var(--bg-page)', border: '1px solid var(--border-subtle)' }}
+                  >
+                    <span style={{ color: 'var(--text-muted)' }}>{m.label}:&nbsp;</span>
+                    <strong style={{ color: 'var(--accent)' }}>{m.value}</strong>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div
+              className="px-3 py-1.5 rounded-lg text-[13px] leading-snug"
+              style={{
+                background: 'var(--surface-elevated)',
+                borderLeft: `3px solid ${accentColor}`,
+                color: 'var(--text-main)',
+              }}
+            >
+              {advisor.summary}
+            </div>
+          </div>
+
+          {/* Фиксированная правая колонка — кнопка победы никогда не сдвигается при смене сборки */}
+          <div className="shrink-0 self-start lg:self-center">{winButton(false)}</div>
         </div>
       </div>
     </div>
@@ -2622,7 +2645,7 @@ export function HeroAdvisor({
                 onUpdateLoadout(undoState.prev);
                 clearUndo();
               }}
-              className="px-3 py-1.5 min-h-[44px] sm:min-h-[34px] text-[13px] font-extrabold t-pill cursor-pointer flex items-center gap-1"
+              className="px-3 py-1.5 min-h-[44px] sm:min-h-[36px] lg:min-h-[34px] text-[13px] font-extrabold t-pill cursor-pointer flex items-center gap-1"
               style={{ background: 'var(--warn)', color: '#140c02' }}
             >
               <Undo2 className="w-3.5 h-3.5" />
@@ -2632,7 +2655,7 @@ export function HeroAdvisor({
               type="button"
               aria-label="Закрыть уведомление"
               onClick={clearUndo}
-              className="w-11 h-11 sm:w-8 sm:h-8 t-pill flex items-center justify-center cursor-pointer border-0"
+              className="w-11 h-11 sm:w-9 sm:h-9 lg:w-8 lg:h-8 t-pill flex items-center justify-center cursor-pointer border-0"
               style={{ background: 'var(--bg-page)', color: 'var(--text-main)' }}
             >
               <X className="w-4 h-4" />
@@ -2668,7 +2691,7 @@ export function HeroAdvisor({
                 key={id}
                 type="button"
                 onClick={() => setHeroTab(id)}
-                className="px-2 sm:px-2.5 lg:px-3 py-1 min-h-[44px] sm:min-h-[34px] text-[13px] t-pill cursor-pointer flex items-center gap-1 sm:gap-1.5 font-bold transition border whitespace-nowrap"
+                className="px-2 sm:px-2.5 lg:px-3 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[34px] text-[13px] t-pill cursor-pointer flex items-center gap-1 sm:gap-1.5 font-bold transition border whitespace-nowrap"
                 style={
                   active
                     ? {
@@ -2700,7 +2723,7 @@ export function HeroAdvisor({
               : 'Осталось меньше 2 некупленных сувениров для сравнения'
           }
           onClick={() => setChooserOpen(true)}
-          className="px-2 sm:px-2.5 lg:px-3 py-1 min-h-[44px] sm:min-h-[34px] text-[13px] font-extrabold t-pill cursor-pointer flex items-center gap-1 sm:gap-1.5 border transition hover:opacity-90 whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-2 sm:px-2.5 lg:px-3 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[34px] text-[13px] font-extrabold t-pill cursor-pointer flex items-center gap-1 sm:gap-1.5 border transition hover:opacity-90 whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
           style={{
             background: 'var(--accent-soft)',
             borderColor: 'var(--border-strong)',
@@ -2719,12 +2742,9 @@ export function HeroAdvisor({
           <div className="space-y-2">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
               <div className="lg:col-span-4">{hudInventorySidebar}</div>
-              <div className="lg:col-span-8 space-y-2">
-                {hudStatusBanner}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start">
-                  {itemsPanel}
-                  {affixesPanel}
-                </div>
+              <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start">
+                {itemsPanel}
+                {affixesPanel}
               </div>
             </div>
           </div>
@@ -2756,9 +2776,9 @@ export function HeroAdvisor({
           <div className="t-card p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Cog className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-              <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+              <h2 className="theme-heading text-base font-bold m-0">
                 Улучшения за шестерёнки до начала катки ({hero.name})
-              </h3>
+              </h2>
             </div>
             <UpgradeLadder plan={guide.cogUpgrades} />
           </div>
@@ -2771,9 +2791,9 @@ export function HeroAdvisor({
               >
                 Универсальная сборка / План Б
               </span>
-              <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+              <h2 className="theme-heading text-base font-bold m-0">
                 {guide.planB.title}
-              </h3>
+              </h2>
             </div>
 
             <p className="text-[15px] m-0 leading-relaxed" style={{ color: 'var(--text-main)' }}>
@@ -2852,9 +2872,9 @@ export function HeroAdvisor({
           <div className="t-card p-4 space-y-3">
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-              <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+              <h2 className="theme-heading text-base font-bold m-0">
                 Первые лавки и фишки игры за {hero.name}
-              </h3>
+              </h2>
             </div>
             <div className="t-panel p-3 text-[15px] leading-relaxed" style={{ color: 'var(--text-main)' }}>
               <strong style={{ color: 'var(--accent)' }}>Первые лавки: </strong>
@@ -2918,9 +2938,9 @@ export function HeroAdvisor({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Users className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                  <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+                  <h2 className="theme-heading text-base font-bold m-0">
                     Гости после волн (кого брать)
-                  </h3>
+                  </h2>
                 </div>
                 <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
                   {guide.guestPicks.length}{' '}
@@ -2958,9 +2978,9 @@ export function HeroAdvisor({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Skull className="w-4 h-4" style={{ color: 'var(--danger)' }} />
-                  <h3 className={`theme-heading ${isEsports ? 'text-[15px]' : 'text-base'} font-bold m-0`}>
+                  <h2 className="theme-heading text-base font-bold m-0">
                     Опасные капитаны против {hero.name}
-                  </h3>
+                  </h2>
                 </div>
                 <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
                   {guide.dangerousCaptains.length}{' '}

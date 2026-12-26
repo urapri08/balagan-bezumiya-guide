@@ -246,7 +246,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex выключает каст Ghostship и атаки Tidebringer.', counter: 'Фокусируйте шаманов первыми сразу после начала волны.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Крадёт силу через Decay, снижая и запас HP, и урон Tidebringer.', counter: 'Ломайте Tombstone и не задерживайтесь в зоне Decay.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, сбивая ритм Torrent и Ghostship.', counter: 'Выходите из купола и держите Black King Bar наготове.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash в ближнем бою может пробить даже под Admiral\'s Rum.', counter: 'Отходите из радиуса 310 во время замаха и оглушайте через Torrent / Ghostship.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash в ближнем бою может пробить даже под Admiral\'s Rum.', counter: 'Отходите из радиуса 310 во время замаха и оглушайте через Torrent / Ghostship.' },
     ],
     tips: [
       { title: 'Не держите Ghostship в запасе', text: 'Двойной Admiral\'s Rum спасает всю команду: кидайте корабль в начало опасного замеса, а не после просадки HP.' },
@@ -261,7 +261,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
   mars: {
     heroId: 'mars',
     intro:
-      'Mars — командный танк с мощным контролем и позиционной защитой: Bulwark режет входящий урон спереди и сбоку, God\'s Rebuke наносит гарантированный крит, а Arena Of Blood запирает врагов и баффает союзников. ВАЖНО: все 18 примочек Mars из выгрузки имеют потолок грейда 4 (level4Cap: true, maxGrade: 4) — не тратьте золото в попытках выбить грейд 5–7!',
+      'Mars — командный танк с мощным контролем и позиционной защитой: Bulwark режет входящий урон спереди и сбоку, God\'s Rebuke наносит гарантированный крит, а Arena Of Blood запирает врагов и баффает союзников. ВАЖНО: все 18 примочек Mars имеют потолок Ур. 4 — не тратьте золото в попытках выбить грейд 5–7!',
     firstShopTip:
       'В первых лавках берите Phase Boots (1450) или Bracer/компоненты под Echo Sabre (2700) / Crimson Guard (3725), а при сборке через Arena Of Blood — откладывайте на Aghanim\'s Scepter (4200).',
     abilities: [
@@ -481,15 +481,15 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Крепыш (Кентавр)', img: './assets/guests/krepysh.webp', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Делает Mars ещё более непробиваемой стеной на передовой под Bulwark.' },
       { npcName: 'Брызгун', img: './assets/guests/bryzgun.webp', pick: 'Plunge (+30 к силе / −20 к ловкости)', why: 'Сила усиливает и HP, и крит God\'s Rebuke, и атаки солдат Legion Standard.' },
       { npcName: 'Электрик (Zappy)', img: './assets/guests/zappy.webp', pick: "Zappy's Magic Resistance (+15% сопр. магии)", why: 'Закрывает главную слабость Bulwark — магический урон.' },
-      { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен на Arcanist\'s Armor / Shiva\'s Guard); у Пого — 2× Очиститель вместо улучшения примочек', why: 'Все 18 примочек Mars ограничены грейдом 4 (level4Cap), поэтому очищайте лишнее и избегайте Glass Cannon. Unwavering Condition НЕ брать — танк-силовик теряет запас HP под боссов ради скромных +40% маг./+30% эфф. резиста.' },
+      { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен на Arcanist\'s Armor / Shiva\'s Guard); у Пого — 2× Очиститель вместо улучшения примочек', why: 'Все 18 примочек Mars ограничены грейдом 4 (потолок Ур. 4), поэтому очищайте лишнее и избегайте Glass Cannon. Unwavering Condition НЕ брать — танк-силовик теряет запас HP под боссов ради скромных +40% маг./+30% эфф. резиста.' },
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает Bulwark и контроль в самый опасный момент.', counter: 'Убирайте шаманов первым копьём или фокусом команды.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay снижает силу, уменьшая запас HP и урон God\'s Rebuke.', counter: 'Держите дистанцию Spear of Mars и быстро сносите Tombstone.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash может нанести огромный урон, если обойдёт угол щита Bulwark.', counter: 'Поворачивайтесь к Надзирателю лицом и выходите из радиуса 310 при замахе.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash может нанести огромный урон, если обойдёт угол щита Bulwark.', counter: 'Поворачивайтесь к Надзирателю лицом и выходите из радиуса 310 при замахе.' },
     ],
     tips: [
-      { title: 'Потолок примочек — грейд 4!', text: 'Все 18 примочек Mars из выгрузки имеют level4Cap: true (maxGrade: 4). Как только примочка достигла 4-го уровня, переключайтесь на покупку предметов.' },
+      { title: 'Потолок примочек — грейд 4!', text: 'Все 18 примочек Mars имеют жёсткое ограничение Ур. 4 (максимальный грейд 4). Как только примочка достигла 4-го уровня, переключайтесь на покупку предметов.' },
       { title: 'Меняйте строй Legion Standard осознанно', text: 'Каждое применение Spear of Mars или God\'s Rebuke при включённом Bulwark циклически меняет строй солдат: шеренга, каре или клин.' },
       { title: 'Не забудьте закупиться после 13-го раунда', text: 'Перед Кольяччи докупите жизни и Black King Bar / Minotaur Horn.' },
     ],
@@ -727,7 +727,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Запрещает использовать Timber Chain для побега и лечения через Bloodstone.', counter: 'Убивайте шаманов в первую очередь сразу при выходе.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, выключая спам Whirling Death и цепи.', counter: 'Улетайте из зоны сразу через Timber Chain до срабатывания купола.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash опасен, если вы стоите без набитых стаков Reactive Armor.', counter: 'Держите дистанцию, накидывайте пилы и отходите из радиуса 310 при замахе.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash опасен, если вы стоите без набитых стаков Reactive Armor.', counter: 'Держите дистанцию, накидывайте пилы и отходите из радиуса 310 при замахе.' },
     ],
     tips: [
       { title: 'Не стойте с Trickster Cloak против боссов', text: 'Невидимость не защищает от боссов — у всех боссов работает True Sight 3500. Лучше берите Spell Prism или Arcanist\'s Armor.' },
@@ -965,7 +965,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Hex мешает нажать Raging Rotor и выключает выживаемость.', counter: 'Прыгайте на шаманов первыми и запирайте в Call.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Крадёт силу через Decay, обесценивая бонусы HP.', counter: 'Сносите Tombstone и держите Satanic на случай просадки.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный Smash в упор может пробить даже под бонусной бронёй Call.', counter: 'Не провоцируйте Надзирателя во время замаха — отходите за 310.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный Smash в упор может пробить даже под бонусной бронёй Call.', counter: 'Не провоцируйте Надзирателя во время замаха — отходите за 310.' },
     ],
     tips: [
       { title: 'Броня = сила (One Man Army)', text: 'Каждый предмет на броню (Shiva\'s Guard, Assault Cuirass, Crimson Guard) напрямую увеличивает ваш запас здоровья и базовый урон.' },
@@ -980,7 +980,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
   dawnbreaker: {
     heroId: 'dawnbreaker',
     intro:
-      'Dawnbreaker — универсальный воин-лекарь с мощным уроном по площади: Starbreaker оглушает и прорубает толпу, Luminosity даёт критический удар и командное лечение, а Solar Guardian спасает союзников в любой точке карты. ВАЖНО: ВСЕ 17 примочек Dawnbreaker имеют потолок грейда 4 (level4Cap: true, maxGrade: 4)!',
+      'Dawnbreaker — универсальный воин-лекарь с мощным уроном по площади: Starbreaker оглушает и прорубает толпу, Luminosity даёт критический удар и командное лечение, а Solar Guardian спасает союзников в любой точке карты. ВАЖНО: ВСЕ 17 примочек Dawnbreaker имеют потолок грейда 4!',
     firstShopTip:
       'В первых лавках (1000–2000 золота) берите Phase Boots (1450) или компоненты под Echo Sabre (2700) / Desolator (3500). Если выпал Solar Battery — делайте упор на скорость атаки и криты (Daedalus).',
     abilities: [
@@ -1202,10 +1202,10 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает атаки под Solar Battery и не даёт взлететь в Solar Guardian.', counter: 'Оглушайте шаманов через Starbreaker и добивайте первыми.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Режет скорость атаки на 60%, почти полностью выключая 5-секундное окно Solar Battery.', counter: 'Не включайте Solar Battery внутри купола; сначала выходите или жмите BKB.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash может прервать канал Starbreaker.', counter: 'Отходите из радиуса 310 при замахе и накрывайте босса оглушением.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash может прервать канал Starbreaker.', counter: 'Отходите из радиуса 310 при замахе и накрывайте босса оглушением.' },
     ],
     tips: [
-      { title: 'Все 17 примочек ограничены грейдом 4!', text: 'У Dawnbreaker нет примочек выше maxGrade: 4 (level4Cap: true). Докачав ключевые до 4-го уровня, вкладывайте золото только в предметы.' },
+      { title: 'Все 17 примочек ограничены грейдом 4!', text: 'У Dawnbreaker нет примочек выше Ур. 4 (потолок 4-го грейда). Докачав ключевые до 4-го уровня, вкладывайте золото только в предметы.' },
       { title: 'Связка Solar Battery + Sunward Armor', text: 'Если выпали оба сувенира — это сильнейший билд Dawnbreaker: каждая быстрая атака становится сокрушительным ударом Starbreaker.' },
       { title: 'Финальный закуп после 13-го раунда', text: 'Перед Кольяччи (14–15 раунд) докупите жизни и Black King Bar / Minotaur Horn.' },
     ],

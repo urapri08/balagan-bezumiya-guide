@@ -13,7 +13,7 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
   windranger: {
     heroId: 'windranger',
     intro:
-      'Windranger — универсальный дальний керри S-тира с огромным темпом стрельбы под Focus Fire и сквозным Powershot, урон которого в «Балагане безумия» не снижается после попадания по целям. Важная особенность: все 18 примочек Windranger имеют жёсткий потолок Ур. 4 (level4Cap), поэтому не тратьте ресурсы на поиск примочек 5–7 уровня.',
+      'Windranger — универсальный дальний керри S-тира с огромным темпом стрельбы под Focus Fire и сквозным Powershot, урон которого в «Балагане безумия» не снижается после попадания по целям. Важная особенность: все 18 примочек Windranger имеют жёсткий потолок Ур. 4, поэтому не тратьте ресурсы на поиск примочек 5–7 уровня.',
     firstShopTip:
       'На старте (лимит 1000–2000 золота) берите Falcon Blade (1125) или компоненты Power Treads (1400) / Desolator — они дают и урон, и ману под Powershot и Shackleshot.',
     abilities: [
@@ -276,10 +276,10 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex выключает Windrun и прерывает стрельбу под Focus Fire.', counter: 'Держите дистанцию, фокусите шаманов первыми через Powershot + Focus Fire.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone резко режет скорость атаки и перезарядку, сводя на нет мобильность и Focus Fire.', counter: 'Сразу выходите через Windrun / Hurricane Pike и включайте BKB.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay снимает силу (урон универсала и HP), а зомби с Tombstone мешают кайтить.', counter: 'Сносите Tombstone в приоритете и держите расстояние через Ballista.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Тяжёлый удар Smash в упор может мгновенно пробить Windranger сквозь небольшое HP.', counter: 'Не подпускайте ближе 310 — отталкивайте Ballista и Gale Force.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12', danger: 'Тяжёлый удар Smash в упор может мгновенно пробить Windranger сквозь небольшое HP.', counter: 'Не подпускайте ближе 310 — отталкивайте Ballista и Gale Force.' },
     ],
     tips: [
-      { title: 'Потолок примочек — Ур. 4', text: 'У Windranger ВСЕ 18 примочек имеют ограничение level4Cap (максимальный грейд 4). Не гонитесь за примочками 5–7 уровня.' },
+      { title: 'Потолок примочек — Ур. 4', text: 'У Windranger ВСЕ 18 примочек ограничены потолком Ур. 4 (максимальный грейд 4). Не гонитесь за примочками 5–7 уровня.' },
       { title: 'True Sight 3500 у боссов', text: 'Если берёте Trickster Cloak из реликвий, помните: невидимость НЕ прячет от боссов из-за ауры True Sight 3500.' },
       { title: 'Focus Fire на себя со Scattering Prism', text: 'Не забывайте нажимать ультимейт именно на себя (двойное нажатие), чтобы включить круговой Whirlwind.' },
     ],
@@ -546,7 +546,7 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex не даёт вовремя нажать Raptor Dance или парирование Shodo Sai.', counter: 'Вырезайте шаманов первым Echo Slash.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость атаки и перезарядку в ближнем бою.', counter: 'Вылетайте через Grappling Claw / Echo Slash и жмите BKB.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay снижает запас здоровья и мешает безопасно стоять в толпе.', counter: 'Убивайте Tombstone и держите Raptor Dance для снятия дебаффов.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Мощный Smash в ближнем бою может ваншотнуть Kez без Satanic/BKB.', counter: 'Не стойте прямо перед ним во время замаха — обходите через Echo Slash.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12', danger: 'Мощный Smash в ближнем бою может ваншотнуть Kez без Satanic/BKB.', counter: 'Не стойте прямо перед ним во время замаха — обходите через Echo Slash.' },
     ],
     tips: [
       { title: 'Невидимость не прячет от боссов', text: "У боссов True Sight радиусом 3500 — используйте Raven's Veil ради развеивания, метки и скорости." },
@@ -820,7 +820,7 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex выключает вампиризм Bodyguard и прерывает активный Unleash.', counter: 'Прыгайте в шаманов через Rebound и стирайте их первыми.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет атаки и перезарядку на 5 с, ломая темп Unleash.', counter: 'Выпрыгивайте из зоны Rebound или пережидайте под BKB.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay крадёт силу, ослабляя урон универсала и запас здоровья.', counter: 'Сносите Tombstone и держите Satanic на случай просадки.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Smash в упор наносит огромный урон (2500–2750 после правки 17 дек.).', counter: 'Отпрыгивайте Rebound при замахе, не стойте перед лицом Надзирателя.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12', danger: 'Smash в упор наносит огромный урон (2500–2750 после правки 17 дек.).', counter: 'Отпрыгивайте Rebound при замахе, не стойте перед лицом Надзирателя.' },
     ],
     tips: [
       { title: 'Не ищите Battle Fury у Marci', text: 'Battle Fury отсутствует в изолированном пуле Marci — зачистку волн закрывают Mjollnir, Radiance и пульсации Unleash.' },
@@ -1366,7 +1366,7 @@ export const BATCH1_GUIDES: Record<string, Wave1HeroGuide> = {
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex не позволяет нажать Enrage и останавливает серию Overpower.', counter: 'Впрыгивайте через Earthshock и убивайте шаманов первыми.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет удары и мешает обновлять стаки Fury Swipes.', counter: 'Сразу жмите BKB или выпрыгивайте через Earthshock.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Мощный удар Smash опасен в упор, если Enrage на перезарядке.', counter: 'Держите Enrage именно под замахи Надзирателя.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12', danger: 'Мощный удар Smash опасен в упор, если Enrage на перезарядке.', counter: 'Держите Enrage именно под замахи Надзирателя.' },
       { nameRu: 'Злой клоун', nameEn: 'Клоунская волна / Tusk', img: './assets/captains/tusk_vert.webp', rounds: 'Поздние волны', danger: 'Контроль вплотную может сбросить темп Overpower и не дать отхилиться.', counter: 'Входите под BKB или заранее призывайте медвежат Bear Scout\'s Sash.' },
     ],
     tips: [

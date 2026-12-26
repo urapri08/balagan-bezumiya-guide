@@ -81,6 +81,7 @@ const {
   acquireCompletedItem,
   removeCompletedItem,
   computeHeroAdvisor,
+  compareSouvenirChoices,
 } = mods.advisor;
 
 const emptyLoadout = () => ({
@@ -550,4 +551,173 @@ test('newly added intermediate craftable items integrate with buildStatus and au
   lo3 = acquireCompletedItem(lo3, 'treads-of-ermacor');
   assert.ok(lo3.items.includes('treads-of-ermacor'));
   assert.ok(!lo3.items.includes('vambrace'));
+});
+
+test('AUD-CRIT-01: all 5 Wave 2 manual-pool item synergies trigger in scoreSouvenir and compareSouvenirChoices', () => {
+  const cases = [
+    {
+      heroId: 'marci',
+      itemId: 'slippers-of-the-abyss',
+      souvenirId: 'tempest-wraps',
+      expectedText: 'Slippers of the Abyss',
+    },
+    {
+      heroId: 'dazzle',
+      itemId: 'caduceus',
+      souvenirId: 'gravediggers-cloak',
+      expectedText: 'Caduceus',
+    },
+    {
+      heroId: 'dazzle',
+      itemId: 'timeless-relic',
+      souvenirId: 'death-ward',
+      expectedText: 'Voodoo Staff',
+    },
+    {
+      heroId: 'dawnbreaker',
+      itemId: 'shivas-guard',
+      souvenirId: 'gleaming-hammer',
+      expectedText: "Shiva's Guard",
+    },
+    {
+      heroId: 'spirit_breaker',
+      itemId: 'overwhelming-blink',
+      souvenirId: 'planeshifting-gauntlets',
+      expectedText: 'Overwhelming Blink',
+    },
+  ];
+
+  for (const c of cases) {
+    const guide = ALL_GUIDES[c.heroId];
+    assert.ok(guide, `Missing guide for ${c.heroId}`);
+    assert.ok(
+      getHeroCraftableItemIds(c.heroId, guide).includes(c.itemId),
+      `${c.heroId} craftable pool must include ${c.itemId}`
+    );
+
+    // Use a non-empty baseline without the synergy item (so both base and withItem share the same Plan B / active state)
+    const otherItem = guide.itemIds.find((id) => id !== c.itemId && id !== 'octarine-core' && id !== 'spell-prism' && id !== 'greater-crit' && id !== 'mjollnir' && id !== 'satanic' && id !== 'assault' && id !== 'arcanists-armor' && id !== 'guardian-greaves');
+    const baseLoadout = { ...emptyLoadout(), items: otherItem ? [otherItem] : [] };
+    const withItemLoadout = { ...emptyLoadout(), items: [...baseLoadout.items, c.itemId] };
+
+    const baseAdv = computeHeroAdvisor(guide, baseLoadout);
+    const synAdv = computeHeroAdvisor(guide, withItemLoadout);
+
+    const baseScore = baseAdv.souvenirScores[c.souvenirId];
+    const synScore = synAdv.souvenirScores[c.souvenirId];
+    assert.ok(baseScore && synScore, `${c.heroId}: missing score for ${c.souvenirId}`);
+    assert.ok(
+      synScore.reason.includes(c.expectedText),
+      `${c.heroId} + ${c.itemId} should trigger synergy reason containing "${c.expectedText}", got: ${synScore.reason}`
+    );
+    assert.ok(
+      synScore.score >= baseScore.score,
+      `${c.heroId} + ${c.itemId} should boost or cap score (${synScore.score} vs ${baseScore.score})`
+    );
+
+    const cmp = compareSouvenirChoices(guide, withItemLoadout, [c.souvenirId]);
+    assert.equal(cmp.length, 1);
+    assert.equal(cmp[0].score, synScore.score);
+    assert.ok(cmp[0].reason.includes(c.expectedText));
+  }
+});
+
+test('AUD-HIGH-01: heroes with 100% level-4-capped ability affixes get Потолок Ур. 4 upgrader verdict', () => {
+  const cappedHeroes = ['windranger', 'mars', 'dawnbreaker', 'keeper_of_the_light', 'bex_bogg'];
+
+  for (const heroId of cappedHeroes) {
+    const guide = ALL_GUIDES[heroId];
+    assert.ok(guide, `Missing guide for ${heroId}`);
+    const firstAffix = guide.affixes[0];
+    assert.ok(firstAffix, `${heroId} must have affixes`);
+
+    const res = computeHeroAdvisor(guide, {
+      ...emptyLoadout(),
+      affixStacks: { [firstAffix.id]: [4] },
+    });
+
+    assert.equal(res.upgraderAdvice.verdict, 'SKIP_EARLY', `${heroId}: verdict should be SKIP_EARLY`);
+    assert.equal(res.upgraderAdvice.badge, 'Потолок Ур. 4', `${heroId}: badge should be Потолок Ур. 4`);
+    assert.equal(
+      res.upgraderAdvice.headline,
+      'Улучшалка не нужна — потолок Ур. 4',
+      `${heroId}: headline should explain level 4 cap`
+    );
+    assert.ok(
+      !res.upgraderAdvice.explanation.includes('Ур.5'),
+      `${heroId}: explanation must not suggest upgrading to Ур.5`
+    );
+  }
+
+  // Windranger with an uncapped personal souvenir affix at Ур.4 SHOULD still recommend BUY_NOW
+  const wrGuide = ALL_GUIDES.windranger;
+  const wrPersonalId = wrGuide.archetypes[0].souvenirId;
+  const wrBase = computeHeroAdvisor(wrGuide, {
+    ...emptyLoadout(),
+    souvenirs: [wrPersonalId],
+  });
+  const uncappedSouvAffix = wrBase.allSelectableAffixes.find(
+    (a) => a.sourceKind === 'souvenir' && (a.maxGrade ?? (a.level4Cap ? 4 : 7)) > 4
+  );
+  if (uncappedSouvAffix) {
+    const wrWithSouvAffix = computeHeroAdvisor(wrGuide, {
+      ...emptyLoadout(),
+      souvenirs: [wrPersonalId],
+      affixStacks: { [uncappedSouvAffix.id]: [4] },
+    });
+    assert.equal(wrWithSouvAffix.upgraderAdvice.verdict, 'BUY_NOW');
+  }
+});
+
+test('AUD-MED-01: upgrader badge matches actual affix level for Ур.3 low-score vs Ур.1–2 affixes', () => {
+  const guide = ALL_GUIDES.sniper;
+  const archLoadout = { ...emptyLoadout(), souvenirs: [guide.archetypes[0].souvenirId] };
+  const baseAdv = computeHeroAdvisor(guide, archLoadout);
+  const lowScoreAffix = baseAdv.recommendedAffixes.find(
+    (a) => a.entry.sourceKind !== 'souvenir' && a.score < 90
+  );
+  assert.ok(lowScoreAffix, 'Expected a low-score (<90) ability affix on sniper');
+
+  // Ур. 3 with baseScore < 90 -> must NOT say "Не тратьте на Ур.1–2"
+  const lv3Res = computeHeroAdvisor(guide, {
+    ...archLoadout,
+    affixStacks: { [lowScoreAffix.entry.id]: [3] },
+  });
+  assert.equal(lv3Res.upgraderAdvice.verdict, 'SKIP_EARLY');
+  assert.equal(lv3Res.upgraderAdvice.badge, 'Приберегите на ключевую');
+  assert.ok(!lv3Res.upgraderAdvice.badge.includes('Ур.1–2'));
+  assert.ok(lv3Res.upgraderAdvice.explanation.includes('Ур.3'));
+
+  // Ур. 2 -> should say "Не тратьте на Ур.1–2"
+  const lv2Res = computeHeroAdvisor(guide, {
+    ...archLoadout,
+    affixStacks: { [lowScoreAffix.entry.id]: [2] },
+  });
+  assert.equal(lv2Res.upgraderAdvice.verdict, 'SKIP_EARLY');
+  assert.equal(lv2Res.upgraderAdvice.badge, 'Не тратьте на Ур.1–2');
+});
+
+test('AUD-MED-04: pinned #1 upgraded boot score is >= #2 item score across all 31 heroes', () => {
+  for (const hero of HEROES) {
+    const guide = ALL_GUIDES[hero.id];
+    assert.ok(guide, `Missing guide for ${hero.id}`);
+
+    const loadouts = [
+      emptyLoadout(),
+      ...guide.archetypes.map((arch) => ({ ...emptyLoadout(), souvenirs: [arch.souvenirId] })),
+    ];
+
+    for (const lo of loadouts) {
+      const res = computeHeroAdvisor(guide, lo);
+      assert.ok(res.recommendedItems.length >= 2, `${hero.id} should have >=2 recommended items`);
+      const first = res.recommendedItems[0];
+      const second = res.recommendedItems[1];
+      assert.equal(first.isPinnedBoot, true, `${hero.id}: #1 should be pinned boot`);
+      assert.ok(
+        first.score >= second.score,
+        `${hero.id}: pinned boot #1 (${first.entry.id} = ${first.score}%) must be >= #2 (${second.entry.id} = ${second.score}%)`
+      );
+      assert.ok(first.score <= 100, `${hero.id}: pinned boot score must not exceed 100`);
+    }
+  }
 });

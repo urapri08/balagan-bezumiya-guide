@@ -443,12 +443,18 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
 
   // Redraw overlay whenever ROI / board / filter / calibrating changes (when idle)
   useEffect(() => {
+    if (!streamActive && !replayUrl && !demoRunning) {
+      const canvas = overlayCanvasRef.current;
+      const ctx = canvas?.getContext('2d');
+      if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
     if (!trackingLive && !demoRunning && !trackingReplay) {
       const m = initMarkersFromBoard(board);
       markersRef.current = m;
       drawOverlay(m, roi, filterMode);
     }
-  }, [board, roi, filterMode, calibrating, trackingLive, demoRunning, trackingReplay, drawOverlay]);
+  }, [board, roi, filterMode, calibrating, trackingLive, demoRunning, trackingReplay, streamActive, replayUrl, drawOverlay]);
 
   const handleDetectCurrentFrame = useCallback(() => {
     setErrorMsg(null);
@@ -1290,7 +1296,7 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
           <button
             type="button"
             onClick={demoRunning ? stopDemoLoop : handleStartDemo}
-            className="px-2.5 py-1.5 min-h-[44px] sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer border flex items-center gap-1.5 ml-auto"
+            className="px-2.5 py-1.5 min-h-[44px] sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer border flex items-center gap-1.5"
             style={{
               background: demoRunning ? 'var(--accent-soft)' : 'var(--bg-page)',
               borderColor: demoRunning ? 'var(--accent)' : 'var(--border-subtle)',
@@ -1376,7 +1382,7 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
                 </div>
               )}
 
-              {/* Interactive Overlay Canvas (ROI + live markers) */}
+              {/* Interactive Overlay Canvas (ROI + live markers) — hidden in empty placeholder state */}
               <canvas
                 ref={overlayCanvasRef}
                 width={640}
@@ -1384,7 +1390,13 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
                 onPointerDown={handleOverlayPointerDown}
                 onPointerMove={handleOverlayPointerMove}
                 onPointerUp={handleOverlayPointerUp}
-                className={`absolute inset-0 w-full h-full ${calibrating ? 'cursor-crosshair' : 'cursor-pointer'}`}
+                className={`absolute inset-0 w-full h-full ${
+                  !streamActive && !replayUrl && !demoRunning
+                    ? 'hidden pointer-events-none'
+                    : calibrating
+                      ? 'cursor-crosshair'
+                      : 'cursor-pointer'
+                }`}
               />
             </div>
 
@@ -1491,6 +1503,8 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
                     {replayTime.toFixed(1)}с
                   </span>
                   <input
+                    id="shuffle-replay-scrubber"
+                    name="replayTime"
                     type="range"
                     min={0}
                     max={Math.max(0.1, replayDuration)}
@@ -1570,7 +1584,7 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
             </div>
 
             {/* 4x6 Grid */}
-            <div className="grid grid-cols-6 gap-1.5">
+            <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
               {board.map((cell) => {
                 const { row, col } = cellIndexToRC(cell.index);
                 const visible =
@@ -1591,7 +1605,7 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
                     type="button"
                     onClick={() => handlePaintCell(cell.index)}
                     title={`Ряд ${row + 1}, столбец ${col + 1}: ${meta.label} (клик — изменить)`}
-                    className="relative aspect-[1.08/1] rounded-lg flex flex-col items-center justify-center cursor-pointer border transition hover:opacity-90"
+                    className="relative min-h-[44px] aspect-[1.08/1] rounded-lg flex flex-col items-center justify-center cursor-pointer border transition hover:opacity-90"
                     style={{
                       background: isHighlighted ? meta.bg : 'var(--bg-page)',
                       borderColor: isHighlighted ? meta.color : 'var(--border-subtle)',

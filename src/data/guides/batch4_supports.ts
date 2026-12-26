@@ -232,7 +232,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Превращает в рыбу и мешает вовремя нажать False Promise или Fate\'s Edict.', counter: 'Держите дистанцию, используйте Fortune\'s End для снятия контроля с союзников.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, ломая ваш ритм спасения.', counter: 'Не заходите в купол и держите Black King Bar или Wind Waker на случай фокуса.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Мощный удар Smash (дальность 310) способен мгновенно убить хрупкого саппорта.', counter: 'Всегда держите дистанцию больше 310 и прикрывайте союзников Fate\'s Edict.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Мощный удар Smash (дальность 310) способен мгновенно убить хрупкого саппорта.', counter: 'Всегда держите дистанцию больше 310 и прикрывайте союзников Fate\'s Edict.' },
     ],
     tips: [
       { title: 'Fate\'s Edict — в режиме только бафф', text: 'Не пытайтесь кидать его на врагов: в «Балагане безумия» это чистая защита союзника (−20/25/30/35% урона) с 2 зарядами.' },
@@ -473,7 +473,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
   keeper_of_the_light: {
     heroId: 'keeper_of_the_light',
     intro:
-      'Keeper of the Light — эталонный маг-поддержка с бесконечной маной и ускорением перезарядок для всей команды (Chakra Magic). Внимание: ВСЕ 17 примочек Keeper of the Light имеют потолок Ур. 4 (level4Cap: true, maxGrade: 4) — это особенность баланса героя в режиме.',
+      'Keeper of the Light — эталонный маг-поддержка с бесконечной маной и ускорением перезарядок для всей команды (Chakra Magic). Внимание: ВСЕ 17 примочек Keeper of the Light имеют потолок Ур. 4 — это особенность баланса героя в режиме.',
     firstShopTip:
       'Старайтесь рано выйти в Octarine Core / Spell Prism и Aghanim\'s Scepter (Will-O-Wisp отлично контролирует огромные волны). Помните о потолке грейда Ур. 4 для всех примочек — не ждите мифических/тир-7 роллов.',
     abilities: [
@@ -655,7 +655,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
     },
     cogUpgrades: {
       metaBranches: 'Keeper of the Light чаще всего качают ветки «Лавка», «Везение» и «Скидки» (чтобы рано собрать Aghanim\'s Scepter и Octarine Core).',
-      why: 'Поскольку все 17 примочек KotL ограничены Ур. 4 (level4Cap), ранний выход в экономику и ключевые предметы даёт максимум силы.',
+      why: 'Поскольку все 17 примочек KotL имеют ограничение Ур. 4, ранний выход в экономику и ключевые предметы даёт максимум силы.',
       ladder: WAVE2_TRUTH_BASE.keeper_of_the_light.cogLadder,
       budgetNodes: {
         b9: { resursy: 4, lavka: 2 },
@@ -675,11 +675,11 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Крепыш (Кентавр)', img: './assets/guests/krepysh.webp', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Скорость передвижения KotL высокая благодаря Bright Speed, а HP спасает от боссов.' },
       { npcName: 'Брызгун', img: './assets/guests/bryzgun.webp', pick: 'Plunge (+30 к интеллекту / −20 к силе или ловкости)', why: 'Увеличивает запас маны под Chakra Magic и частые волны Illuminate.' },
       { npcName: 'Электрик (Zappy)', img: './assets/guests/zappy.webp', pick: "Zappy's Spell Amplification (+8% урона заклинаний) или +15% сопр. магии", why: 'Усиливает Illuminate и Will-O-Wisp, а резист защищает на поздних раундах.' },
-      { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен на Octarine Core и Bloodstone), у Пого — 2× Очиститель', why: 'Все 17 примочек KotL ограничены Ур. 4 (level4Cap), поэтому очищайте лишнее вместо попыток поднять грейд 5–7. Unwavering Condition обычно НЕ брать (потолок 1800 HP + потеря слота и жизни ради +40% маг./+30% эфф. резиста — слишком дорого).' },
+      { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен на Octarine Core и Bloodstone), у Пого — 2× Очиститель', why: 'Все 17 примочек KotL имеют ограничение Ур. 4, поэтому очищайте лишнее вместо попыток поднять грейд 5–7. Unwavering Condition обычно НЕ брать (потолок 1800 HP + потеря слота и жизни ради +40% маг./+30% эфф. резиста — слишком дорого).' },
     ],
     dangerousCaptains: [
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки и мешает спасать команду волнами.', counter: 'Держите большую дистанцию и используйте Wind Waker / BKB.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash (дальность 310) мгновенно наказывает за близкую позицию.', counter: 'Кастуйте Illuminate издалека и отталкивайте врагов Blinding Light.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash (дальность 310) мгновенно наказывает за близкую позицию.', counter: 'Кастуйте Illuminate издалека и отталкивайте врагов Blinding Light.' },
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Превращает в рыбу во время зарядки волн.', counter: 'Сначала сбивайте шаманов Illuminate и Will-O-Wisp.' },
     ],
     tips: [
@@ -901,7 +901,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель (Asmodeal)', img: './assets/guests/asmodeal-face.webp', pick: 'Hexed Bargain при 3+ жизнях (Unwavering Condition чаще пропускать)', why: 'Unwavering Condition ситуативно только при 3+ жизнях под барьеры, но чаще выгоднее сохранить слот и жизнь.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash вблизи (310) опасен во время стяжки.', counter: 'Кидайте Vacuum издалека и выходите под Surge.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash вблизи (310) опасен во время стяжки.', counter: 'Кидайте Vacuum издалека и выходите под Surge.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки и скорость.', counter: 'Держите BKB или выбегайте под Surge до начала каста.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay снижает прочность в ближнем бою.', counter: 'Вешайте Ion Shell на союзников и не стойте на месте.' },
     ],
@@ -918,7 +918,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
   bex_bogg: {
     heroId: 'bex_bogg',
     intro:
-      'Bex & Bogg — уникальный парный герой режима «Балаган безумия», объединяющий призыв Вселенских ужасов (Cosmic Horrors), контроль захвата (Eldritch Grasp), потоковый урон по области (Shriek of Shuggoth) и поглощение врагов (Engorge). ВНИМАНИЕ: ВСЕ 22 примочки героя имеют потолок Ур. 4 (level4Cap: true, maxGrade: 4).',
+      'Bex & Bogg — уникальный парный герой режима «Балаган безумия», объединяющий призыв Вселенских ужасов (Cosmic Horrors), контроль захвата (Eldritch Grasp), потоковый урон по области (Shriek of Shuggoth) и поглощение врагов (Engorge). ВНИМАНИЕ: ВСЕ 22 примочки героя имеют потолок Ур. 4.',
     firstShopTip:
       'На старте выгодно собирать плотность и снижение перезарядки (Octarine Core, Spell Prism, Pipe of Insight, Crimson Guard). Очень полезен ранний Aghanim\'s Shard (порог барьера The Howling Mass).',
     abilities: [
@@ -1099,7 +1099,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
     },
     cogUpgrades: {
       metaBranches: 'На Bex & Bogg чаще всего качают ветки «Лавка» (96%), «Везение» (93%) и «Скидки» (83%) — скидки ускоряют выход в Octarine Core, Bloodstone и Book of the Dead для контроля волн.',
-      why: 'Все 22 примочки героя ограничены Ур. 4 (level4Cap), поэтому ставка на экономику и плотность окупается быстрее всего.',
+      why: 'Все 22 примочки героя имеют ограничение Ур. 4, поэтому ставка на экономику и плотность окупается быстрее всего.',
       ladder: WAVE2_TRUTH_BASE.bex_bogg.cogLadder,
       budgetNodes: {
         b9: { resursy: 4, lavka: 2 },
@@ -1122,7 +1122,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен)', why: 'Ускоряет выход в дорогие реликвии и Octarine Core. Unwavering Condition НЕ брать — герою ближнего контакта потолок 1800 HP и потеря жизни невыгодны.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Мощный удар Smash вблизи (310) опасен для парного героя.', counter: 'Блокируйте его Cosmic Horrors и выходите под барьером The Howling Mass.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Мощный удар Smash вблизи (310) опасен для парного героя.', counter: 'Блокируйте его Cosmic Horrors и выходите под барьером The Howling Mass.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки и режет скорость атаки Ужасов.', counter: 'Держите BKB и призывайте Ужасы вне купола.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay крадёт силу в плотной схватке.', counter: 'Быстро стирайте его заклинаниями и ставьте Ужасов впереди себя.' },
     ],
@@ -1348,7 +1348,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость и перезарядки, ослабляя урон Greater Bash.', counter: 'Включайте Bulldoze и BKB до входа в купол.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash (дальность 310) опасен при прямой остановке в упор.', counter: 'Пролетайте сквозь него Charge of Darkness и не стойте перед замахом.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash (дальность 310) опасен при прямой остановке в упор.', counter: 'Пролетайте сквозь него Charge of Darkness и не стойте перед замахом.' },
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Hex прерывает инициацию без Bulldoze.', counter: 'Всегда нажимайте Bulldoze перед влётом в группу с шаманами.' },
     ],
     tips: [

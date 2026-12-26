@@ -250,7 +250,41 @@ export function SouvenirChooserModal({
             </div>
           )}
 
-          {/* LIVE VERDICT */}
+          {/* Search Input — always visible near top, never pushed off-screen by Verdict */}
+          <div className="relative">
+            <Search
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--text-muted)' }}
+            />
+            <input
+              id="souvenir-chooser-search"
+              name="souvenir-chooser-search"
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Поиск сувенира..."
+              aria-label="Поиск сувенира"
+              className="w-full min-h-[44px] pl-9 pr-12 sm:pr-11 py-2 text-[15px] t-pill outline-none"
+              style={{
+                background: 'var(--bg-page)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-main)',
+              }}
+            />
+            {search && (
+              <button
+                type="button"
+                aria-label="Очистить поиск"
+                onClick={() => setSearch('')}
+                className="absolute right-0.5 sm:right-1 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 t-pill flex items-center justify-center cursor-pointer border-0"
+                style={{ background: 'var(--surface-elevated)', color: 'var(--text-main)' }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* LIVE VERDICT — compact strip below search so search stays visible at top */}
           {verdict.length >= 2 && (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -277,11 +311,11 @@ export function SouvenirChooserModal({
                 )}
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {verdict.map((v, idx) => (
                   <div
                     key={v.entry.id}
-                    className="t-panel p-3 flex items-start gap-3"
+                    className="t-panel p-2.5 flex items-start gap-2.5"
                     style={
                       idx === 0
                         ? { borderColor: 'var(--ok)', background: 'var(--ok-soft)' }
@@ -291,7 +325,7 @@ export function SouvenirChooserModal({
                     <EntityIcon
                       src={v.entry.img}
                       alt={v.entry.name}
-                      className="w-12 h-12 object-cover rounded border shrink-0"
+                      className="w-10 h-10 object-cover rounded border shrink-0"
                       style={{ borderColor: idx === 0 ? 'var(--ok)' : 'var(--border-subtle)' }}
                     />
                     <div className="flex-1 min-w-0 space-y-1">
@@ -316,18 +350,18 @@ export function SouvenirChooserModal({
                               onPickWinner(v.entry.id);
                               onClose();
                             }}
-                            className="px-3 py-1.5 min-h-[44px] sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer"
+                            className="px-3 py-1.5 min-h-[44px] sm:min-h-[36px] text-[13px] font-bold t-pill cursor-pointer"
                             style={{
                               background: 'var(--bg-page)',
                               border: '1px solid var(--border-subtle)',
-                              color: 'var(--text-muted)',
+                              color: 'var(--text-main)',
                             }}
                           >
                             Всё равно взять
                           </button>
                         )}
                       </div>
-                      <p className="text-[15px] m-0 leading-relaxed" style={{ color: 'var(--text-main)' }}>
+                      <p className="text-[13px] m-0 leading-snug" style={{ color: 'var(--text-main)' }}>
                         {v.reason}
                       </p>
                     </div>
@@ -337,37 +371,8 @@ export function SouvenirChooserModal({
             </div>
           )}
 
-          {/* Searchable Souvenir Picker — split into Personal and Shared sections */}
+          {/* Souvenir Picker — split into Personal and Shared sections */}
           <div className="space-y-3 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-            <div className="relative">
-              <Search
-                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                style={{ color: 'var(--text-muted)' }}
-              />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Поиск сувенира..."
-                className="w-full min-h-[44px] pl-9 pr-12 sm:pr-11 py-2 text-[15px] t-pill outline-none"
-                style={{
-                  background: 'var(--bg-page)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-main)',
-                }}
-              />
-              {search && (
-                <button
-                  type="button"
-                  aria-label="Очистить поиск"
-                  onClick={() => setSearch('')}
-                  className="absolute right-0.5 sm:right-1 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 t-pill flex items-center justify-center cursor-pointer border-0"
-                  style={{ background: 'var(--surface-elevated)', color: 'var(--text-main)' }}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
 
             {totalFiltered === 0 ? (
               <div className="t-panel p-5 text-center space-y-2">

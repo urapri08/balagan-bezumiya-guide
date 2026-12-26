@@ -689,6 +689,29 @@ function itemInHeroPool(itemId, heroId) {
         }
       }
     }
+
+    // AUD-HIGH-05: No duplicate NPC entries in guide.guestPicks
+    const seenNpcNames = new Set();
+    const CANONICAL_NPCS = ['Асмодель', 'Смышлик', 'Крепыш', 'Брызгун', 'Электрик', 'Пого', 'Помятыш'];
+    const npcCounts = new Map();
+    for (const gp of guide.guestPicks || []) {
+      const normName = String(gp?.npcName || '').trim().toLowerCase();
+      if (!normName) continue;
+      if (seenNpcNames.has(normName)) {
+        errs.push(`${label} (${h.id}): duplicate guestPicks npcName '${gp.npcName}'`);
+      }
+      seenNpcNames.add(normName);
+      for (const canonical of CANONICAL_NPCS) {
+        if (normName.includes(canonical.toLowerCase())) {
+          npcCounts.set(canonical, (npcCounts.get(canonical) || 0) + 1);
+        }
+      }
+    }
+    for (const [canonical, count] of npcCounts.entries()) {
+      if (count > 1) {
+        errs.push(`${label} (${h.id}): duplicate guestPicks entries for NPC '${canonical}' (${count} entries)`);
+      }
+    }
   }
 
   for (let i = 0; i < SOUVENIR_SYNERGIES.length; i += 1) {

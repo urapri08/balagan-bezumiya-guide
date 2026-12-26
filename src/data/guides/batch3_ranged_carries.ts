@@ -244,7 +244,7 @@ export const BATCH3_GUIDES: Record<string, Wave1HeroGuide> = {
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Превращает в рыбу, прерывая поддержку Starstorm и выключая атаки под Solar Flare.', counter: 'Фокусите шаманов сразу при появлении и держите дистанцию через Leap.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone резко замедляет атаки и перезарядки в большой области.', counter: 'Сразу выпрыгивайте из купола с помощью Leap или Hurricane Pike.' },
       { nameRu: 'Паучья матка', nameEn: 'Broodmother', img: './assets/captains/broodmother_vert.webp', rounds: 'Раунды 8, 10', danger: 'Огромное число мелких пауков способно перекрыть траекторию Sacred Arrow и зажать в углу.', counter: 'Очищайте паучков через Starstorm и Mjollnir до выстрела стрелой.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash в ближней дистанции (до 310) способен мгновенно снять почти весь запас здоровья.', counter: 'Не сближайтесь с Надзирателем — расстреливайте издалека.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash в ближней дистанции (до 310) способен мгновенно снять почти весь запас здоровья.', counter: 'Не сближайтесь с Надзирателем — расстреливайте издалека.' },
     ],
     tips: [
       { title: 'Помните про True Sight 3500 у боссов', text: 'Невидимость от Moonlight Shadow (Moonstrider Saddle) и Trickster Cloak не прячет от боссов. Цените в них скорость, сопротивление магии и неуязвимость во время прыжка.' },
@@ -491,7 +491,7 @@ export const BATCH3_GUIDES: Record<string, Wave1HeroGuide> = {
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает героя и сбивает темп контроля над копией Tempest Double.', counter: 'Держите копию и героя на разной дистанции и убивайте шаманов первыми.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone резко режет скорость атаки даже внутри Magnetic Field.', counter: 'Не ставьте оба Magnetic Field на одном месте — выходите из купола.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay крадёт силу, ослабляя урон универсала и запас здоровья.', counter: 'Ломайте Tombstone издалека с помощью копии и держите дистанцию.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Мощный удар Smash на ближней дистанции может быстро убить героя и копию.', counter: 'Расстреливайте Надзирателя с максимальной дальности из купола.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Мощный удар Smash на ближней дистанции может быстро убить героя и копию.', counter: 'Расстреливайте Надзирателя с максимальной дальности из купола.' },
     ],
     tips: [
       { title: 'Не ставьте двойника в ту же точку', text: 'Разделяйте героя и Tempest Double, чтобы массовые удары боссов и Time Zone не накрывали вас одновременно.' },
@@ -728,7 +728,7 @@ export const BATCH3_GUIDES: Record<string, Wave1HeroGuide> = {
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает атаки Flak Cannon и не даёт активировать Satanic.', counter: 'Убивайте шаманов сразу через Call Down или Rocket Barrage.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash опасен при попытке подойти в упор с Rocket Barrage.', counter: 'Держитесь за пределами 310 и бейте Flak Cannon + Side Gunner.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash опасен при попытке подойти в упор с Rocket Barrage.', counter: 'Держитесь за пределами 310 и бейте Flak Cannon + Side Gunner.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет стрельбу и перезарядки.', counter: 'Выходите из купола сразу и оставляйте дистанцию с Hurricane Pike.' },
       { nameRu: 'Шут-кровопийца', nameEn: 'Tusk / Брутальный капитан', img: './assets/captains/tusk_vert.webp', rounds: 'Раунды 9–11', danger: 'Быстрое сближение и контроль мешают спокойно реализовать короткий Flak Cannon.', counter: 'Используйте Homing Missile и замедление Call Down заранее.' },
     ],
@@ -969,7 +969,7 @@ export const BATCH3_GUIDES: Record<string, Wave1HeroGuide> = {
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Останавливает Scurry и выключает Acorn Shot.', counter: 'Держите максимальную дистанцию и убивайте шаманов сетями Bushwhack.' },
       { nameRu: 'Паучья матка', nameEn: 'Broodmother', img: './assets/captains/broodmother_vert.webp', rounds: 'Раунды 8, 10', danger: 'Быстрые пауки загоняют в угол, если Scurry на перезарядке.', counter: 'Оставляйте заряд Scurry и стреляйте Acorn Shot прямо в скопление.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет бег и атаки.', counter: 'Выходите из купола сразу и не задерживайтесь на месте.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash быстро убивает хрупкую Hoodwink вблизи.', counter: 'Никогда не подходите ближе 310.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash быстро убивает хрупкую Hoodwink вблизи.', counter: 'Никогда не подходите ближе 310.' },
     ],
     tips: [
       { title: 'Помните про True Sight 3500', text: 'Trickster Cloak не скрывает вас от боссов — используйте его только ради уклонения и характеристик.' },
@@ -1208,7 +1208,7 @@ export const BATCH3_GUIDES: Record<string, Wave1HeroGuide> = {
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'В форме рыбы нельзя уйти в Dissimilate или улететь на Astral Step.', counter: 'Влетайте в шаманов первыми и не заходите в толпу без BKB или барьера.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay крадёт силу, ослабляя одновременно урон универсала и запас здоровья.', counter: 'Не стойте в зоне Decay — используйте Astral Step для выхода.' },
       { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки и атаки — можно застрять без Dissimilate.', counter: 'Сразу выходите на Astral Step и включайте Black King Bar.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash в ближнем бою опасен, если Dissimilate на перезарядке.', counter: 'При замахе сразу уходите в Dissimilate или пролетайте сквозь Надзирателя.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash в ближнем бою опасен, если Dissimilate на перезарядке.', counter: 'При замахе сразу уходите в Dissimilate или пролетайте сквозь Надзирателя.' },
     ],
     tips: [
       { title: 'Всегда держите заряд выхода', text: 'Не тратьте оба заряда Astral Step и Dissimilate одновременно — оставляйте один способ мгновенно выйти из ударов боссов.' },

@@ -38,7 +38,7 @@ export function Header({
         borderColor: 'var(--border-subtle)',
       }}
     >
-      <div className="max-w-[1440px] mx-auto px-2 sm:px-4 py-1.5 sm:py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-1.5 gap-y-1.5 sm:gap-2">
+      <div className="max-w-[1440px] mx-auto px-2 sm:px-4 py-1 sm:py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-1 sm:gap-x-2 gap-y-1 sm:gap-y-2">
         {/* Brand */}
         <div className="flex items-center gap-1 sm:gap-2 min-h-[44px] sm:min-h-[38px] shrink-0">
           <button
@@ -57,7 +57,7 @@ export function Header({
             <div className="leading-tight min-w-0">
               <div className="flex items-center gap-1.5">
                 <span
-                  className="theme-heading font-bold text-[14px] tracking-[0.02em] sm:text-base sm:tracking-normal whitespace-nowrap"
+                  className="theme-heading font-bold text-[13px] tracking-normal sm:text-base whitespace-nowrap"
                   style={{ color: 'var(--text-main)' }}
                 >
                   БАЛАГАН БЕЗУМИЯ
@@ -123,22 +123,22 @@ export function Header({
         </nav>
 
         {/* Right: Shuffle Helper + Sources + Font Toggle + Hints Toggle + View Density Switcher */}
-        <div className="order-2 lg:order-3 flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <div className="order-2 lg:order-3 flex items-center gap-0.5 sm:gap-1.5 shrink-0">
           {onOpenShuffle && (
             <button
               type="button"
               onClick={onOpenShuffle}
               aria-label="Трекер мини-игры Напёрстки (4×6)"
               title="Трекер мини-игры «Напёрстки» (Mystery Shuffle 4×6) — запись, авто-распознавание и карта"
-              className="w-11 h-11 sm:w-9 sm:h-9 xl:w-auto xl:h-auto xl:px-2.5 xl:py-1.5 xl:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
+              className="w-11 h-11 sm:w-9 sm:h-9 md:w-auto md:h-auto md:px-2.5 md:py-1.5 md:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
               style={{
                 background: 'var(--accent-soft)',
                 borderColor: 'var(--border-strong)',
                 color: 'var(--accent)',
               }}
             >
-              <Grid3X3 className="w-4 h-4 xl:w-3.5 xl:h-3.5 shrink-0" />
-              <span className="hidden xl:inline">Напёрстки</span>
+              <Grid3X3 className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" />
+              <span className="hidden md:inline">Напёрстки</span>
             </button>
           )}
 
@@ -151,7 +151,7 @@ export function Header({
             style={{
               background: 'var(--surface)',
               borderColor: 'var(--border-subtle)',
-              color: 'var(--text-muted)',
+              color: 'var(--text-main)',
             }}
           >
             <Database className="w-4 h-4 xl:w-3.5 xl:h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
@@ -188,7 +188,7 @@ export function Header({
             aria-label="Подсказки"
             aria-pressed={showHints}
             title={showHints ? 'Скрыть обучающие подсказки' : 'Показать обучающие подсказки'}
-            className="w-11 h-11 sm:w-9 sm:h-9 xl:w-auto xl:h-auto xl:px-2.5 xl:py-1.5 xl:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0"
+            className="w-11 h-11 sm:w-9 sm:h-9 xl:w-auto xl:h-auto xl:px-2.5 xl:py-1.5 xl:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
             style={
               showHints
                 ? {
@@ -199,7 +199,7 @@ export function Header({
                 : {
                     background: 'var(--surface)',
                     borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-muted)',
+                    color: 'var(--text-main)',
                   }
             }
           >

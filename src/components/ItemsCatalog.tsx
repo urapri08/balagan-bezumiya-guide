@@ -291,7 +291,7 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
       <div className="t-card t-card-featured p-3.5 sm:p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="theme-heading text-lg sm:text-2xl font-bold m-0">
+            <h1 className="theme-heading text-xl sm:text-2xl font-bold m-0">
               Предметы и рецепты
             </h1>
             {showHints && (
@@ -406,9 +406,14 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                 <div className="text-[13px] font-bold" style={{ color: 'var(--accent)' }}>
                   Таблица расходников лавки (сборка 7041)
                 </div>
-                <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-                  Цена / со скидкой −20%
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
+                    Цена / со скидкой −20%
+                  </span>
+                  <span className="md:hidden text-xs font-mono" style={{ color: 'var(--accent)' }}>
+                    ← прокрутка →
+                  </span>
+                </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-[13px]">
@@ -583,10 +588,13 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
             />
             <input
               ref={searchRef}
+              id="items-search"
+              name="itemsSearch"
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Поиск предмета или эффекта..."
+              aria-label="Поиск предмета или эффекта"
               className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-12 sm:pr-10 py-2 text-[15px] t-pill outline-none"
               style={{
                 background: 'var(--bg-page)',
@@ -624,7 +632,7 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                 key={c}
                 type="button"
                 onClick={() => setCategory(c)}
-                className="px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] text-[13px] font-bold t-pill cursor-pointer transition"
+                className="px-2.5 py-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer transition"
                 style={
                   category === c
                     ? { background: 'var(--accent)', color: 'var(--accent-text)', border: '1px solid var(--accent)' }
@@ -641,14 +649,45 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
           className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Mobile (< md): compact hero <select> so item catalog starts immediately */}
+          <div className="flex md:hidden items-center gap-2 flex-1 min-w-[200px]">
+            <label
+              htmlFor="items-hero-filter"
+              className="text-[13px] font-semibold shrink-0"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Под героя:
+            </label>
+            <select
+              id="items-hero-filter"
+              name="heroFilter"
+              value={heroFilter}
+              onChange={(e) => setHeroFilter(e.target.value)}
+              className="flex-1 min-h-[44px] px-3 py-2 text-[13px] font-bold t-pill outline-none cursor-pointer"
+              style={{
+                background: 'var(--bg-page)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-main)',
+              }}
+            >
+              <option value="ALL">Все герои</option>
+              {wave1Heroes.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Desktop (md+): quick hero filter pills */}
+          <div className="hidden md:flex flex-wrap items-center gap-1.5">
             <span className="text-[13px] font-semibold mr-1" style={{ color: 'var(--text-muted)' }}>
-              Под героя (с советником):
+              Под героя:
             </span>
             <button
               type="button"
               onClick={() => setHeroFilter('ALL')}
-              className="px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] text-[13px] font-bold t-pill cursor-pointer"
+              className="px-2.5 py-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer"
               style={
                 heroFilter === 'ALL'
                   ? { background: 'var(--accent)', color: 'var(--accent-text)' }
@@ -662,7 +701,7 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                 key={h.id}
                 type="button"
                 onClick={() => setHeroFilter(h.id)}
-                className="px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1.5"
+                className="px-2.5 py-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1.5"
                 style={
                   heroFilter === h.id
                     ? { background: 'var(--accent)', color: 'var(--accent-text)' }

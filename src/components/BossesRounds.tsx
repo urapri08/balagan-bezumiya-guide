@@ -77,7 +77,7 @@ export function BossesRounds({
               <span>Назад к {returnHero.name}</span>
             </button>
           )}
-          <h1 className="theme-heading text-lg sm:text-2xl font-bold m-0">
+          <h1 className="theme-heading text-xl sm:text-2xl font-bold m-0">
             Боссы, гости и карта 15 раундов
           </h1>
           {showHints && (
@@ -117,47 +117,62 @@ export function BossesRounds({
         </div>
       </div>
 
-      {/* Patch 17 Dec (build 7041) Prominent True Sight 3500 Warning + Summary Strip */}
-      <div
-        className="t-card p-3.5 sm:p-4 space-y-3"
-        style={{
-          background: 'var(--danger-soft)',
-          borderColor: 'var(--secondary)',
-        }}
-      >
-        <div className="flex items-start gap-2.5">
-          <Eye className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--danger)' }} />
-          <div className="space-y-1 min-w-0">
-            <div className="font-bold text-base leading-snug" style={{ color: 'var(--danger)' }}>
-              Аура True Sight 3500 у всех боссов (патч 17 декабря, сборка 7041)
+      {/* Patch 17 Dec (build 7041) Prominent True Sight 3500 Warning + Summary Strip (full on Bosses, compact 1-line on other tabs) */}
+      {section === 'bosses' ? (
+        <div
+          className="t-card p-3.5 sm:p-4 space-y-3"
+          style={{
+            background: 'var(--danger-soft)',
+            borderColor: 'var(--secondary)',
+          }}
+        >
+          <div className="flex items-start gap-2.5">
+            <Eye className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--danger)' }} />
+            <div className="space-y-1 min-w-0">
+              <div className="font-bold text-base leading-snug" style={{ color: 'var(--danger)' }}>
+                Аура True Sight 3500 у всех боссов (патч 17 декабря, сборка 7041)
+              </div>
+              <p className="text-[15px] m-0 leading-relaxed" style={{ color: 'var(--text-main)' }}>
+                Невидимость (<strong className="font-mono text-[13px]">Trickster Cloak</strong>,{' '}
+                <strong className="font-mono text-[13px]">Glimmer Cape</strong>,{' '}
+                <strong className="font-mono text-[13px]">Shadow Blade</strong>,{' '}
+                <strong className="font-mono text-[13px]">Silver Edge</strong>) НЕ скрывает от боссов в радиусе 3500. Не стройте защиту на инвизе против автоматонов и Кольяччи.
+              </p>
             </div>
-            <p className="text-[15px] m-0 leading-relaxed" style={{ color: 'var(--text-main)' }}>
-              Невидимость (<strong className="font-mono text-[13px]">Trickster Cloak</strong>,{' '}
-              <strong className="font-mono text-[13px]">Glimmer Cape</strong>,{' '}
-              <strong className="font-mono text-[13px]">Shadow Blade</strong>,{' '}
-              <strong className="font-mono text-[13px]">Silver Edge</strong>) НЕ скрывает от боссов в радиусе 3500. Не стройте защиту на инвизе против автоматонов и Кольяччи.
-            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            {PATCH_1217_HIGHLIGHTS.map((item) => (
+              <div
+                key={item.label}
+                className="t-panel px-2.5 py-2 space-y-0.5"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                <div className="text-xs font-bold flex items-center gap-1" style={{ color: 'var(--accent)' }}>
+                  <Sparkles className="w-3 h-3 shrink-0" />
+                  <span>{item.label}</span>
+                </div>
+                <div className="text-[13px] leading-snug" style={{ color: 'var(--text-muted)' }}>
+                  {item.detail}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          {PATCH_1217_HIGHLIGHTS.map((item) => (
-            <div
-              key={item.label}
-              className="t-panel px-2.5 py-2 space-y-0.5"
-              style={{ borderColor: 'var(--border-subtle)' }}
-            >
-              <div className="text-xs font-bold flex items-center gap-1" style={{ color: 'var(--accent)' }}>
-                <Sparkles className="w-3 h-3 shrink-0" />
-                <span>{item.label}</span>
-              </div>
-              <div className="text-[13px] leading-snug" style={{ color: 'var(--text-muted)' }}>
-                {item.detail}
-              </div>
-            </div>
-          ))}
+      ) : (
+        <div
+          className="t-card px-3 py-2 flex items-center gap-2 text-xs sm:text-[13px]"
+          style={{
+            background: 'var(--danger-soft)',
+            borderColor: 'var(--secondary)',
+          }}
+        >
+          <Eye className="w-4 h-4 shrink-0" style={{ color: 'var(--danger)' }} />
+          <span className="truncate" style={{ color: 'var(--text-main)' }}>
+            <strong style={{ color: 'var(--danger)' }}>True Sight 3500 у всех боссов</strong> (сборка 7041) — невидимость не скрывает от боссов.
+          </span>
         </div>
-      </div>
+      )}
 
       {/* SECTION 1: BOSSES WITH 7-BOSS QUICK JUMP STRIP */}
       {section === 'bosses' && (
@@ -353,6 +368,9 @@ export function BossesRounds({
       {/* SECTION 1B: BESTIARY (27 VERIFIED ENEMIES, CAPTAINS & MINI-BOSSES) */}
       {section === 'bestiary' && (
         <div className="space-y-3.5">
+          <h2 className="theme-heading text-lg font-bold m-0 px-0.5">
+            Бестиарий: {BESTIARY.length} врагов, капитанов и мини-боссов
+          </h2>
           <div className="t-card p-3.5 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -361,7 +379,7 @@ export function BossesRounds({
                     key={fac}
                     type="button"
                     onClick={() => setBestiaryFaction(fac)}
-                    className="px-3 py-1.5 min-h-[44px] sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer border"
+                    className="px-3 py-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer border"
                     style={
                       bestiaryFaction === fac
                         ? { background: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-text)' }
@@ -385,7 +403,7 @@ export function BossesRounds({
                     key={val}
                     type="button"
                     onClick={() => setBestiaryRole(val)}
-                    className="px-2.5 py-1 min-h-[44px] sm:min-h-[32px] text-xs font-bold t-pill cursor-pointer border"
+                    className="px-2.5 py-1 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[34px] text-xs font-bold t-pill cursor-pointer border"
                     style={
                       bestiaryRole === val
                         ? { background: 'var(--accent-soft)', borderColor: 'var(--border-strong)', color: 'var(--accent)' }
@@ -405,12 +423,14 @@ export function BossesRounds({
                   style={{ color: 'var(--text-muted)' }}
                 />
                 <input
+                  id="bestiary-search"
+                  name="bestiarySearch"
                   type="text"
                   value={bestiarySearch}
                   onChange={(e) => setBestiarySearch(e.target.value)}
                   placeholder="Поиск по названию или способности..."
                   aria-label="Поиск по бестиарию"
-                  className="w-full min-h-[44px] sm:min-h-[36px] pl-9 pr-10 py-1.5 text-[13px] t-pill outline-none"
+                  className="w-full min-h-[44px] sm:min-h-[36px] pl-9 pr-12 sm:pr-10 py-1.5 text-[13px] t-pill outline-none"
                   style={{
                     background: 'var(--bg-page)',
                     border: '1px solid var(--border-subtle)',
@@ -422,7 +442,7 @@ export function BossesRounds({
                     type="button"
                     aria-label="Очистить поиск"
                     onClick={() => setBestiarySearch('')}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 t-pill flex items-center justify-center cursor-pointer border-0"
+                    className="absolute right-0.5 sm:right-1 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 t-pill flex items-center justify-center cursor-pointer border-0"
                     style={{ background: 'transparent', color: 'var(--text-muted)' }}
                   >
                     <X className="w-4 h-4" />
@@ -508,7 +528,7 @@ export function BossesRounds({
                       </strong>
                     </span>
                     <span className="t-panel px-2 py-0.5" style={{ color: 'var(--text-muted)' }}>
-                      {en.attackType}
+                      {en.attackType === 'способности' ? 'Атака: способности' : en.attackType}
                     </span>
                     <span className="t-panel px-2 py-0.5 font-mono" style={{ color: 'var(--accent)' }}>
                       R{en.rounds.join(', ')}

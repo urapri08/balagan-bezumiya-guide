@@ -858,6 +858,7 @@ export interface ScoreSouvenirContext {
   ownedS: Set<string>;
   ownedI: Set<string>;
   forComparison?: boolean;
+  heroCraftableItemSet?: Set<string>;
 }
 
 /**
@@ -930,10 +931,13 @@ export function scoreSouvenir(
     }
   }
 
+  const craftableItemSet =
+    ctx.heroCraftableItemSet ?? new Set(getHeroCraftableItemIds(guide.heroId, guide));
+
   for (const syn of SOUVENIR_SYNERGIES) {
     if (syn.heroIds && !syn.heroIds.includes(guide.heroId)) continue;
     if (!syn.souvenirIds.includes(id)) continue;
-    if (!syn.requiredItemIds.some((itemId) => guide.itemIds.includes(itemId) && ctx.ownedI.has(itemId))) {
+    if (!syn.requiredItemIds.some((itemId) => craftableItemSet.has(itemId) && ctx.ownedI.has(itemId))) {
       continue;
     }
     if (syn.mode === 'min') {
@@ -1198,6 +1202,13 @@ export function computeHeroAdvisor(
       return b.score - a.score;
     });
 
+  if (recommendedItems.length > 1 && recommendedItems[0].isPinnedBoot) {
+    const maxNonBootScore = recommendedItems
+      .slice(1)
+      .reduce((max, item) => Math.max(max, item.score), 0);
+    recommendedItems[0].score = Math.min(100, Math.max(recommendedItems[0].score, maxNonBootScore, 95));
+  }
+
   // 2. Ранжирование всех сувениров (единая функция scoreSouvenir — 1-в-1 с модалкой «Сравнить 3»)
   const allowedSharedIds = getAllowedSharedSouvenirIds(guide.heroId, guide);
   const candidateSouvenirs = Array.from(
@@ -1207,12 +1218,14 @@ export function computeHeroAdvisor(
     return Boolean(s && !s.disabledGlobally && !s.disabledForHeroes?.includes(guide.heroId));
   });
   const souvenirScores: Record<string, { score: number; reason: string }> = {};
+  const heroCraftableItemSet = new Set(getHeroCraftableItemIds(guide.heroId, guide));
   const souvenirCtx: ScoreSouvenirContext = {
     anyOwned,
     hasPersonal: activeArchetypes.length > 0,
     isHybrid,
     ownedS,
     ownedI,
+    heroCraftableItemSet,
   };
 
   for (const id of candidateSouvenirs) {
@@ -1400,6 +1413,26 @@ function computeUpgraderAdvice(
   const topOwned = ownedCandidates[0];
   const topFuture = scoredAffixes.slice().sort((a, b) => b.baseScore - a.baseScore)[0];
 
+  const abilityAffixes = scoredAffixes.filter((item) => item.entry.sourceKind !== 'souvenir');
+  const allAbilityAffixesCappedAt4 =
+    abilityAffixes.length > 0 &&
+    abilityAffixes.every((item) => item.entry.maxGrade === 4 || Boolean(item.entry.level4Cap));
+  const hasUpgradeableUncappedSouvenir = ownedCandidates.some((c) => {
+    if (c.entry.sourceKind !== 'souvenir') return false;
+    const maxAllowedLv = c.entry.maxGrade ?? (c.entry.level4Cap ? 4 : 7);
+    return maxAllowedLv > 4;
+  });
+
+  if (allAbilityAffixesCappedAt4 && !hasUpgradeableUncappedSouvenir) {
+    return {
+      verdict: 'SKIP_EARLY',
+      badge: 'Потолок Ур. 4',
+      headline: 'Улучшалка не нужна — потолок Ур. 4',
+      explanation:
+        'Все примочки способностей этого героя ограничены Ур. 4 (Легендарная) — их нельзя улучшить выше потолка лавки. Тратить золото на Улучшалку имеет смысл только ради сувенирной примочки без потолка Ур. 4.',
+    };
+  }
+
   if (!topOwned) {
     return {
       verdict: 'SKIP_EARLY',
@@ -1459,6 +1492,17 @@ function computeUpgraderAdvice(
     };
   }
 
+  if (topOwned.bestLevel >= 3) {
+    return {
+      verdict: 'SKIP_EARLY',
+      badge: 'Приберегите на ключевую',
+      headline: 'Поберегите золото и Улучшалку до ключевой примочки Ур.4 или сувенирной',
+      targetName: topFuture ? `${topFuture.entry.abilityName} — ${topFuture.entry.stat}` : undefined,
+      targetImg: topFuture?.entry.abilityImg,
+      explanation: `Сейчас ваша лучшая вставленная примочка — второстепенная ${gradeLabel(topOwned.bestLevel)}. Лучше приберечь Улучшалку для приоритетной примочки Ур.4 или сувенирной, чтобы получить максимальный прирост силы.`,
+    };
+  }
+
   return {
     verdict: 'SKIP_EARLY',
     badge: 'Не тратьте на Ур.1–2',
@@ -1494,6 +1538,7 @@ export function compareSouvenirChoices(
       ? [guide.planB]
       : [guide.archetypes[0]];
 
+  const heroCraftableItemSet = new Set(getHeroCraftableItemIds(guide.heroId, guide));
   const souvenirCtx: ScoreSouvenirContext = {
     anyOwned,
     hasPersonal,
@@ -1501,6 +1546,7 @@ export function compareSouvenirChoices(
     ownedS,
     ownedI,
     forComparison: true,
+    heroCraftableItemSet,
   };
 
   const scored = candidateIds

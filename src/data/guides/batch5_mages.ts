@@ -456,7 +456,7 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Мешает вовремя обновлять Snakekiss и ставить тотемы.', counter: 'Ставьте Plague Ward впереди, чтобы сбить фокус, и держите дистанцию.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Толпа зомби и срез силы могут быстро просадить героя.', counter: 'Кидайте Venomous Gale + Noxious Plague в Tombstone и держите дистанцию.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Опасный удар Smash в ближнем бою (до 2750 урона на дистанции до 310).', counter: 'Блокируйте его тотемами и никогда не подходите ближе 400.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12', danger: 'Опасный удар Smash в ближнем бою (до 2750 урона на дистанции до 310).', counter: 'Блокируйте его тотемами и никогда не подходите ближе 400.' },
       { nameRu: 'Клоуны-берсерки', nameEn: 'Circus Clowns', img: './assets/captains/theme-clowns.webp', rounds: 'Раунд 7–10', danger: 'Окружают со всех сторон, если уйти далеко от команды.', counter: 'Заливайте проход Venomous Gale и держитесь рядом с союзниками.' },
     ],
     tips: [
@@ -683,7 +683,7 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Мгновенно сбивает Freezing Field и выключает ваш контроль.', counter: 'Всегда держите Black King Bar перед заходом с ультимейтом.' },
       { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12–13', danger: 'Легко догоняет медленную Crystal Maiden и сбивает каст.', counter: 'Используйте Wind Waker, Crystal Clone (Shard) и не стойте на линии рывка.' },
       { nameRu: 'Клык (морж)', nameEn: 'Tusk', img: './assets/captains/tusk_vert.webp', rounds: 'Раунд 11–12', danger: 'Снежок и удар Walrus Punch мгновенно обрывают ультимейт.', counter: 'Держите Frostbite и дистанцию; не начинайте Freezing Field без BKB.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Удар Smash в радиусе 310 ваншотит Crystal Maiden без барьера.', counter: 'Держите дистанцию, используйте Crystal Nova и Frostbite издалека.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12', danger: 'Удар Smash в радиусе 310 ваншотит Crystal Maiden без барьера.', counter: 'Держите дистанцию, используйте Crystal Nova и Frostbite издалека.' },
     ],
     tips: [
       { title: 'Не начинайте Freezing Field без защиты', text: 'Против капитанов и боссов сначала жмите Black King Bar или Wind Waker / Crystal Clone по готовности.' },
@@ -937,8 +937,7 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Крепыш (Кентавр)', img: './assets/guests/krepysh.webp', pick: 'Grow (+25% макс. здоровья / −25 скорость)', why: 'Даёт запас здоровья, которого часто не хватает без раннего Quas.' },
       { npcName: 'Брызгун', img: './assets/guests/bryzgun.webp', pick: 'Plunge (+30 к интеллекту / −20 к силе или ловкости)', why: 'Увеличивает ману и урон заклинаний; избегайте потери силы без запаса HP.' },
       { npcName: 'Электрик (Zappy)', img: './assets/guests/zappy.webp', pick: "Zappy's Spell Amplification (+8% урона заклинаний) или +15% сопр. магии", why: 'Усиливает метеоры и ледяные цепи либо защищает от боссов без штрафов.' },
-      { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен на Octarine Core и Scepter), у Пого — Улучшение примочек', why: 'Скидка ускоряет сборку, а улучшение примочек усиливает Alacrity или Sadron\'s Fourfold Splinter.' },
-      { npcName: 'Асмодель (Asmodeal)', img: './assets/guests/asmodeal-face.webp', pick: 'Hexed Bargain при 3+ жизнях (Unwavering Condition чаще пропускать)', why: 'Unwavering Condition обычно НЕ брать: у Invoker слишком ценные слоты, чтобы отдавать слот и жизнь за +40% маг./+30% эфф. резиста и потолок 1800 HP.' },
+      { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain при 3+ жизнях (−10% цен на Octarine Core и Scepter; Unwavering Condition чаще пропускать), у Пого — Улучшение примочек', why: 'Скидка ускоряет сборку, а улучшение примочек усиливает Alacrity или Sadron\'s Fourfold Splinter. Unwavering Condition обычно НЕ брать: у Invoker слишком ценные слоты, чтобы отдавать слот и жизнь за +40% маг./+30% эфф. резиста и потолок 1800 HP.' },
     ],
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Сбивает ритм комбинаций Invoke и выключает вас на критичные секунды.', counter: 'Кидайте Tornado / Deafening Blast издалека и держите дистанцию.' },
@@ -1174,7 +1173,7 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
     dangerousCaptains: [
       { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает кнопки после прыжка Blast Off!, оставляя героя беззащитным.', counter: 'Убивайте шаманов Sticky Bomb издалека, не прыгайте прямо в них.' },
       { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Крадёт силу и быстро пробивает героя после траты здоровья на Blast Off!.', counter: 'Минируйте Tombstone и держите дистанцию.' },
-      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/theme-cosmic.webp', rounds: 'Раунд 12', danger: 'Удар Smash в ближнем бою опасен при неполном здоровье.', counter: 'Заранее закладывайте Proximity Mines на пути и бейте Sticky Bomb издалека.' },
+      { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12', danger: 'Удар Smash в ближнем бою опасен при неполном здоровье.', counter: 'Заранее закладывайте Proximity Mines на пути и бейте Sticky Bomb издалека.' },
       { nameRu: 'Клоуны-берсерки', nameEn: 'Circus Clowns', img: './assets/captains/theme-clowns.webp', rounds: 'Раунд 7–10', danger: 'Быстро окружают героя в узких проходах.', counter: 'Кидайте Sticky Bomb под ноги и включайте Reactive Tazer.' },
     ],
     tips: [

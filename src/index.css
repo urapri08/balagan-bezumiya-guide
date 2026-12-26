@@ -105,7 +105,7 @@
    - 12px: подписи / бейджи / метрики
    - 13px: вторичный текст / подсказки
    - 15px: основной текст (body)
-   - 16px: H3 в «Подробной» / H2 в «HUD»
+   - 16px: H3 в «Подробной» / H2 и H3 в «HUD» (всегда > 15px body)
    - 18px: H2 в «Подробной» / компактный H1
    - 24px: H1 (PT Serif 700 — акцент бренда и заголовка страницы)
    ===================================================================== */
@@ -255,6 +255,12 @@ body {
   letter-spacing: -0.01em;
 }
 
+[data-theme="esports"] h2.theme-heading,
+[data-theme="esports"] h3.theme-heading {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 .t-card {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
@@ -293,6 +299,9 @@ body {
 .hero-tile:hover {
   border-color: var(--border-strong);
   transform: translateY(-2px);
+}
+[data-theme="esports"] .hero-tile:hover {
+  border-color: var(--accent);
 }
 
 .inv-chip {

@@ -64,9 +64,9 @@ export function SkillBuildGrid({
     <div className="t-card p-3.5 sm:p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <h3 className="theme-heading text-base font-bold m-0">
-            Прокачка способностей по уровням (1–15)
-          </h3>
+          <h2 className="theme-heading text-base font-bold m-0">
+            Прокачка способностей по уровням <span className="whitespace-nowrap">(1–15)</span>
+          </h2>
           {hasUltLv1Option && ultAtLv1SouvenirName && manualMode !== 'default' && (
             <span
               className="text-xs font-bold px-2.5 py-1 t-pill flex items-center gap-1"
@@ -128,17 +128,16 @@ export function SkillBuildGrid({
       {/* Сетка прокачки с липкой колонкой названий способностей и правым fade-индикатором */}
       <div className="relative">
         <div className="overflow-x-auto pb-1.5">
-          <div className="min-w-[640px] space-y-1.5 pr-4 sm:pr-0">
+          <div className="min-w-[580px] sm:min-w-[640px] space-y-1.5 pr-4 sm:pr-0">
             <div
-              className="grid items-center gap-1"
-              style={{
-                gridTemplateColumns: compact
-                  ? '156px repeat(15, minmax(28px, 1fr))'
-                  : '188px repeat(15, minmax(30px, 1fr))',
-              }}
+              className={`grid items-center gap-1 ${
+                compact
+                  ? 'grid-cols-[132px_repeat(15,minmax(28px,1fr))] sm:grid-cols-[156px_repeat(15,minmax(28px,1fr))]'
+                  : 'grid-cols-[132px_repeat(15,minmax(28px,1fr))] sm:grid-cols-[188px_repeat(15,minmax(30px,1fr))]'
+              }`}
             >
               <div
-                className="sticky left-0 z-10 text-[13px] font-semibold pl-1 pr-2 py-1 border-r"
+                className={`sticky left-0 z-10 w-[132px] ${compact ? 'sm:w-[156px]' : 'sm:w-[188px]'} text-[13px] font-semibold pl-1 pr-2 py-1 border-r`}
                 style={{
                   color: 'var(--text-muted)',
                   background: 'var(--surface)',
@@ -165,15 +164,14 @@ export function SkillBuildGrid({
               return (
                 <div
                   key={ab.key}
-                  className="grid items-center gap-1"
-                  style={{
-                    gridTemplateColumns: compact
-                      ? '156px repeat(15, minmax(28px, 1fr))'
-                      : '188px repeat(15, minmax(30px, 1fr))',
-                  }}
+                  className={`grid items-center gap-1 ${
+                    compact
+                      ? 'grid-cols-[132px_repeat(15,minmax(28px,1fr))] sm:grid-cols-[156px_repeat(15,minmax(28px,1fr))]'
+                      : 'grid-cols-[132px_repeat(15,minmax(28px,1fr))] sm:grid-cols-[188px_repeat(15,minmax(30px,1fr))]'
+                  }`}
                 >
                   <div
-                    className="sticky left-0 z-10 flex items-center gap-2 pr-2 py-0.5 min-w-0 border-r"
+                    className={`sticky left-0 z-10 w-[132px] ${compact ? 'sm:w-[156px]' : 'sm:w-[188px]'} flex items-center gap-1.5 sm:gap-2 pr-1.5 sm:pr-2 py-0.5 min-w-0 border-r`}
                     style={{
                       background: 'var(--surface)',
                       borderColor: 'var(--border-subtle)',
@@ -181,7 +179,7 @@ export function SkillBuildGrid({
                     title={ab.note}
                   >
                     <div
-                      className="relative w-9 h-9 rounded overflow-hidden border shrink-0"
+                      className="relative w-7 h-7 sm:w-9 sm:h-9 rounded overflow-hidden border shrink-0"
                       style={{
                         borderColor: isUlt ? 'var(--accent)' : 'var(--border-subtle)',
                       }}
@@ -258,7 +256,7 @@ export function SkillBuildGrid({
             <button
               type="button"
               onClick={() => setManualMode('auto')}
-              className="underline bg-transparent border-0 p-0 cursor-pointer text-[13px] font-semibold"
+              className="underline bg-transparent border-0 p-0 cursor-pointer text-[13px] font-semibold min-h-[44px] sm:min-h-[36px] inline-flex items-center"
               style={{ color: 'var(--accent)' }}
             >
               Вернуть авто-режим по сувенирам

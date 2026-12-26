@@ -103,12 +103,13 @@ export function HeroGrid({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const hasActiveFilters =
-    search.trim().length > 0 ||
-    tier !== 'ALL' ||
-    role !== 'ALL' ||
-    unlock !== 'ALL' ||
-    completionFilter !== 'ALL';
+  const activeFilterCount =
+    (tier !== 'ALL' ? 1 : 0) +
+    (role !== 'ALL' ? 1 : 0) +
+    (unlock !== 'ALL' ? 1 : 0) +
+    (completionFilter !== 'ALL' ? 1 : 0);
+
+  const hasActiveFilters = search.trim().length > 0 || activeFilterCount > 0;
 
   const resetFilters = () => {
     setSearch('');
@@ -209,10 +210,21 @@ export function HeroGrid({
       <article
         key={h.id}
         className="hero-tile flex flex-col relative text-left"
-        style={{
-          borderColor: 'var(--accent)',
-          boxShadow: '0 0 0 1px var(--accent), 0 8px 22px rgba(0,0,0,0.42)',
-        }}
+        style={
+          isEsports
+            ? isDone
+              ? {
+                  borderColor: 'var(--accent)',
+                  boxShadow: '0 4px 14px rgba(0,0,0,0.38)',
+                }
+              : {
+                  boxShadow: '0 4px 14px rgba(0,0,0,0.34)',
+                }
+            : {
+                borderColor: 'var(--accent)',
+                boxShadow: '0 0 0 1px var(--accent), 0 8px 22px rgba(0,0,0,0.42)',
+              }
+        }
       >
         <button
           type="button"
@@ -302,7 +314,7 @@ export function HeroGrid({
             </div>
 
             <div className="p-3 pt-2 flex-1 flex flex-col justify-between gap-2 relative pointer-events-none">
-              <p className="text-[15px] m-0 leading-relaxed line-clamp-2" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-[15px] m-0 leading-relaxed break-words" style={{ color: 'var(--text-muted)' }}>
                 {h.shortNote}
               </p>
 
@@ -446,7 +458,7 @@ export function HeroGrid({
       {/* Compact Hero Intro + Baby Roshan Tracker */}
       <div className="t-card t-card-featured p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="space-y-1 max-w-2xl">
-          <h1 className="theme-heading text-lg sm:text-2xl font-bold m-0">
+          <h1 className="theme-heading text-xl sm:text-2xl font-bold m-0">
             Советник сборок «Балагана безумия»
           </h1>
           {showHints && (
@@ -514,6 +526,8 @@ export function HeroGrid({
 
               {shareUrlFallback && (
                 <input
+                  id="hero-share-url"
+                  name="hero-share-url"
                   type="text"
                   readOnly
                   value={shareUrlFallback}
@@ -557,6 +571,8 @@ export function HeroGrid({
                   </button>
                   <div className="flex items-center gap-1.5">
                     <input
+                      id="hero-import-json"
+                      name="hero-import-json"
                       type="text"
                       value={importText}
                       onChange={(e) => setImportText(e.target.value)}
@@ -598,11 +614,14 @@ export function HeroGrid({
               style={{ color: 'var(--text-muted)' }}
             />
             <input
+              id="hero-grid-search"
+              name="hero-grid-search"
               ref={searchRef}
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Поиск героя (RU / EN)..."
+              aria-label="Поиск героя"
               className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-12 sm:pr-10 py-2 text-[15px] t-pill outline-none"
               style={{
                 background: 'var(--bg-page)',
@@ -646,14 +665,23 @@ export function HeroGrid({
             <button
               type="button"
               onClick={() => setFiltersOpenMobile((v) => !v)}
-              className="sm:hidden px-2.5 py-2 min-h-[44px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1 border shrink-0"
+              aria-expanded={filtersOpenMobile}
+              className="sm:hidden px-2.5 py-2 min-h-[44px] text-[13px] font-bold t-pill cursor-pointer flex items-center gap-1.5 border shrink-0"
               style={{
-                background: 'var(--bg-page)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-main)',
+                background: activeFilterCount > 0 ? 'var(--accent-soft)' : 'var(--bg-page)',
+                borderColor: activeFilterCount > 0 ? 'var(--border-strong)' : 'var(--border-subtle)',
+                color: activeFilterCount > 0 ? 'var(--accent)' : 'var(--text-main)',
               }}
             >
               <span>Фильтры</span>
+              {activeFilterCount > 0 && (
+                <span
+                  className="min-w-[18px] h-[18px] px-1 text-xs font-extrabold t-pill inline-flex items-center justify-center leading-none"
+                  style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}
+                >
+                  {activeFilterCount}
+                </span>
+              )}
               {filtersOpenMobile ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
           </div>
