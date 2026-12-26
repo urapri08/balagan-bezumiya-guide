@@ -122,12 +122,15 @@ export interface PersonalSouvenirCardProps {
   souvenir: SouvenirEntry;
   active: boolean;
   isInspected: boolean;
+  isSynergyHighlighted?: boolean;
   score: number;
   reason: string;
   subtitle?: string;
   compact?: boolean;
   onToggle: () => void;
   onInspect: () => void;
+  onHoverStart?: () => void;
+  onHoverEnd?: () => void;
 }
 
 /**
@@ -140,16 +143,21 @@ export function PersonalSouvenirCard({
   souvenir,
   active,
   isInspected,
+  isSynergyHighlighted = false,
   score,
   reason,
   subtitle,
   compact = false,
   onToggle,
   onInspect,
+  onHoverStart,
+  onHoverEnd,
 }: PersonalSouvenirCardProps) {
   return (
     <div
-      className={`inv-chip ${active ? 'owned' : ''} flex items-center gap-1.5 min-w-0 ${compact ? 'p-1' : 'p-1.5'}`}
+      onMouseEnter={onHoverStart}
+      onMouseLeave={onHoverEnd}
+      className={`inv-chip ${active ? 'owned' : ''} ${isSynergyHighlighted ? 'bb-synergy-glow' : ''} flex items-center gap-1.5 min-w-0 ${compact ? 'p-1' : 'p-1.5'}`}
       style={
         isInspected
           ? {
@@ -229,11 +237,14 @@ export interface SouvenirChipProps {
   souvenir: SouvenirEntry;
   active: boolean;
   isInspected: boolean;
+  isSynergyHighlighted?: boolean;
   score: number;
   reason: string;
   compact?: boolean;
   onToggle: () => void;
   onInspect: () => void;
+  onHoverStart?: () => void;
+  onHoverEnd?: () => void;
 }
 
 /**
@@ -244,15 +255,20 @@ export function SouvenirChip({
   souvenir,
   active,
   isInspected,
+  isSynergyHighlighted = false,
   score,
   reason,
   compact = false,
   onToggle,
   onInspect,
+  onHoverStart,
+  onHoverEnd,
 }: SouvenirChipProps) {
   return (
     <div
-      className={`inv-chip ${active ? 'owned' : ''} max-w-full inline-flex items-center gap-1.5 ${compact ? 'pl-1.5 pr-0.5' : 'pl-2 pr-1'}`}
+      onMouseEnter={onHoverStart}
+      onMouseLeave={onHoverEnd}
+      className={`inv-chip ${active ? 'owned' : ''} ${isSynergyHighlighted ? 'bb-synergy-glow' : ''} max-w-full inline-flex items-center gap-1.5 ${compact ? 'pl-1.5 pr-0.5' : 'pl-2 pr-1'}`}
       style={
         isInspected
           ? {

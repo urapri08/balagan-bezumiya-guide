@@ -331,3 +331,38 @@ body {
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.32); border-radius: 99px; }
+
+/* =====================================================================
+   WAVE 3: Recalculation Flash & Cross-Section Synergy Highlight
+   ===================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes bb-rank-flash {
+    0% {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(244, 190, 79, 0.35), 0 0 18px rgba(244, 190, 79, 0.22);
+    }
+    45% {
+      border-color: rgba(244, 190, 79, 0.72);
+      box-shadow: 0 0 0 1px rgba(244, 190, 79, 0.22), 0 0 12px rgba(244, 190, 79, 0.12);
+    }
+    100% {
+      border-color: var(--border-subtle);
+      box-shadow: none;
+    }
+  }
+
+  .bb-rank-flash {
+    animation: bb-rank-flash 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.bb-synergy-glow {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 1.5px rgba(244, 190, 79, 0.45), 0 0 14px rgba(244, 190, 79, 0.14);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bb-synergy-glow {
+    transition: box-shadow 180ms ease, border-color 180ms ease;
+  }
+}

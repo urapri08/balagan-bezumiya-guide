@@ -47,8 +47,10 @@ import { AffixChooserModal } from './AffixChooserModal';
 import { SkillBuildGrid } from './SkillBuildGrid';
 import { HeroSwitcher } from './HeroSwitcher';
 import { EntityIcon, PersonalSouvenirCard, SouvenirChip, renderScoreBadge } from './SouvenirCard';
+import { StickyLoadoutBar } from './advisor/StickyLoadoutBar';
 import { useHotkeys } from '../hooks/useHotkeys';
 import { matchDotaQuery } from '../utils/search';
+import { computeSynergyHighlights } from '../utils/synergy';
 import type {
   HeroEntry,
   RecipePartStatus,
@@ -203,9 +205,57 @@ export function HeroAdvisor({
   const [highlightedAffixId, setHighlightedAffixId] = useState<string | null>(null);
   const [pendingScrollAffixId, setPendingScrollAffixId] = useState<string | null>(null);
   const [undoState, setUndoState] = useState<StoredUndo | null>(() => readStoredUndo(hero.id));
+  const [inventoryInView, setInventoryInView] = useState(true);
+  const [flashedItemIds, setFlashedItemIds] = useState<Set<string>>(() => new Set());
+  const [flashedAffixIds, setFlashedAffixIds] = useState<Set<string>>(() => new Set());
+  const [flashedArchetype, setFlashedArchetype] = useState(false);
+  const [hoveredSouvenirId, setHoveredSouvenirId] = useState<string | null>(null);
+  const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
 
   const spotlightRef = useRef<HTMLDivElement>(null);
   const highlightTimerRef = useRef<number | null>(null);
+  const inventoryAnchorRef = useRef<HTMLDivElement>(null);
+  const prevItemRankRef = useRef<Map<string, number>>(new Map());
+  const prevAffixRankRef = useRef<Map<string, number>>(new Map());
+  const prevArchetypeRef = useRef<string | null>(null);
+  const prevHeroIdRef = useRef<string | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
+  const hoverLeaveTimerRef = useRef<number | null>(null);
+
+  const cancelHoverLeave = () => {
+    if (hoverLeaveTimerRef.current !== null) {
+      window.clearTimeout(hoverLeaveTimerRef.current);
+      hoverLeaveTimerRef.current = null;
+    }
+  };
+
+  const handleHoverItemStart = (id: string) => {
+    cancelHoverLeave();
+    setHoveredSouvenirId(null);
+    setHoveredItemId(id);
+  };
+
+  const handleHoverItemEnd = (id: string) => {
+    cancelHoverLeave();
+    hoverLeaveTimerRef.current = window.setTimeout(() => {
+      hoverLeaveTimerRef.current = null;
+      setHoveredItemId((cur) => (cur === id ? null : cur));
+    }, 90);
+  };
+
+  const handleHoverSouvenirStart = (id: string) => {
+    cancelHoverLeave();
+    setHoveredItemId(null);
+    setHoveredSouvenirId(id);
+  };
+
+  const handleHoverSouvenirEnd = (id: string) => {
+    cancelHoverLeave();
+    hoverLeaveTimerRef.current = window.setTimeout(() => {
+      hoverLeaveTimerRef.current = null;
+      setHoveredSouvenirId((cur) => (cur === id ? null : cur));
+    }, 90);
+  };
 
   const heroTab: HeroSubTab = activeSubTab ?? internalTab;
   const setHeroTab = (tab: HeroSubTab) => {
@@ -217,6 +267,32 @@ export function HeroAdvisor({
   const wave1Heroes = useMemo(() => HEROES.filter((h) => h.wave1Ready), []);
 
   const advisor = useMemo(() => computeHeroAdvisor(guide, loadout), [guide, loadout]);
+  const souvenirNamesById = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const [id, s] of Object.entries(SOUVENIRS)) {
+      map[id] = s.name;
+    }
+    return map;
+  }, []);
+  const synergyHighlights = useMemo(
+    () =>
+      computeSynergyHighlights({
+        guide,
+        hoveredSouvenirId,
+        hoveredItemId,
+        recommendedItems: advisor.recommendedItems,
+        recommendedAffixes: advisor.recommendedAffixes,
+        souvenirNamesById,
+      }),
+    [
+      guide,
+      hoveredSouvenirId,
+      hoveredItemId,
+      advisor.recommendedItems,
+      advisor.recommendedAffixes,
+      souvenirNamesById,
+    ]
+  );
   const affixStacks = useMemo(() => getAffixStacks(loadout), [loadout]);
   const ownedComponents = useMemo(() => getOwnedComponents(loadout), [loadout]);
   const ownedComponentEntries = useMemo(
@@ -263,8 +339,118 @@ export function HeroAdvisor({
     setSharedSouvenirSearch('');
     setHighlightedAffixId(null);
     setPendingScrollAffixId(null);
+    cancelHoverLeave();
+    setHoveredSouvenirId(null);
+    setHoveredItemId(null);
     setUndoState(readStoredUndo(hero.id));
   }, [hero.id]);
+
+  // Очистка таймера задержки снятия hover-подсветки при размонтировании
+  useEffect(() => {
+    return () => {
+      cancelHoverLeave();
+    };
+  }, []);
+
+  // #9 Sticky Loadout Bar: отслеживаем видимость блока инвентаря
+  useEffect(() => {
+    if (heroTab !== 'advisor') {
+      setInventoryInView(true);
+      return;
+    }
+    const el = inventoryAnchorRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setInventoryInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setInventoryInView(entry.isIntersecting);
+      },
+      { threshold: 0, rootMargin: '-64px 0px 0px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [heroTab, isEsports, hero.id]);
+
+  // #10a Subtle Recalculation Flash: подсвечиваем резкие перестановки после изменения сборки
+  useEffect(() => {
+    const curItemRank = new Map<string, number>();
+    advisor.recommendedItems.forEach((r, idx) => curItemRank.set(r.entry.id, idx));
+
+    const curAffixRank = new Map<string, number>();
+    advisor.recommendedAffixes.forEach((r, idx) => curAffixRank.set(r.entry.id, idx));
+
+    if (prevHeroIdRef.current !== hero.id) {
+      prevHeroIdRef.current = hero.id;
+      prevItemRankRef.current = curItemRank;
+      prevAffixRankRef.current = curAffixRank;
+      prevArchetypeRef.current = advisor.title;
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = null;
+      }
+      setFlashedItemIds(new Set());
+      setFlashedAffixIds(new Set());
+      setFlashedArchetype(false);
+      return;
+    }
+
+    const nextItems: string[] = [];
+    for (let idx = 0; idx < Math.min(6, advisor.recommendedItems.length); idx++) {
+      const id = advisor.recommendedItems[idx].entry.id;
+      const prevRank = prevItemRankRef.current.get(id);
+      const enteredTop3 = idx < 3 && (prevRank === undefined || prevRank >= 3);
+      const jumpedUp = prevRank !== undefined && prevRank - idx >= 2;
+      if (enteredTop3 || jumpedUp) {
+        nextItems.push(id);
+        if (nextItems.length >= 2) break;
+      }
+    }
+
+    const nextAffixes: string[] = [];
+    for (let idx = 0; idx < Math.min(6, advisor.recommendedAffixes.length); idx++) {
+      const id = advisor.recommendedAffixes[idx].entry.id;
+      const prevRank = prevAffixRankRef.current.get(id);
+      const enteredTop3 = idx < 3 && (prevRank === undefined || prevRank >= 3);
+      const jumpedUp = prevRank !== undefined && prevRank - idx >= 2;
+      if (enteredTop3 || jumpedUp) {
+        nextAffixes.push(id);
+        if (nextAffixes.length >= 2) break;
+      }
+    }
+
+    const archetypeChanged =
+      prevArchetypeRef.current !== null && advisor.title !== prevArchetypeRef.current;
+
+    prevItemRankRef.current = curItemRank;
+    prevAffixRankRef.current = curAffixRank;
+    prevArchetypeRef.current = advisor.title;
+
+    if (nextItems.length > 0 || nextAffixes.length > 0 || archetypeChanged) {
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+      setFlashedItemIds(new Set(nextItems));
+      setFlashedAffixIds(new Set(nextAffixes));
+      setFlashedArchetype(archetypeChanged);
+      flashTimerRef.current = window.setTimeout(() => {
+        setFlashedItemIds(new Set());
+        setFlashedAffixIds(new Set());
+        setFlashedArchetype(false);
+        flashTimerRef.current = null;
+      }, 900);
+    }
+  }, [hero.id, advisor.recommendedItems, advisor.recommendedAffixes, advisor.title]);
+
+  // Очистка таймера вспышки пересчёта при размонтировании
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+    };
+  }, []);
 
   // Плавный скролл к карточке примочки после раскрытия списка
   useEffect(() => {
@@ -817,21 +1003,23 @@ export function HeroAdvisor({
         key={id}
         type="button"
         onClick={() => handleAcquireItem(it.id)}
+        onMouseEnter={() => handleHoverItemStart(it.id)}
+        onMouseLeave={() => handleHoverItemEnd(it.id)}
         title={
           scoreInfo
             ? `${it.name} (${it.cost} з.) — ${scoreInfo.isPinnedBoot ? 'Сапог #1 • ' : ''}приоритет ${scoreInfo.score}% • добавить`
             : `${it.name} (${it.cost} з.) • добавить`
         }
         aria-label={`Добавить ${it.name}`}
-        className="w-full min-h-[44px] px-2 py-1.5 rounded-lg border cursor-pointer flex items-center gap-2 text-left transition hover:opacity-95 min-w-0"
+        className={`w-full min-h-[44px] px-2 py-1.5 rounded-lg border cursor-pointer flex items-center gap-2 text-left transition hover:opacity-95 min-w-0 ${synergyHighlights.itemIds.has(it.id) && hoveredItemId !== it.id ? 'bb-synergy-glow' : ''}`}
         style={{
           background: 'var(--bg-page)',
-          borderColor: scoreInfo?.isPinnedBoot ? 'var(--accent)' : 'var(--border-subtle)',
+          borderColor: 'var(--border-subtle)',
         }}
       >
         <div
           className="relative w-11 h-8 rounded overflow-hidden shrink-0 border"
-          style={{ borderColor: scoreInfo?.isPinnedBoot ? 'var(--accent)' : 'var(--border-subtle)' }}
+          style={{ borderColor: 'var(--border-subtle)' }}
         >
           <EntityIcon
             src={it.img}
@@ -1355,11 +1543,14 @@ export function HeroAdvisor({
               souvenir={s}
               active={ownedS.has(id)}
               isInspected={inspectedSouvenirId === id}
+              isSynergyHighlighted={synergyHighlights.souvenirIds.has(id)}
               score={info?.score ?? 60}
               reason={info?.reason ?? s.description}
               compact
               onToggle={() => handleToggleSouvenir(id)}
               onInspect={() => handleInspectSouvenir(id)}
+              onHoverStart={() => handleHoverSouvenirStart(id)}
+              onHoverEnd={() => handleHoverSouvenirEnd(id)}
             />
           );
         })}
@@ -1430,11 +1621,14 @@ export function HeroAdvisor({
                     souvenir={s}
                     active={ownedS.has(id)}
                     isInspected={inspectedSouvenirId === id}
+                    isSynergyHighlighted={synergyHighlights.souvenirIds.has(id)}
                     score={info?.score ?? 60}
                     reason={info?.reason ?? s.description}
                     compact
                     onToggle={() => handleToggleSouvenir(id)}
                     onInspect={() => handleInspectSouvenir(id)}
+                    onHoverStart={() => handleHoverSouvenirStart(id)}
+                    onHoverEnd={() => handleHoverSouvenirEnd(id)}
                   />
                 );
               })}
@@ -1519,11 +1713,14 @@ export function HeroAdvisor({
                   souvenir={s}
                   active={ownedS.has(id)}
                   isInspected={inspectedSouvenirId === id}
+                  isSynergyHighlighted={synergyHighlights.souvenirIds.has(id)}
                   score={info?.score ?? 84}
                   reason={info?.reason ?? s.description}
                   compact
                   onToggle={() => handleToggleSouvenir(id)}
                   onInspect={() => handleInspectSouvenir(id)}
+                  onHoverStart={() => handleHoverSouvenirStart(id)}
+                  onHoverEnd={() => handleHoverSouvenirEnd(id)}
                 />
                 </div>
               );
@@ -1633,11 +1830,14 @@ export function HeroAdvisor({
                     souvenir={s}
                     active={ownedS.has(id)}
                     isInspected={inspectedSouvenirId === id}
+                    isSynergyHighlighted={synergyHighlights.souvenirIds.has(id)}
                     score={info?.score ?? 84}
                     reason={info?.reason ?? s.description}
                     subtitle={subtitle}
                     onToggle={() => handleToggleSouvenir(id)}
                     onInspect={() => handleInspectSouvenir(id)}
+                    onHoverStart={() => handleHoverSouvenirStart(id)}
+                    onHoverEnd={() => handleHoverSouvenirEnd(id)}
                   />
                   </div>
                 );
@@ -1876,14 +2076,10 @@ export function HeroAdvisor({
           return (
             <div
               key={it.id}
-              className={`t-panel ${isEsports ? 'p-2 space-y-1.5' : 'p-3 space-y-2'}`}
-              style={
-                isPinnedBoot
-                  ? { borderColor: 'var(--border-strong)' }
-                  : hasOwnedParts
-                    ? { borderColor: 'var(--ok)' }
-                    : undefined
-              }
+              onMouseEnter={() => handleHoverItemStart(it.id)}
+              onMouseLeave={() => handleHoverItemEnd(it.id)}
+              className={`t-panel ${isEsports ? 'p-2 space-y-1.5' : 'p-3 space-y-2'} ${flashedItemIds.has(it.id) ? 'bb-rank-flash' : ''} ${synergyHighlights.itemIds.has(it.id) && hoveredItemId !== it.id ? 'bb-synergy-glow' : ''}`}
+              style={hasOwnedParts ? { borderColor: 'var(--ok)' } : undefined}
             >
               <div className={`flex items-start ${isEsports ? 'gap-2' : 'gap-2.5'}`}>
                 <div className="relative shrink-0">
@@ -1892,7 +2088,7 @@ export function HeroAdvisor({
                     alt={it.name}
                     fallbackIcon="package"
                     className={`${isEsports ? 'w-11 h-8' : 'w-14 h-10'} object-cover rounded border`}
-                    style={{ borderColor: idx === 0 ? 'var(--accent)' : 'var(--border-subtle)' }}
+                    style={{ borderColor: 'var(--border-subtle)' }}
                   />
                   <span
                     className="absolute -top-1.5 -left-1.5 w-5 h-5 text-xs t-pill flex items-center justify-center font-extrabold leading-none"
@@ -2423,7 +2619,7 @@ export function HeroAdvisor({
               <div
                 key={af.id}
                 id={`affix-card-${af.id}`}
-                className={`t-panel ${isEsports ? 'p-2 gap-2' : 'p-3 gap-2.5'} flex items-start transition-shadow`}
+                className={`t-panel ${isEsports ? 'p-2 gap-2' : 'p-3 gap-2.5'} flex items-start transition-shadow ${flashedAffixIds.has(af.id) ? 'bb-rank-flash' : ''} ${synergyHighlights.affixIds.has(af.id) ? 'bb-synergy-glow' : ''}`}
                 style={
                   isHighlighted
                     ? {
@@ -2892,7 +3088,7 @@ export function HeroAdvisor({
             </div>
 
             <div
-              className="px-3 py-1.5 rounded-lg text-[13px] leading-snug"
+              className={`px-3 py-1.5 rounded-lg text-[13px] leading-snug ${flashedArchetype ? 'bb-rank-flash' : ''}`}
               style={{
                 background: 'var(--surface-elevated)',
                 borderLeft: `3px solid ${accentColor}`,
@@ -3020,26 +3216,53 @@ export function HeroAdvisor({
       </div>
 
       {/* TAB 1: LIVE MATCH ADVISOR */}
-      {heroTab === 'advisor' &&
-        (isEsports ? (
-          <div className="space-y-2">
+      {heroTab === 'advisor' && (
+        <div className={`space-y-2 ${!inventoryInView ? 'pb-16 md:pb-0' : ''}`}>
+          <StickyLoadoutBar
+            visible={!inventoryInView}
+            heroName={hero.name}
+            heroImg={hero.img}
+            slotItems={slotItems}
+            hasShard={hasShard}
+            souvenirCount={loadout.souvenirs.length}
+            canCompareSouvenirs={canCompare}
+            hasUndo={Boolean(undoState)}
+            onRemoveItem={handleRemoveItem}
+            onScrollToInventory={() => {
+              inventoryAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            onOpenSouvenirChooser={() => setChooserOpen(true)}
+            onOpenAffixChooser={() => setAffixChooserOpen(true)}
+            onUndo={
+              undoState
+                ? () => {
+                    onUpdateLoadout(undoState.prev);
+                    clearUndo();
+                  }
+                : undefined
+            }
+          />
+          {isEsports ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
-              <div className="lg:col-span-4">{hudInventorySidebar}</div>
+              <div ref={inventoryAnchorRef} className="lg:col-span-4">
+                {hudInventorySidebar}
+              </div>
               <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start">
                 {itemsPanel}
                 {affixesPanel}
               </div>
             </div>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {detailedInventoryPanel}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
-              {itemsPanel}
-              {affixesPanel}
-            </div>
-          </div>
-        ))}
+          ) : (
+            <>
+              <div ref={inventoryAnchorRef}>{detailedInventoryPanel}</div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
+                {itemsPanel}
+                {affixesPanel}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* TAB 2: SKILL BUILD (1-15) + COG UPGRADES + PLAN B + TIPS */}
       {heroTab === 'progression' && (
