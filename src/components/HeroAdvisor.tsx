@@ -211,6 +211,7 @@ export function HeroAdvisor({
   const [flashedArchetype, setFlashedArchetype] = useState(false);
   const [hoveredSouvenirId, setHoveredSouvenirId] = useState<string | null>(null);
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
+  const [hoveredItemSource, setHoveredItemSource] = useState<'quick' | 'list' | null>(null);
 
   const spotlightRef = useRef<HTMLDivElement>(null);
   const highlightTimerRef = useRef<number | null>(null);
@@ -229,23 +230,26 @@ export function HeroAdvisor({
     }
   };
 
-  const handleHoverItemStart = (id: string) => {
+  const handleHoverItemStart = (id: string, source: 'quick' | 'list') => {
     cancelHoverLeave();
     setHoveredSouvenirId(null);
     setHoveredItemId(id);
+    setHoveredItemSource(source);
   };
 
-  const handleHoverItemEnd = (id: string) => {
+  const handleHoverItemEnd = (id: string, source: 'quick' | 'list') => {
     cancelHoverLeave();
     hoverLeaveTimerRef.current = window.setTimeout(() => {
       hoverLeaveTimerRef.current = null;
       setHoveredItemId((cur) => (cur === id ? null : cur));
+      setHoveredItemSource((cur) => (cur === source ? null : cur));
     }, 90);
   };
 
   const handleHoverSouvenirStart = (id: string) => {
     cancelHoverLeave();
     setHoveredItemId(null);
+    setHoveredItemSource(null);
     setHoveredSouvenirId(id);
   };
 
@@ -342,6 +346,7 @@ export function HeroAdvisor({
     cancelHoverLeave();
     setHoveredSouvenirId(null);
     setHoveredItemId(null);
+    setHoveredItemSource(null);
     setUndoState(readStoredUndo(hero.id));
   }, [hero.id]);
 
@@ -1003,15 +1008,15 @@ export function HeroAdvisor({
         key={id}
         type="button"
         onClick={() => handleAcquireItem(it.id)}
-        onMouseEnter={() => handleHoverItemStart(it.id)}
-        onMouseLeave={() => handleHoverItemEnd(it.id)}
+        onMouseEnter={() => handleHoverItemStart(it.id, 'quick')}
+        onMouseLeave={() => handleHoverItemEnd(it.id, 'quick')}
         title={
           scoreInfo
             ? `${it.name} (${it.cost} з.) — ${scoreInfo.isPinnedBoot ? 'Сапог #1 • ' : ''}приоритет ${scoreInfo.score}% • добавить`
             : `${it.name} (${it.cost} з.) • добавить`
         }
         aria-label={`Добавить ${it.name}`}
-        className={`w-full min-h-[44px] px-2 py-1.5 rounded-lg border cursor-pointer flex items-center gap-2 text-left transition hover:opacity-95 min-w-0 ${synergyHighlights.itemIds.has(it.id) && hoveredItemId !== it.id ? 'bb-synergy-glow' : ''}`}
+        className={`w-full min-h-[44px] px-2 py-1.5 rounded-lg border cursor-pointer flex items-center gap-2 text-left transition hover:opacity-95 min-w-0 ${(hoveredItemId === it.id && hoveredItemSource === 'quick') || (synergyHighlights.itemIds.has(it.id) && hoveredItemId !== it.id) ? 'bb-synergy-glow' : ''}`}
         style={{
           background: 'var(--bg-page)',
           borderColor: 'var(--border-subtle)',
@@ -2076,9 +2081,9 @@ export function HeroAdvisor({
           return (
             <div
               key={it.id}
-              onMouseEnter={() => handleHoverItemStart(it.id)}
-              onMouseLeave={() => handleHoverItemEnd(it.id)}
-              className={`t-panel ${isEsports ? 'p-2 space-y-1.5' : 'p-3 space-y-2'} ${flashedItemIds.has(it.id) ? 'bb-rank-flash' : ''} ${synergyHighlights.itemIds.has(it.id) && hoveredItemId !== it.id ? 'bb-synergy-glow' : ''}`}
+              onMouseEnter={() => handleHoverItemStart(it.id, 'list')}
+              onMouseLeave={() => handleHoverItemEnd(it.id, 'list')}
+              className={`t-panel ${isEsports ? 'p-2 space-y-1.5' : 'p-3 space-y-2'} ${flashedItemIds.has(it.id) ? 'bb-rank-flash' : ''} ${(hoveredItemId === it.id && hoveredItemSource === 'list') || (synergyHighlights.itemIds.has(it.id) && hoveredItemId !== it.id) ? 'bb-synergy-glow' : ''}`}
               style={hasOwnedParts ? { borderColor: 'var(--ok)' } : undefined}
             >
               <div className={`flex items-start ${isEsports ? 'gap-2' : 'gap-2.5'}`}>
