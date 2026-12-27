@@ -29,9 +29,11 @@ import {
   GRID_ROWS,
   GRID_TOTAL,
   initMarkersFromBoard,
+  normalizedToRoiCellPoint,
   POOL_QUOTAS,
   REWARD_META,
   rgbaToGrayscaleROI,
+  roiCellPointToNormalized,
   snapMarkersToGrid,
   stepTrackMarkers,
   cellIndexToRC,
@@ -50,7 +52,7 @@ interface ShuffleHelperModalProps {
 type FilterMode = 'valuable' | 'top' | 'all';
 type ReplaySpeed = 0.1 | 0.25 | 0.5 | 1;
 
-const ROI_STORAGE_KEY = 'bb_shuffle_roi_v1';
+const ROI_STORAGE_KEY = 'bb_shuffle_roi_v2';
 
 function loadSavedROI(): GridROI {
   try {
@@ -65,11 +67,18 @@ function loadSavedROI(): GridROI {
       p.w >= 0.12 &&
       p.h >= 0.12
     ) {
+      const topInset =
+        typeof p.topInset === 'number' && Number.isFinite(p.topInset)
+          ? Math.max(0, Math.min(0.32, p.topInset))
+          : DEFAULT_GRID_ROI.topInset ?? 0;
+      const x = Math.max(0, Math.min(0.88, p.x));
+      const y = Math.max(0, Math.min(0.88, p.y));
       return {
-        x: Math.max(0, Math.min(0.88, p.x)),
-        y: Math.max(0, Math.min(0.88, p.y)),
-        w: Math.max(0.12, Math.min(1 - p.x, p.w)),
-        h: Math.max(0.12, Math.min(1 - p.y, p.h)),
+        x,
+        y,
+        w: Math.max(0.12, Math.min(1 - x, p.w)),
+        h: Math.max(0.12, Math.min(1 - y, p.h)),
+        topInset,
       };
     }
   } catch {
@@ -366,31 +375,43 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
       const H = canvas.height;
       ctx.clearRect(0, 0, W, H);
 
-      const rx = activeRoi.x * W;
-      const ry = activeRoi.y * H;
-      const rw = activeRoi.w * W;
-      const rh = activeRoi.h * H;
+      const toPx = (rx: number, ry: number) => {
+        const pt = roiCellPointToNormalized(activeRoi, rx, ry);
+        return { x: pt.x * W, y: pt.y * H };
+      };
 
-      // ROI outer box
-      ctx.strokeStyle = calibrating ? '#f4be4f' : 'rgba(244, 190, 79, 0.72)';
+      // ROI outer trapezoid (reduces to rectangle when topInset === 0)
+      const tl = toPx(0, 0);
+      const tr = toPx(1, 0);
+      const br = toPx(1, 1);
+      const bl = toPx(0, 1);
+      ctx.beginPath();
+      ctx.moveTo(tl.x, tl.y);
+      ctx.lineTo(tr.x, tr.y);
+      ctx.lineTo(br.x, br.y);
+      ctx.lineTo(bl.x, bl.y);
+      ctx.closePath();
+      ctx.strokeStyle = calibrating ? '#f4be4f' : 'rgba(244, 190, 79, 0.78)';
       ctx.lineWidth = calibrating ? 2.5 : 1.5;
-      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.stroke();
 
-      // 4x6 grid lines
-      ctx.strokeStyle = 'rgba(244, 190, 79, 0.30)';
+      // 4x6 perspective grid lines
+      ctx.strokeStyle = 'rgba(244, 190, 79, 0.34)';
       ctx.lineWidth = 1;
       for (let c = 1; c < GRID_COLS; c++) {
-        const x = rx + (rw * c) / GRID_COLS;
+        const pTop = toPx(c / GRID_COLS, 0);
+        const pBot = toPx(c / GRID_COLS, 1);
         ctx.beginPath();
-        ctx.moveTo(x, ry);
-        ctx.lineTo(x, ry + rh);
+        ctx.moveTo(pTop.x, pTop.y);
+        ctx.lineTo(pBot.x, pBot.y);
         ctx.stroke();
       }
       for (let r = 1; r < GRID_ROWS; r++) {
-        const y = ry + (rh * r) / GRID_ROWS;
+        const pLeft = toPx(0, r / GRID_ROWS);
+        const pRight = toPx(1, r / GRID_ROWS);
         ctx.beginPath();
-        ctx.moveTo(rx, y);
-        ctx.lineTo(rx + rw, y);
+        ctx.moveTo(pLeft.x, pLeft.y);
+        ctx.lineTo(pRight.x, pRight.y);
         ctx.stroke();
       }
 
@@ -404,8 +425,9 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
           (filter === 'top' && (m.reward === 'heart' || m.reward === 'tome'));
         if (!visible) continue;
 
-        const cx = rx + m.rx * rw;
-        const cy = ry + m.ry * rh;
+        const pt = toPx(m.rx, m.ry);
+        const cx = pt.x;
+        const cy = pt.y;
         const meta = REWARD_META[m.reward];
         const radius = m.reward === 'heart' ? 14 : m.reward === 'tome' ? 12 : 10;
 
@@ -667,7 +689,7 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
       setReplayUrl(null);
     }
 
-    const demoRoi: GridROI = { x: 0.08, y: 0.12, w: 0.84, h: 0.76 };
+    const demoRoi: GridROI = { x: 0.08, y: 0.12, w: 0.84, h: 0.76, topInset: 0 };
     setRoi(demoRoi);
     setDemoRunning(true);
     setStatusMsg('Демо-режим: 2,5 с показ наград → авто-распознавание → 7 раундов тасовки с живым трекингом.');
@@ -939,12 +961,11 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
       return;
     }
 
-    // Если клик внутри ROI — красим соответствующую ячейку выбранной кистью
-    if (nx >= roi.x && nx <= roi.x + roi.w && ny >= roi.y && ny <= roi.y + roi.h) {
-      const rx = (nx - roi.x) / roi.w;
-      const ry = (ny - roi.y) / roi.h;
-      const col = Math.max(0, Math.min(GRID_COLS - 1, Math.floor(rx * GRID_COLS)));
-      const row = Math.max(0, Math.min(GRID_ROWS - 1, Math.floor(ry * GRID_ROWS)));
+    // Если клик внутри трапеции ROI — красим соответствующую ячейку выбранной кистью
+    const hit = normalizedToRoiCellPoint(roi, nx, ny);
+    if (hit) {
+      const col = Math.max(0, Math.min(GRID_COLS - 1, Math.floor(hit.rx * GRID_COLS)));
+      const row = Math.max(0, Math.min(GRID_ROWS - 1, Math.floor(hit.ry * GRID_ROWS)));
       handlePaintCell(row * GRID_COLS + col);
     }
   };
@@ -961,6 +982,7 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
       y: Math.min(sy, ny),
       w: Math.max(0.12, Math.abs(nx - sx)),
       h: Math.max(0.12, Math.abs(ny - sy)),
+      topInset: roi.topInset ?? DEFAULT_GRID_ROI.topInset ?? 0,
     };
     setRoi(nextRoi);
   };
@@ -1399,6 +1421,59 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
                 }`}
               />
             </div>
+
+            {/* Compact perspective calibration bar (when video/replay active or calibrating) */}
+            {!demoRunning && (streamActive || replayUrl || calibrating) && (
+              <div
+                className="t-panel px-2.5 py-2 flex flex-wrap items-center gap-2.5 border"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                <label
+                  htmlFor="shuffle-roi-perspective"
+                  className="text-xs font-bold shrink-0"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Перспектива
+                </label>
+                <input
+                  id="shuffle-roi-perspective"
+                  name="topInset"
+                  type="range"
+                  min={0}
+                  max={0.28}
+                  step={0.005}
+                  value={roi.topInset ?? 0}
+                  onChange={(e) => {
+                    const nextInset = parseFloat(e.target.value);
+                    const nextRoi: GridROI = { ...roi, topInset: nextInset };
+                    setRoi(nextRoi);
+                    saveROI(nextRoi);
+                  }}
+                  aria-label="Перспектива сетки 4×6"
+                  className="flex-1 min-w-[100px] accent-[#f4be4f]"
+                />
+                <span className="text-xs font-mono w-10 text-right shrink-0" style={{ color: 'var(--text-main)' }}>
+                  {((roi.topInset ?? 0) * 100).toFixed(0)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRoi(DEFAULT_GRID_ROI);
+                    saveROI(DEFAULT_GRID_ROI);
+                    setStatusMsg('Установлена калибровка 16:9 для Dota 2 («ИГРА В ЯЩИКИ»).');
+                  }}
+                  className="px-2.5 py-1 min-h-[44px] sm:min-h-[28px] text-xs font-bold t-pill cursor-pointer border shrink-0"
+                  style={{
+                    background: 'var(--bg-page)',
+                    borderColor: 'var(--border-strong)',
+                    color: '#f4be4f',
+                  }}
+                  title="Сбросить рамку и перспективу на измеренные координаты 16:9 Dota 2"
+                >
+                  16:9 Dota 2
+                </button>
+              </div>
+            )}
 
             {/* Slow-mo Replay Controls */}
             {replayUrl && !demoRunning && (

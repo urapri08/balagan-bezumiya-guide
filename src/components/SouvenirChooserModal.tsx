@@ -89,8 +89,13 @@ export function SouvenirChooserModal({
   const selectableCandidates = useMemo(() => {
     const seen = new Set<string>();
     const list: Array<{ id: string; img: string }> = [];
-    for (const s of [...personalPool, ...sharedPool]) {
-      if (ownedSet.has(s.id) || seen.has(s.id)) continue;
+    for (const s of [
+      ...personalPool,
+      ...sharedPool,
+      RANDOM_AFFIX_CHOICES[RANDOM_AFFIX_RARE_ID],
+      RANDOM_AFFIX_CHOICES[RANDOM_AFFIX_LEGENDARY_ID],
+    ]) {
+      if (!s || !s.img || ownedSet.has(s.id) || seen.has(s.id)) continue;
       seen.add(s.id);
       list.push({ id: s.id, img: s.img });
     }

@@ -382,7 +382,7 @@ test('computeHeroAdvisor switches pinned boot cleanly for mixed/hybrid archetype
       ...emptyLoadout(),
       souvenirs: ['taraks-triune-orb'],
     }).recommendedItems[0].entry.id,
-    'guardian-greaves'
+    'force-boots'
   );
 
   assert.equal(
@@ -397,7 +397,7 @@ test('computeHeroAdvisor switches pinned boot cleanly for mixed/hybrid archetype
       ...emptyLoadout(),
       souvenirs: ['dragon-wings'],
     }).recommendedItems[0].entry.id,
-    'guardian-greaves'
+    'force-boots'
   );
 
   assert.equal(
@@ -412,7 +412,7 @@ test('computeHeroAdvisor switches pinned boot cleanly for mixed/hybrid archetype
       ...emptyLoadout(),
       souvenirs: ['bandits-net'],
     }).recommendedItems[0].entry.id,
-    'guardian-greaves'
+    'force-boots'
   );
 
   assert.equal(
@@ -442,7 +442,7 @@ test('computeHeroAdvisor switches pinned boot cleanly for mixed/hybrid archetype
       ...emptyLoadout(),
       souvenirs: ['starcallers-sight'],
     }).recommendedItems[0].entry.id,
-    'guardian-greaves'
+    'force-boots'
   );
 
   assert.equal(
@@ -457,7 +457,7 @@ test('computeHeroAdvisor switches pinned boot cleanly for mixed/hybrid archetype
       ...emptyLoadout(),
       souvenirs: ['dimensional-blade'],
     }).recommendedItems[0].entry.id,
-    'guardian-greaves'
+    'treads-of-ermacor'
   );
 
   // Sniper prefers treads-of-ermacor by default, but switches to berserkers-sabatons if phase-boots is already owned
@@ -724,6 +724,105 @@ test('AUD-MED-04: pinned #1 upgraded boot score is >= #2 item score across all 3
       assert.ok(first.score <= 100, `${hero.id}: pinned boot score must not exceed 100`);
     }
   }
+});
+
+test('Boots Redesign: V03/V04 pool invariant and zero contradictory reason copy across all 31 heroes & archetypes', () => {
+  for (const hero of HEROES) {
+    const guide = ALL_GUIDES[hero.id];
+    const allowedCraftable = new Set(getHeroCraftableItemIds(hero.id, guide));
+    const scenarios = [
+      { label: 'default', loadout: emptyLoadout() },
+      { label: 'planB', loadout: { ...emptyLoadout(), souvenirs: ['shopkeepers-favor'] } },
+      ...guide.archetypes.map((a) => ({
+        label: a.id,
+        loadout: { ...emptyLoadout(), souvenirs: [a.souvenirId] },
+      })),
+    ];
+
+    for (const sc of scenarios) {
+      const res = computeHeroAdvisor(guide, sc.loadout);
+      const first = res.recommendedItems[0];
+      assert.equal(first.isPinnedBoot, true, `${hero.id}:${sc.label} missing pinned boot`);
+      assert.ok(
+        allowedCraftable.has(first.entry.id),
+        `${hero.id}:${sc.label} pinned boot ${first.entry.id} outside truth_7041 shopPool`
+      );
+      // Reason coherence checks
+      assert.ok(
+        !first.reason.includes('для стрелков и керри'),
+        `${hero.id}:${sc.label} stale treads effect copy in reason: ${first.reason}`
+      );
+      if (first.entry.id === 'berserkers-sabatons') {
+        assert.ok(
+          !first.reason.includes('магической/поддерживающей'),
+          `${hero.id}:${sc.label} contradictory caster copy on sabatons`
+        );
+      }
+    }
+  }
+});
+
+test('Boots Redesign: Dark Seer, Void Spirit, Dazzle, Invoker, Lina & hybrid non-pollution', () => {
+  const bootOf = (heroId, souvenirs = [], items = [], components = {}) =>
+    computeHeroAdvisor(ALL_GUIDES[heroId], {
+      ...emptyLoadout(),
+      souvenirs,
+      items,
+      components,
+    }).recommendedItems[0].entry.id;
+
+  // Dark Seer
+  assert.equal(bootOf('dark_seer', ['pocket-mirror']), 'treads-of-ermacor');
+  assert.equal(bootOf('dark_seer', ['quantum-knuckles']), 'treads-of-ermacor');
+  assert.equal(bootOf('dark_seer', ['pocket-mirror', 'damathryx-belt']), 'treads-of-ermacor');
+  assert.equal(bootOf('dark_seer', ['damathryx-belt']), 'boots-of-bearing');
+  assert.equal(bootOf('dark_seer', ['ishkafels-kaleidoscope']), 'force-boots');
+
+  // Void Spirit (all 4 archetypes + hybrid)
+  for (const s of ['dimensional-blade', 'aether-echoes', 'reverberating-gloves', 'rift-aid-kit']) {
+    assert.equal(bootOf('void_spirit', [s]), 'treads-of-ermacor', `void_spirit:${s}`);
+  }
+  assert.equal(bootOf('void_spirit', ['reverberating-gloves', 'rift-aid-kit']), 'treads-of-ermacor');
+
+  // Dazzle
+  assert.equal(bootOf('dazzle', ['hexbloom-orchid']), 'treads-of-ermacor');
+  assert.equal(bootOf('dazzle', ['dezun-charm']), 'guardian-greaves');
+  assert.equal(bootOf('dazzle', ['gravediggers-cloak']), 'guardian-greaves');
+
+  // Hybrids non-pollution
+  assert.equal(bootOf('invoker', ['gasters-focusing-lens', 'taraks-triune-orb']), 'treads-of-ermacor');
+  assert.equal(bootOf('lina', ['brightest-core', 'dragon-wings']), 'treads-of-ermacor');
+});
+
+test('Boots Redesign: Melee/Ranged, Tank differentiation & component continuity', () => {
+  const bootOf = (heroId, souvenirs = [], items = [], components = {}) =>
+    computeHeroAdvisor(ALL_GUIDES[heroId], {
+      ...emptyLoadout(),
+      souvenirs,
+      items,
+      components,
+    }).recommendedItems[0].entry.id;
+
+  // Melee Slippers vs Treads vs Greaves vs Force Boots
+  assert.equal(bootOf('kez'), 'slippers-of-the-abyss');
+  assert.equal(bootOf('spirit_breaker', ['frenzied-whistle']), 'slippers-of-the-abyss');
+  assert.equal(bootOf('marci', ['tempest-wraps']), 'slippers-of-the-abyss');
+  assert.equal(bootOf('axe'), 'treads-of-ermacor');
+  assert.equal(bootOf('mars', ['colosseum']), 'treads-of-ermacor');
+  assert.equal(bootOf('ursa', ['rampage-paws']), 'treads-of-ermacor');
+  assert.equal(bootOf('troll_warlord', ['hypnotic-salts']), 'treads-of-ermacor');
+  assert.equal(bootOf('dawnbreaker', ['pulsar-explosion']), 'guardian-greaves');
+  assert.equal(bootOf('timbersaw', ['warped-saw']), 'force-boots');
+  assert.equal(bootOf('crystal_maiden', ['arctic-coat']), 'force-boots');
+  assert.equal(bootOf('techies', ['cluster-charge']), 'force-boots');
+
+  // Component continuity & Boots of Speed non-trap
+  assert.equal(bootOf('dark_seer', ['pocket-mirror'], [], { 'Boots of Speed': 1 }), 'treads-of-ermacor');
+  assert.equal(bootOf('invoker', ['taraks-triune-orb'], ['power-treads']), 'treads-of-ermacor');
+  assert.equal(
+    bootOf('dazzle', ['dezun-charm'], ['power-treads'], { Mekansm: 1 }),
+    'guardian-greaves'
+  );
 });
 
 test('Wave 2 #5 compareAffixChoices: higher grade beats lower grade, top gets BEST, dedupes identical pairs', () => {

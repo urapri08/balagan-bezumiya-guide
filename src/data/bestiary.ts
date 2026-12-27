@@ -16,11 +16,76 @@ export interface BestiaryEntry {
 }
 
 /**
- * Проверенный бестиарий из 27 врагов, капитанов и мини-боссов «Балагана безумия»
- * (данные battlepass.ru/dota2/temnyy-karnaval/balagan-bezumiya/raundy, патч 7.42a).
+ * Проверенный бестиарий из 33 врагов, капитанов и мини-боссов «Балагана безумия»
+ * (данные battlepass.ru/dota2/temnyy-karnaval/balagan-bezumiya/raundy и реплеев патча 7.42a).
  * Указано базовое HP (на высоких сложностях здоровье врагов масштабируется).
  */
 export const BESTIARY: BestiaryEntry[] = [
+  {
+    id: 'gutbuster',
+    nameRu: 'Надрыватель животиков',
+    nameEn: 'Gutbuster',
+    factions: ['Клоуны'],
+    role: 'Мини-босс',
+    hp: 33000,
+    attackType: 'ближний бой',
+    rounds: [12],
+    abilities: ['Belly Flop', 'Smash'],
+    img: './assets/captains/gutbuster.webp',
+    tactic: 'Тяжёлый мини-босс 12-го раунда с огромным запасом HP: прыгает на область с мощным ударом (Belly Flop) — выходите из точки приземления сразу при замахе и не стойте плотной группой.',
+  },
+  {
+    id: 'bullfrog',
+    nameRu: 'Лягушка-бык',
+    nameEn: 'Bullfrog',
+    factions: ['Лягушки'],
+    role: 'Мини-босс',
+    hp: 26500,
+    attackType: 'ближний бой',
+    rounds: [11],
+    abilities: ['Stomp', 'Leap'],
+    img: './assets/captains/bullfrog.webp',
+    tactic: 'Массивный мини-босс 11-го раунда с сериями оглушений (0,9 и 1,4 с) и тяжёлыми ударами — держите Black King Bar или диспел, не стойте вплотную при приземлении.',
+  },
+  {
+    id: 'festering-jester',
+    nameRu: 'Гнилой юморист',
+    nameEn: 'Festering Jester',
+    factions: ['Вселенские ужасы'],
+    role: 'Мини-босс',
+    hp: 21300,
+    attackType: 'способности',
+    rounds: [11, 13],
+    abilities: ['Decay', 'Tombstone'],
+    img: './assets/captains/festering-jester.webp',
+    tactic: 'Крадёт 15 силы на 20 с через Decay и поднимает зомби — не стакайтесь в одном круге, быстро сносите надгробие и держите вампиризм/барьеры.',
+  },
+  {
+    id: 'time-out-of-space',
+    nameRu: 'Время вне пространства',
+    nameEn: 'The Time Out of Space',
+    factions: ['Вселенские ужасы'],
+    role: 'Мини-босс',
+    hp: 18500,
+    attackType: 'способности',
+    rounds: [12],
+    abilities: ['Time Zone', 'Time Walk'],
+    img: './assets/captains/time-out-of-space.webp',
+    tactic: 'Ставит купол Time Zone, замедляющий бег, атаки и перезарядку способностей на 50%. Выходите из зоны сразу рывком/Force Staff или пережидайте под BKB.',
+  },
+  {
+    id: 'mane-attraction',
+    nameRu: 'Гордый хищник',
+    nameEn: 'Mane Attraction',
+    factions: ['Клоуны'],
+    role: 'Мини-босс',
+    hp: 15000,
+    attackType: 'ближний бой',
+    rounds: [11],
+    abilities: ['Onslaught', 'Trample'],
+    img: './assets/captains/mane-attraction.webp',
+    tactic: 'Делает два быстрых рывка Onslaught подряд и топчет область Trample — уходите с линии разбега вбок и не прижимайтесь к краю арены.',
+  },
   {
     id: 'gaoler',
     nameRu: 'Надзиратель',
@@ -44,7 +109,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [8],
     abilities: ['Bone Ball', 'Walrus Kick'],
-    img: './assets/captains/tusk_vert.webp',
+    img: './assets/captains/rolling-revenant.webp',
     tactic: 'Вкатывается в команду через Bone Ball и отбрасывает Walrus Kick — не прижимайтесь к стене и уходите с линии разгона.',
   },
   {
@@ -70,7 +135,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [7],
     abilities: ['Belly Flop'],
-    img: './assets/captains/gutbuster.webp',
+    img: './assets/captains/putriped.webp',
     tactic: 'Тяжёлый капитан 7-го раунда: прыгает на область (Belly Flop) с сильным уроном по площади — выходите из зоны приземления сразу при анимации.',
   },
   {
@@ -85,6 +150,19 @@ export const BESTIARY: BestiaryEntry[] = [
     abilities: ['Jack-in-the-Box', 'Arrow Barrage'],
     img: './assets/captains/bow-zo.webp',
     tactic: 'Засыпает арену веером стрел (Arrow Barrage) и ставит ловушки Jack-in-the-Box. Смещайтесь вбок от линии залпа и фокусируйте его первым.',
+  },
+  {
+    id: 'silk-spinner',
+    nameRu: 'Шелкопрядица',
+    nameEn: 'Silk Spinner',
+    factions: ['Вселенские ужасы'],
+    role: 'Мини-босс',
+    hp: 3850,
+    attackType: 'ближний бой',
+    rounds: [7],
+    abilities: ['Incapacitating Bite', 'Spawn Spiderlings'],
+    img: './assets/captains/silk-spinner.webp',
+    tactic: 'Укус накладывает 40% промахов и замедление, а паучата быстро окружают команду — держите АоЕ-зачистку, точность (MKB/Bloodthorn) или диспел.',
   },
   {
     id: 'roastmaster',
@@ -109,7 +187,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [6],
     abilities: ['Boundless Strike', 'Tree Dance', 'Primal Spring'],
-    img: './assets/captains/clown-face.webp',
+    img: './assets/captains/pierrot-primate.webp',
     tactic: 'Прыгает по арене (Tree Dance / Primal Spring) и оглушает линией Boundless Strike. Не стойте всей командой на одной прямой.',
   },
   {
@@ -122,7 +200,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [12],
     abilities: [],
-    img: './assets/captains/theme-frogs.webp',
+    img: './assets/captains/siren.webp',
     tactic: 'Плотный боец ближнего боя из позднего 12-го раунда: держите дистанцию стрелками и быстро заливайте по области.',
   },
   {
@@ -135,7 +213,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [6, 11, 12],
     abilities: ['Submerge', 'Emerge'],
-    img: './assets/captains/theme-frogs.webp',
+    img: './assets/captains/murklurk.webp',
     tactic: 'Уходит под землю (Submerge) и выныривает прямо под героями (Emerge). Не тратьте ультимейты в момент погружения и следите за точкой выхода.',
   },
   {
@@ -148,7 +226,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'дальний бой',
     rounds: [7],
     abilities: ['Pie Launch'],
-    img: './assets/captains/theme-clowns.webp',
+    img: './assets/captains/tartillery.webp',
     tactic: 'Артиллерийский клоун 7-го раунда: обстреливает зоны издалека (Pie Launch) — быстро выходите из кругов и добирайтесь до него в тыл.',
   },
   {
@@ -174,7 +252,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'способности',
     rounds: [3, 12],
     abilities: ['Smash'],
-    img: './assets/captains/clown-face.webp',
+    img: './assets/captains/buffoon.webp',
     tactic: 'Бьёт тяжёлым Smash по зоне — не стойте вплотную при замахе и фокусируйте в 3-м раунде до накопления толпы.',
   },
   {
@@ -200,7 +278,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [3],
     abilities: ['Impale', 'Summon Zealots'],
-    img: './assets/captains/broodmother_vert.webp',
+    img: './assets/captains/skewer-scarab.webp',
     tactic: 'Оглушает линией шипов (Impale) и призывает помощников (Summon Zealots). Не стойте в линию и быстро закрывайте его до повторного призыва.',
   },
   {
@@ -213,7 +291,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'дальний бой',
     rounds: [3],
     abilities: ['Strike'],
-    img: './assets/captains/theme-cosmic.webp',
+    img: './assets/captains/tendril-of-beyond.webp',
     tactic: 'Стационарная/дальняя угроза 3-го раунда (Strike) — сносите щупальца по краям арены, чтобы не получать лишний урон во время манёвров.',
   },
   {
@@ -226,7 +304,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'дальний бой',
     rounds: [6, 12],
     abilities: ['Whoopie Blast'],
-    img: './assets/captains/theme-clowns.webp',
+    img: './assets/captains/gasbag.webp',
     tactic: 'Выпускает взрывную волну Whoopie Blast — держите среднюю дистанцию и не сбивайтесь в одну точку.',
   },
   {
@@ -265,7 +343,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [1, 3, 6, 11, 12],
     abilities: ['Acid Burst'],
-    img: './assets/captains/theme-cosmic.webp',
+    img: './assets/captains/blob-lobber.webp',
     tactic: 'Оставляет кислотный всплеск (Acid Burst) — не стойте на одном месте в ближнем бою при зачистке пачки.',
   },
   {
@@ -278,7 +356,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'дальний бой',
     rounds: [2, 11, 12],
     abilities: [],
-    img: './assets/captains/theme-clowns.webp',
+    img: './assets/captains/crowdworker.webp',
     tactic: 'Стрелки поддержки на флангах: быстро падают от любого АоЕ-урона, но больно бьют, если их игнорировать.',
   },
   {
@@ -304,7 +382,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [8],
     abilities: [],
-    img: './assets/captains/theme-frogs.webp',
+    img: './assets/captains/croaker.webp',
     tactic: 'Массовые бойцы 8-го раунда — заливаются прорубанием, цепной молнией или АоЕ-способностями.',
   },
   {
@@ -317,7 +395,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [1, 6, 7, 11],
     abilities: [],
-    img: './assets/captains/theme-clowns.webp',
+    img: './assets/captains/wisecracker.webp',
     tactic: 'Усиленный клоун ближнего боя в пачках волн — хорошо пробивается любым уроном по площади.',
   },
   {
@@ -330,7 +408,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'дальний бой',
     rounds: [1, 6, 7, 11, 12],
     abilities: ['Bubble Cannon'],
-    img: './assets/captains/theme-frogs.webp',
+    img: './assets/captains/amphibimage.webp',
     tactic: 'Стреляет пузырями Bubble Cannon издалека — не стойте на линии пролёта снарядов и подбирайте их в первую очередь.',
   },
   {
@@ -343,7 +421,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [1, 2, 3, 4, 6, 7, 8, 9, 11, 12],
     abilities: [],
-    img: './assets/captains/theme-cosmic.webp',
+    img: './assets/captains/cosmic-horror.webp',
     tactic: 'Базовый крип фракции Вселенских ужасов (появляется в ранних раундах со сложности «Остряк»).',
   },
   {
@@ -356,7 +434,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [1, 2, 3, 4, 6, 7, 8, 9, 11, 12],
     abilities: [],
-    img: './assets/captains/theme-frogs.webp',
+    img: './assets/captains/hoplite.webp',
     tactic: 'Базовый крип фракции Лягушек — быстро окружает в больших волнах, закрывается АоЕ.',
   },
   {
@@ -369,7 +447,7 @@ export const BESTIARY: BestiaryEntry[] = [
     attackType: 'ближний бой',
     rounds: [1, 2, 3, 4, 6, 7, 8, 9, 11, 12],
     abilities: [],
-    img: './assets/captains/theme-clowns.webp',
+    img: './assets/captains/punchliners.webp',
     tactic: 'Базовый массовый крип фракции Клоунов — главный источник зарядов и вампиризма в волнах.',
   },
 ];

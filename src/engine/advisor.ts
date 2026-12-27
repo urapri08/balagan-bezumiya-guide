@@ -124,21 +124,7 @@ const KNOWN_COMPONENT_COSTS: Record<string, number> = {
   'Mask of Madness': 1800,
 };
 
-const CASTER_HINT_ITEMS = [
-  'octarine-core',
-  'bloodstone',
-  'timeless-relic',
-  'wind-waker',
-  'arcane-blink',
-  'yasha-and-kaya',
-  'kaya-and-sange',
-  'shivas-guard',
-  'pipe',
-  'arcanists-armor',
-  'crimson-guard',
-] as const;
-
-const CARRY_HINT_ITEMS = [
+const ATTACK_ITEMS = new Set<string>([
   'greater-crit',
   'mjollnir',
   'bfury',
@@ -146,40 +132,132 @@ const CARRY_HINT_ITEMS = [
   'desolator',
   'ballista',
   'hurricane-pike',
-  'satanic',
   'monkey-king-bar',
   'hydras-breath',
   'bloodthorn',
-  'power-treads',
-  'phase-boots',
-] as const;
+  'devastator',
+  'khanda',
+  'satanic',
+  'moon-shard',
+  'sange-and-yasha',
+  'manta',
+]);
 
-const CASTER_BOOT_PRIORITY = [
-  'guardian-greaves',
-  'boots-of-bearing',
-  'force-boots',
-  'treads-of-ermacor',
-  'berserkers-sabatons',
-  'slippers-of-the-abyss',
-] as const;
+const SPELL_ITEMS = new Set<string>([
+  'octarine-core',
+  'timeless-relic',
+  'kaya-and-sange',
+  'yasha-and-kaya',
+  'bloodstone',
+  'wind-waker',
+  'arcane-blink',
+  'gungir',
+  'telescope',
+  'aether-lens',
+  'force-staff',
+  'vermillion-robe',
+]);
 
-const CARRY_BOOT_PRIORITY_TREADS = [
-  'treads-of-ermacor',
-  'berserkers-sabatons',
-  'slippers-of-the-abyss',
-  'force-boots',
-  'guardian-greaves',
-  'boots-of-bearing',
-] as const;
+const SUPPORT_ITEMS = new Set<string>([
+  'caduceus',
+  'paladin-sword',
+  'pipe',
+  'arcanists-armor',
+  'ristuls-devotion',
+  'mekansm',
+  'wand-of-the-brine',
+]);
 
-const CARRY_BOOT_PRIORITY_PHASE = [
-  'berserkers-sabatons',
+const TANK_ITEMS = new Set<string>([
+  'assault',
+  'shivas-guard',
+  'crimson-guard',
+  'radiance',
+  'overwhelming-blink',
+  'giants-ring',
+  'skadi',
+  'minotaur-horn',
+  'black-king-bar',
+]);
+
+const MELEE_HEROES = new Set<string>([
+  'legion_commander',
+  'kez',
+  'marci',
+  'kunkka',
+  'mars',
+  'timbersaw',
+  'axe',
+  'void_spirit',
+  'dawnbreaker',
+  'ursa',
+  'largo',
+  'spirit_breaker',
+  'dark_seer',
+]);
+
+const ATTR_SCALE_HEROES = new Set<string>(['void_spirit', 'dark_seer', 'ursa']);
+const MANA_SCALE_HEROES = new Set<string>(['crystal_maiden', 'techies', 'timbersaw']);
+const MS_SCALE_HEROES = new Set<string>(['spirit_breaker']);
+const BUILTIN_SUSTAIN_BRAWLERS = new Set<string>([
+  'legion_commander',
+  'dawnbreaker',
+  'troll_warlord',
+  'kunkka',
+]);
+const NO_ATTACK_TANKS = new Set<string>(['axe', 'timbersaw', 'largo']);
+const AS_CAPPED_HEROES = new Set<string>(['troll_warlord']);
+
+const BOOT_TIE_BREAK_ORDER: readonly string[] = [
   'treads-of-ermacor',
-  'slippers-of-the-abyss',
   'force-boots',
   'guardian-greaves',
+  'slippers-of-the-abyss',
+  'berserkers-sabatons',
   'boots-of-bearing',
-] as const;
+];
+
+const UPGRADED_BASE_BOOT_NAMES = new Set<string>([
+  'Power Treads',
+  'Phase Boots',
+  'Arcane Boots',
+  'Tranquil Boots',
+]);
+
+const MAJOR_BOOT_COMPONENT_NAMES = new Set<string>([
+  'Vambrace',
+  'Armlet of Mordiggian',
+  'Mekansm',
+  'Force Staff',
+  'Aether Lens',
+  'Mask of Madness',
+  'Drum of Endurance',
+  'Talisman of Evasion',
+  'Buckler',
+]);
+
+export type BootRuleMode = 'active' | 'default' | 'planB';
+
+export interface BootBuildProfile {
+  attackRatio: number;
+  spellRatio: number;
+  supportRatio: number;
+  tankRatio: number;
+  effectiveMelee: boolean;
+  isSupportRole: boolean;
+  hasSummonOrAuraTempo: boolean;
+  hasSatanicRule: boolean;
+  hasSkadiOrShard: boolean;
+  hasSugarsnaps: boolean;
+}
+
+export interface BootSelectionResult {
+  bootId: string | null;
+  profile: BootBuildProfile;
+  wonByComponents: boolean;
+  wonByExplicitRule: boolean;
+  explicitReason: string | null;
+}
 
 export function getOwnedComponents(loadout: RunLoadout): Record<string, number> {
   const result: Record<string, number> = {};
@@ -406,35 +484,306 @@ function formatOwnedPartNames(names: string[]): string {
     .join(', ');
 }
 
-function classifyBuildProfile(
+function computeBootBuildProfile(
   guide: Pick<Wave1HeroGuide, 'heroId'>,
-  activeRuleSets: Array<Pick<ArchetypeRule, 'keyItems'>>
-): { casterScore: number; carryScore: number; isCaster: boolean; hasPhaseHint: boolean } {
+  activeRuleSets: Array<Pick<ArchetypeRule, 'keyItems'>>,
+  pickedSouvenirs: Set<string>,
+  ownedItems: Set<string>
+): BootBuildProfile {
   const hero = HEROES_BY_ID.get(guide.heroId);
-  let casterScore =
-    hero?.role === 'Поддержка / Лечение' || hero?.role === 'Маг / Урон по области' ? 80 : 0;
-  let carryScore = 0;
-  let hasPhaseHint = false;
+  let atk = 0;
+  let spl = 0;
+  let sup = 0;
+  let tnk = 0;
+  let hasBfury = false;
+  let hasHydras = false;
+  let hasSummonOrAuraTempo = false;
+  let hasSatanicRule = false;
+  let hasSkadiOrShard = ownedItems.has('skadi') || ownedItems.has('aghanims-shard');
 
   for (const rs of activeRuleSets) {
-    for (const k of CASTER_HINT_ITEMS) {
-      const rule = rs.keyItems[k];
-      if (rule) casterScore += rule.score;
-    }
-    for (const k of CARRY_HINT_ITEMS) {
-      const rule = rs.keyItems[k];
-      if (rule) carryScore += rule.score;
-    }
-    if (rs.keyItems['phase-boots']) {
-      hasPhaseHint = true;
+    for (const [itemId, rule] of Object.entries(rs.keyItems)) {
+      if (!rule) continue;
+      if (ATTACK_ITEMS.has(itemId)) atk += rule.score;
+      else if (SPELL_ITEMS.has(itemId)) spl += rule.score;
+      else if (SUPPORT_ITEMS.has(itemId)) sup += rule.score;
+      else if (TANK_ITEMS.has(itemId)) tnk += rule.score;
+
+      if (itemId === 'bfury') hasBfury = true;
+      if (itemId === 'hydras-breath') hasHydras = true;
+      if (itemId === 'book-of-the-dead' || itemId === 'ristuls-devotion') {
+        hasSummonOrAuraTempo = true;
+      }
+      if (itemId === 'satanic') hasSatanicRule = true;
+      if (itemId === 'skadi' || itemId === 'aghanims-shard') hasSkadiOrShard = true;
     }
   }
 
+  const total = Math.max(1, atk + spl + sup + tnk);
+  const effectiveMelee =
+    MELEE_HEROES.has(guide.heroId) ||
+    (guide.heroId === 'troll_warlord' && hasBfury && !hasHydras);
+
   return {
-    casterScore,
-    carryScore,
-    isCaster: casterScore > carryScore,
-    hasPhaseHint,
+    attackRatio: atk / total,
+    spellRatio: spl / total,
+    supportRatio: sup / total,
+    tankRatio: tnk / total,
+    effectiveMelee,
+    isSupportRole: hero?.role === 'Поддержка / Лечение',
+    hasSummonOrAuraTempo,
+    hasSatanicRule,
+    hasSkadiOrShard,
+    hasSugarsnaps: pickedSouvenirs.has('sugarsnaps'),
+  };
+}
+
+function baseBootHintScore(
+  bootId: string,
+  rs: Pick<ArchetypeRule, 'keyItems'>
+): number {
+  if (bootId === 'treads-of-ermacor') return rs.keyItems['power-treads']?.score ?? 0;
+  if (bootId === 'berserkers-sabatons' || bootId === 'slippers-of-the-abyss') {
+    return rs.keyItems['phase-boots']?.score ?? 0;
+  }
+  if (bootId === 'guardian-greaves') return rs.keyItems['arcane-boots']?.score ?? 0;
+  if (bootId === 'boots-of-bearing') return rs.keyItems['tranquil-boots']?.score ?? 0;
+  return 0;
+}
+
+function computeComponentAxisScore(
+  bootId: string,
+  ownedComponents: Record<string, number>,
+  ownedItems: Set<string>
+): { axis4: number; ownedCost: number } {
+  const item = ITEMS[bootId];
+  if (!item) return { axis4: 0, ownedCost: 0 };
+  const status = getItemBuildStatus(item, ownedComponents, ownedItems);
+  if (status.ownedCount === 0) return { axis4: 0, ownedCost: 0 };
+
+  let compPts = 0;
+  for (const part of status.parts) {
+    if (!part.owned) continue;
+    if (UPGRADED_BASE_BOOT_NAMES.has(part.name)) compPts += 28;
+    else if (MAJOR_BOOT_COMPONENT_NAMES.has(part.name)) compPts += 22;
+    else if (part.name === 'Boots of Speed') compPts += 4;
+    else compPts += 8;
+  }
+
+  const costRatio = status.totalCost > 0 ? status.ownedCost / status.totalCost : 0;
+  return {
+    axis4: Math.min(44, compPts) + costRatio * 10,
+    ownedCost: status.ownedCost,
+  };
+}
+
+export function evaluateBestUpgradedBoot(
+  guide: Pick<Wave1HeroGuide, 'heroId' | 'itemIds'>,
+  activeRuleSets: Array<Pick<ArchetypeRule, 'keyItems'>>,
+  ownedComponents: Record<string, number>,
+  ownedItems: Set<string>,
+  options?: { ruleMode?: BootRuleMode; pickedSouvenirs?: Set<string> }
+): BootSelectionResult {
+  const ruleMode: BootRuleMode = options?.ruleMode ?? 'default';
+  const pickedSouvenirs = options?.pickedSouvenirs ?? new Set<string>();
+  const profile = computeBootBuildProfile(guide, activeRuleSets, pickedSouvenirs, ownedItems);
+
+  if (UPGRADED_BOOT_IDS.some((id) => ownedItems.has(id))) {
+    return {
+      bootId: null,
+      profile,
+      wonByComponents: false,
+      wonByExplicitRule: false,
+      explicitReason: null,
+    };
+  }
+
+  const bootCandidates = getHeroCraftableItemIds(guide.heroId, guide).filter(
+    (id) => UPGRADED_BOOT_SET.has(id) && Boolean(ITEMS[id])
+  );
+  if (bootCandidates.length === 0) {
+    return {
+      bootId: null,
+      profile,
+      wonByComponents: false,
+      wonByExplicitRule: false,
+      explicitReason: null,
+    };
+  }
+
+  const hero = HEROES_BY_ID.get(guide.heroId);
+  const attr = hero?.attr ?? 'Сила';
+  const rsLen = Math.max(1, activeRuleSets.length);
+  const explicitWeight = ruleMode === 'active' ? 24 : ruleMode === 'default' ? 16 : 8;
+  const {
+    attackRatio,
+    spellRatio,
+    supportRatio,
+    tankRatio,
+    effectiveMelee,
+    isSupportRole,
+    hasSummonOrAuraTempo,
+    hasSatanicRule,
+    hasSkadiOrShard,
+    hasSugarsnaps,
+  } = profile;
+
+  const isSoleActive = ruleMode === 'active' && activeRuleSets.length === 1;
+  const soleRule = isSoleActive ? activeRuleSets[0] : null;
+  let soleTopId: string | null = null;
+  if (soleRule) {
+    let topScore = 0;
+    let tied = false;
+    for (const id of bootCandidates) {
+      const s = soleRule.keyItems[id]?.score ?? 0;
+      if (s > topScore) {
+        topScore = s;
+        soleTopId = id;
+        tied = false;
+      } else if (s === topScore && s > 0) {
+        tied = true;
+      }
+    }
+    if (tied || topScore === 0) soleTopId = null;
+  }
+
+  const scored = bootCandidates.map((id) => {
+    // Axis 1: explicit rules + base-boot hints
+    let sumExplicit = 0;
+    let sumBaseHint = 0;
+    let bestExplicitScore = 0;
+    let bestExplicitReason: string | null = null;
+
+    for (const rs of activeRuleSets) {
+      const exp = rs.keyItems[id];
+      if (exp) {
+        sumExplicit += exp.score;
+        if (exp.score > bestExplicitScore) {
+          bestExplicitScore = exp.score;
+          bestExplicitReason = exp.reason;
+        }
+      }
+      sumBaseHint += baseBootHintScore(id, rs);
+    }
+    const avgExplicit = sumExplicit / rsLen;
+    const avgBaseHint = sumBaseHint / rsLen;
+    const isSoleActiveTop = soleTopId === id;
+    const axis1 =
+      (avgExplicit / 100) * explicitWeight +
+      (isSoleActiveTop ? 10 : 0) +
+      (avgBaseHint / 100) * 10;
+
+    // Axis 2: build profile (4-way ratio without flat caster bias)
+    let axis2 = 0;
+    if (id === 'treads-of-ermacor') {
+      axis2 = 4 + 28 * attackRatio + 22 * tankRatio + 10 * spellRatio + (hasSugarsnaps ? 10 : 0);
+    } else if (id === 'force-boots') {
+      axis2 = 30 * spellRatio + (supportRatio < 0.2 ? 5 : 0);
+      if (attackRatio >= 0.4) axis2 -= 12;
+      if (supportRatio >= 0.25) axis2 -= 10;
+      if (
+        effectiveMelee &&
+        (tankRatio >= 0.35 || isSupportRole) &&
+        guide.heroId !== 'timbersaw' &&
+        guide.heroId !== 'dark_seer'
+      ) {
+        axis2 -= 10;
+      }
+    } else if (id === 'guardian-greaves') {
+      axis2 =
+        34 * supportRatio +
+        8 * tankRatio +
+        6 * spellRatio +
+        (isSupportRole && attackRatio < 0.25 && supportRatio >= 0.15 ? 8 : 0);
+      if (attackRatio >= 0.35) axis2 -= 14;
+    } else if (id === 'boots-of-bearing') {
+      axis2 = 24 * supportRatio + (hasSummonOrAuraTempo && attackRatio < 0.3 ? 14 : 0);
+      if (attackRatio >= 0.4) axis2 -= 10;
+    } else if (id === 'berserkers-sabatons') {
+      axis2 = 24 * attackRatio + (attackRatio >= 0.25 ? 12 * tankRatio : 0);
+      if (!effectiveMelee) axis2 -= 12;
+      if (NO_ATTACK_TANKS.has(guide.heroId)) axis2 -= 16;
+      if (attackRatio < 0.25) axis2 -= 10;
+    } else if (id === 'slippers-of-the-abyss') {
+      axis2 = 26 * attackRatio + (effectiveMelee ? 8 : -14);
+      if (attackRatio < 0.2 && !MS_SCALE_HEROES.has(guide.heroId)) axis2 -= 12;
+    }
+
+    // Axis 3: attribute / innate synergy
+    let axis3 = 0;
+    if (id === 'treads-of-ermacor') {
+      if (attr === 'Универсал') axis3 += 8;
+      if (ATTR_SCALE_HEROES.has(guide.heroId)) {
+        axis3 += guide.heroId === 'ursa' ? (hasSkadiOrShard ? 12 : 4) : 10;
+      }
+      if (NO_ATTACK_TANKS.has(guide.heroId)) axis3 += 8;
+    } else if (id === 'force-boots') {
+      if (MANA_SCALE_HEROES.has(guide.heroId)) axis3 += 8;
+      if (!effectiveMelee && spellRatio >= 0.4 && attackRatio < 0.25 && supportRatio < 0.2) {
+        axis3 += 6;
+      }
+    } else if (id === 'berserkers-sabatons') {
+      if (
+        attr === 'Сила' &&
+        effectiveMelee &&
+        !NO_ATTACK_TANKS.has(guide.heroId) &&
+        attackRatio >= 0.25
+      ) {
+        axis3 += 10;
+      }
+      if (BUILTIN_SUSTAIN_BRAWLERS.has(guide.heroId) && (attackRatio >= 0.3 || hasSatanicRule)) {
+        axis3 += 6;
+      }
+    } else if (id === 'slippers-of-the-abyss') {
+      if (MS_SCALE_HEROES.has(guide.heroId)) axis3 += 18;
+      if (effectiveMelee && (attr === 'Ловкость' || guide.heroId === 'marci')) axis3 += 8;
+      if (AS_CAPPED_HEROES.has(guide.heroId)) axis3 -= 12;
+      if (guide.heroId === 'void_spirit') axis3 -= 8;
+    }
+
+    // Axis 4: owned base boots & components continuity
+    const { axis4, ownedCost } = computeComponentAxisScore(id, ownedComponents, ownedItems);
+    const totalScore = axis1 + axis2 + axis3 + axis4;
+    const baseWithoutComponents = axis1 + axis2 + axis3;
+
+    return {
+      id,
+      totalScore,
+      baseWithoutComponents,
+      axis1,
+      axis4,
+      ownedCost,
+      bestExplicitReason,
+      hasExplicit: bestExplicitScore > 0,
+    };
+  });
+
+  scored.sort((a, b) => {
+    if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+    if (b.ownedCost !== a.ownedCost) return b.ownedCost - a.ownedCost;
+    return BOOT_TIE_BREAK_ORDER.indexOf(a.id) - BOOT_TIE_BREAK_ORDER.indexOf(b.id);
+  });
+
+  const winner = scored[0];
+  const baseWinner = scored
+    .slice()
+    .sort((a, b) => {
+      if (b.baseWithoutComponents !== a.baseWithoutComponents) {
+        return b.baseWithoutComponents - a.baseWithoutComponents;
+      }
+      return BOOT_TIE_BREAK_ORDER.indexOf(a.id) - BOOT_TIE_BREAK_ORDER.indexOf(b.id);
+    })[0];
+
+  const wonByComponents = winner.axis4 > 0 && baseWinner.id !== winner.id;
+  const wonByExplicitRule =
+    ruleMode === 'active' && winner.hasExplicit && Boolean(winner.bestExplicitReason) && !wonByComponents;
+
+  return {
+    bootId: winner.id,
+    profile,
+    wonByComponents,
+    wonByExplicitRule,
+    explicitReason: winner.bestExplicitReason,
   };
 }
 
@@ -442,61 +791,70 @@ export function selectBestUpgradedBootId(
   guide: Pick<Wave1HeroGuide, 'heroId' | 'itemIds'>,
   activeRuleSets: Array<Pick<ArchetypeRule, 'keyItems'>>,
   ownedComponents: Record<string, number>,
-  ownedItems: Set<string>
+  ownedItems: Set<string>,
+  options?: { ruleMode?: BootRuleMode; pickedSouvenirs?: Set<string> }
 ): string | null {
-  if (UPGRADED_BOOT_IDS.some((id) => ownedItems.has(id))) {
-    return null;
+  return evaluateBestUpgradedBoot(guide, activeRuleSets, ownedComponents, ownedItems, options).bootId;
+}
+
+function buildBootReason(
+  bootId: string,
+  guide: Pick<Wave1HeroGuide, 'heroId'>,
+  selection: BootSelectionResult,
+  buildStatus: ItemBuildStatus
+): string {
+  const entry = ITEMS[bootId];
+  const hero = HEROES_BY_ID.get(guide.heroId);
+  const attr = hero?.attr ?? 'Сила';
+  const compPrefix =
+    buildStatus.ownedCount > 0 && buildStatus.ownedPartNames.length > 0
+      ? `У вас уже собраны ${formatOwnedPartNames(buildStatus.ownedPartNames)} — выгоднее доделать ${entry?.name ?? bootId}. `
+      : '';
+
+  if (selection.wonByExplicitRule && selection.explicitReason) {
+    return `${compPrefix}${selection.explicitReason}`;
   }
 
-  const bootCandidates = UPGRADED_BOOT_IDS.filter(
-    (id) => guide.itemIds.includes(id) && Boolean(ITEMS[id])
-  );
-  if (bootCandidates.length === 0) {
-    return null;
-  }
-
-  const { isCaster, hasPhaseHint } = classifyBuildProfile(guide, activeRuleSets);
-  const priorityList: readonly string[] = isCaster
-    ? CASTER_BOOT_PRIORITY
-    : hasPhaseHint
-      ? CARRY_BOOT_PRIORITY_PHASE
-      : CARRY_BOOT_PRIORITY_TREADS;
-
-  const progressOf = (id: string): number => {
-    const status = getItemBuildStatus(ITEMS[id], ownedComponents, ownedItems);
-    return status.totalCount > 0 ? status.ownedCount / status.totalCount : 0;
-  };
-
-  const explicitScoreOf = (id: string): number => {
-    let best = 0;
-    for (const rs of activeRuleSets) {
-      const s = rs.keyItems[id]?.score ?? 0;
-      if (s > best) best = s;
+  let body = '';
+  if (bootId === 'treads-of-ermacor') {
+    if (guide.heroId === 'dark_seer') {
+      body =
+        'Переключение в Интеллект (+42 INT, +504 маны) разгоняет скорость атаки через Quick Wit и усиливает иллюзии/удары без потерь по мане (или +924 HP на Силе).';
+    } else if (attr === 'Универсал' || guide.heroId === 'void_spirit') {
+      body =
+        '+66 суммарных атрибутов и переключение в Интеллект (+504 маны) или Силу (+924 HP) — максимум урона, маны и выживаемости без потери HP.';
+    } else if (NO_ATTACK_TANKS.has(guide.heroId) || selection.profile.tankRatio >= 0.45) {
+      body =
+        '+924 HP на Силе или +504 маны на Интеллекте с +70 MS — плотность и сустейн без потери здоровья от Armlet.';
+    } else {
+      body =
+        '+42 к основному атрибуту, +30 к скорости атаки и +70 к скорости передвижения — максимальный ДПС и гибкость.';
     }
-    return best;
-  };
-
-  const hasAnyExplicit = bootCandidates.some((id) => explicitScoreOf(id) > 0);
-  if (hasAnyExplicit) {
-    return bootCandidates
-      .slice()
-      .sort((a, b) => {
-        const diff = explicitScoreOf(b) - explicitScoreOf(a);
-        if (diff !== 0) return diff;
-        const pDiff = progressOf(b) - progressOf(a);
-        if (pDiff !== 0) return pDiff;
-        return priorityList.indexOf(a) - priorityList.indexOf(b);
-      })[0];
+  } else if (bootId === 'force-boots') {
+    body =
+      '+115 MS, +200 к дальности заклинаний, +420 маны (+3.0/с), +30 регена HP и активный толчок с развеиванием — лучший сапог для спам-каста и кайта.';
+  } else if (bootId === 'guardian-greaves') {
+    body =
+      'Командный хил (+325 HP / +200 маны), +7 брони и снятие дебаффов без смещения позиции — опора для командной выживаемости.';
+  } else if (bootId === 'boots-of-bearing') {
+    body =
+      'Аура +20 MS и активные +50 AS / +15% MS с иммунитетом к замедлениям ускоряют всю команду и усиливают темп/призывы.';
+  } else if (bootId === 'berserkers-sabatons') {
+    body =
+      "Под ваш встроенный отхил активка Mordiggian's Oath даёт до +110 урона, +15 брони и +660 HP с прохождением сквозь врагов.";
+  } else if (bootId === 'slippers-of-the-abyss') {
+    if (MS_SCALE_HEROES.has(guide.heroId)) {
+      body =
+        '+65 MS и активные +30% MS напрямую усиливают Greater Bash вместе с +50 урона, 25% вампиризма и 20% уклонения без потери HP.';
+    } else {
+      body =
+        '+50 урона, 25% вампиризма, 20% уклонения и +110 AS в активке — максимальный ближний ДПС и выживаемость без дрейна −45 HP/с.';
+    }
+  } else {
+    body = entry?.effect ?? '';
   }
 
-  return bootCandidates
-    .slice()
-    .sort((a, b) => {
-      const rankA = priorityList.length - priorityList.indexOf(a) + progressOf(a) * 4;
-      const rankB = priorityList.length - priorityList.indexOf(b) + progressOf(b) * 4;
-      if (rankB !== rankA) return rankB - rankA;
-      return priorityList.indexOf(a) - priorityList.indexOf(b);
-    })[0];
+  return `${compPrefix}${body}`;
 }
 
 /**
@@ -1110,27 +1468,32 @@ export function computeHeroAdvisor(
 
   // 1. Ранжирование предметов (возвращаем ВСЕ некупленные, с отметкой превышения потолка лавки,
   //    учётом взятых компонентов и закреплением лучшего апнутого сапога на позиции #1)
-  const pinnedBootId = selectBestUpgradedBootId(
+  const bootRuleMode: BootRuleMode =
+    activeArchetypes.length > 0 ? 'active' : isPlanB ? 'planB' : 'default';
+  const bootSelection = evaluateBestUpgradedBoot(
     guide,
     activeRuleSets,
     ownedComponents,
-    ownedI
+    ownedI,
+    { ruleMode: bootRuleMode, pickedSouvenirs: ownedS }
   );
-  const { isCaster: isCasterProfile } = classifyBuildProfile(guide, activeRuleSets);
+  const pinnedBootId = bootSelection.bootId;
 
-  const recommendedItems: Array<ScoredRecommendation<ItemEntry>> = guide.itemIds
+  const itemPoolIds = Array.from(
+    new Set([...guide.itemIds, ...(pinnedBootId ? [pinnedBootId] : [])])
+  );
+
+  const recommendedItems: Array<ScoredRecommendation<ItemEntry>> = itemPoolIds
     .filter((id) => !ownedI.has(id) && ITEMS[id])
     .map((id) => {
       const entry = ITEMS[id];
       let bestScore = 52;
       let bestReason = entry.effect;
-      let hasExplicitRule = false;
       let matchCount = 0;
 
       for (const rs of activeRuleSets) {
         const rule = rs.keyItems[id];
         if (rule) {
-          hasExplicitRule = true;
           matchCount++;
           if (rule.score > bestScore) {
             bestScore = rule.score;
@@ -1177,12 +1540,7 @@ export function computeHeroAdvisor(
       const isPinnedBoot = Boolean(pinnedBootId && id === pinnedBootId && UPGRADED_BOOT_SET.has(id));
       if (isPinnedBoot) {
         bestScore = Math.min(99, Math.max(bestScore, 95));
-        if (!hasExplicitRule) {
-          const profileHint = isCasterProfile
-            ? 'Лучший апнутый сапог для вашей магической/поддерживающей сборки: даёт темп, выживаемость и экономит слот.'
-            : 'Лучший апнутый сапог для вашей сборки через урон с атак: ускоряет разгон и освобождает слот.';
-          bestReason = `${profileHint} ${bestReason}`;
-        }
+        bestReason = buildBootReason(id, guide, bootSelection, buildStatus);
       }
 
       return {
@@ -1520,7 +1878,7 @@ export const RANDOM_AFFIX_CHOICES: Record<string, SouvenirEntry> = {
   [RANDOM_AFFIX_RARE_ID]: {
     id: RANDOM_AFFIX_RARE_ID,
     name: 'Случайная примочка (Редкая, Ур. 3)',
-    img: '',
+    img: './assets/grades/random-affix-rare.webp',
     description: 'Награда после босса Р4/Р9: случайная редкая примочка (Ур. 3) вместо сувенира.',
     cost: 0,
     heroIds: [],
@@ -1531,7 +1889,7 @@ export const RANDOM_AFFIX_CHOICES: Record<string, SouvenirEntry> = {
   [RANDOM_AFFIX_LEGENDARY_ID]: {
     id: RANDOM_AFFIX_LEGENDARY_ID,
     name: 'Случайная примочка (Легендарная, Ур. 4)',
-    img: '',
+    img: './assets/grades/random-affix-legendary.webp',
     description: 'Награда после босса Р4/Р9: случайная легендарная примочка (Ур. 4) вместо сувенира.',
     cost: 0,
     heroIds: [],

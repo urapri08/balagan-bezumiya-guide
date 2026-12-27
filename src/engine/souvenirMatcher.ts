@@ -259,14 +259,30 @@ export function detectCandidateRegions(
   const hudW = aspect >= 1.9 ? h * (16 / 9) : w;
   const hudOffsetX = (w - hudW) / 2;
 
-  // Typical 3-card modal centers in 16:9 HUD coordinates
+  // 1a. Verified in-game Crumpy / Backstage 3-card layout (Crumpy model stands on the left,
+  //     3 circular medallions sit at x = [0.420, 0.584, 0.748], y = 0.331 of 16:9 HUD frame)
+  const crumpyColsX = [0.42, 0.584, 0.748];
+  const crumpyYs = [0.331, 0.342];
+  const crumpySizes = [0.052, 0.066];
+
+  for (let col = 0; col < 3; col++) {
+    const cx = hudOffsetX + crumpyColsX[col] * hudW;
+    for (const fy of crumpyYs) {
+      const cy = fy * h;
+      for (const fs of crumpySizes) {
+        pushUniqueRect(columns[col], seen[col], makeSquareRect(cx, cy, fs * h, w, h));
+      }
+    }
+  }
+
+  // 1b. Centered 3-card modal centers in 16:9 HUD coordinates (no NPC on left)
   const fullscreenColsX = [
     [0.255, 0.285],
-    [0.5, 0.5],
+    [0.5],
     [0.745, 0.715],
   ];
   const fullscreenYs = [0.33, 0.38, 0.43];
-  const fullscreenSizes = [0.085, 0.11];
+  const fullscreenSizes = [0.065, 0.085, 0.11];
 
   for (let col = 0; col < 3; col++) {
     for (const fx of fullscreenColsX[col]) {

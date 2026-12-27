@@ -33,6 +33,7 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       'greater-crit', 'mjollnir', 'hydras-breath', 'devastator', 'hurricane-pike',
       'power-treads', 'treads-of-ermacor', 'guardian-greaves', 'ballista', 'apex', 'moon-shard',
       'butterfly', 'satanic', 'devils-will', 'khanda', 'telescope',
+      'force-boots', 'slippers-of-the-abyss',
     ],
     affixes: buildHeroAffixes(WAVE2_TRUTH_BASE.lina.affixes, {
       ln_a160: { why: 'Главный прирост урона по волнам и усиление эффекта Slow Burn; обязательна для Dragon Wings.', tags: ['dragon-wings', 'planb'] },
@@ -227,9 +228,9 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен), у Пого — Glass Cannon только при уверенном кайте', why: 'Скидка помогает быстрее добрать Octarine Core и Daedalus. Unwavering Condition обычно НЕ брать: потеря слота и жизни ради +40% маг./+30% эфф. резиста при потолке 1800 HP невыгодна.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex выключает касты и обнуляет вашу мобильность на критичные секунды.', counter: 'Держите максимальную дистанцию и сбивайте шаманов первыми через Dragon Slave + Light Strike Array.' },
-      { nameRu: 'Король-паук', nameEn: 'Broodmother (мини-босс)', img: './assets/captains/broodmother_vert.webp', rounds: 'Раунд 9–11', danger: 'Быстро сближается и заваливает хрупкую Lina паучками.', counter: 'Отбегайте вдоль арены, сбрасывайте волну взрывом Dragon Slave и держите Wind Waker / Hurricane Pike.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость кастов и перезарядки на 50%, а скорость атаки на 60%.', counter: 'Выходите из купола сразу и заранее держите Black King Bar.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex выключает касты и обнуляет вашу мобильность на критичные секунды.', counter: 'Держите максимальную дистанцию и сбивайте шаманов первыми через Dragon Slave + Light Strike Array.' },
+      { nameRu: 'Король-паук', nameEn: 'Broodmother (мини-босс)', img: './assets/captains/silk-spinner.webp', rounds: 'Раунд 9–11', danger: 'Быстро сближается и заваливает хрупкую Lina паучками.', counter: 'Отбегайте вдоль арены, сбрасывайте волну взрывом Dragon Slave и держите Wind Waker / Hurricane Pike.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/time-out-of-space.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость кастов и перезарядки на 50%, а скорость атаки на 60%.', counter: 'Выходите из купола сразу и заранее держите Black King Bar.' },
       { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12–13', danger: 'Рывок Onslaught легко догоняет и мгновенно стирает тонкую Lina.', counter: 'Не стойте на одной линии с боссом; держите Wind Waker, Hurricane Pike или Unicycle.' },
     ],
     tips: [
@@ -266,6 +267,7 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       'guardian-greaves', 'boots-of-bearing', 'devastator', 'radiance', 'wand-of-the-brine',
       'yasha-and-kaya', 'gungir', 'crimson-guard', 'hydras-breath', 'trident',
       'apex', 'paladin-sword', 'giants-ring', 'force-boots', 'telescope',
+      'slippers-of-the-abyss',
     ],
     affixes: buildHeroAffixes(WAVE2_TRUTH_BASE.venomancer.affixes, {
       vn_a339: { why: 'Чаще поливаете волны Venomous Gale и чаще вызываете кольца Poison Nova от Miasma Fang.', tags: ['miasma-fang', 'spiteblood-gland', 'planb'] },
@@ -454,10 +456,10 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен), у Пого — избегайте Glass Cannon', why: 'Venomancer наносит урон временем и должен стабильно жить. Unwavering Condition обычно НЕ брать: потолок 1800 HP, потеря слота и жизни редко окупают +40% маг./+30% эфф. резиста.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Мешает вовремя обновлять Snakekiss и ставить тотемы.', counter: 'Ставьте Plague Ward впереди, чтобы сбить фокус, и держите дистанцию.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Толпа зомби и срез силы могут быстро просадить героя.', counter: 'Кидайте Venomous Gale + Noxious Plague в Tombstone и держите дистанцию.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Мешает вовремя обновлять Snakekiss и ставить тотемы.', counter: 'Ставьте Plague Ward впереди, чтобы сбить фокус, и держите дистанцию.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/festering-jester.webp', rounds: 'Раунд 11', danger: 'Толпа зомби и срез силы могут быстро просадить героя.', counter: 'Кидайте Venomous Gale + Noxious Plague в Tombstone и держите дистанцию.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12', danger: 'Опасный удар Smash в ближнем бою (до 2750 урона на дистанции до 310).', counter: 'Блокируйте его тотемами и никогда не подходите ближе 400.' },
-      { nameRu: 'Клоуны-берсерки', nameEn: 'Circus Clowns', img: './assets/captains/theme-clowns.webp', rounds: 'Раунд 7–10', danger: 'Окружают со всех сторон, если уйти далеко от команды.', counter: 'Заливайте проход Venomous Gale и держитесь рядом с союзниками.' },
+      { nameRu: 'Клоуны-берсерки', nameEn: 'Circus Clowns', img: './assets/captains/punchliners.webp', rounds: 'Раунд 7–10', danger: 'Окружают со всех сторон, если уйти далеко от команды.', counter: 'Заливайте проход Venomous Gale и держитесь рядом с союзниками.' },
     ],
     tips: [
       { title: 'Не разбрасывайте тотемы с Nesting Urn', text: 'Слияние работает в радиусе 200 — ставьте каждый новый Plague Ward строго в одну точку.' },
@@ -639,7 +641,6 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       keyItems: {
         'octarine-core': { score: 95, reason: 'Ускоряет контроль и мана-поддержку.' },
         'black-king-bar': { score: 93, reason: 'Защита для каста Freezing Field.' },
-        'guardian-greaves': { score: 90, reason: 'Командное лечение и снятие дебаффов.' },
         'aghanims-shard': { score: 89, reason: 'Crystal Clone помогает выживать за 1400 золота.' },
         'kaya-and-sange': { score: 87, reason: 'Надёжный урон и плотность.' },
       },
@@ -680,7 +681,7 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен), у Пого — НЕ берите Glass Cannon', why: 'Скидка ускоряет покупку Black King Bar и Scepter. Unwavering Condition обычно НЕ брать: занимает слот и стоит 1 жизнь ради +40% маг./+30% эфф. резиста с потолком 1800 HP.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Мгновенно сбивает Freezing Field и выключает ваш контроль.', counter: 'Всегда держите Black King Bar перед заходом с ультимейтом.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Мгновенно сбивает Freezing Field и выключает ваш контроль.', counter: 'Всегда держите Black King Bar перед заходом с ультимейтом.' },
       { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12–13', danger: 'Легко догоняет медленную Crystal Maiden и сбивает каст.', counter: 'Используйте Wind Waker, Crystal Clone (Shard) и не стойте на линии рывка.' },
       { nameRu: 'Клык (морж)', nameEn: 'Tusk', img: './assets/captains/tusk_vert.webp', rounds: 'Раунд 11–12', danger: 'Снежок и удар Walrus Punch мгновенно обрывают ультимейт.', counter: 'Держите Frostbite и дистанцию; не начинайте Freezing Field без BKB.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12', danger: 'Удар Smash в радиусе 310 ваншотит Crystal Maiden без барьера.', counter: 'Держите дистанцию, используйте Crystal Nova и Frostbite издалека.' },
@@ -940,10 +941,10 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain при 3+ жизнях (−10% цен на Octarine Core и Scepter; Unwavering Condition чаще пропускать), у Пого — Улучшение примочек', why: 'Скидка ускоряет сборку, а улучшение примочек усиливает Alacrity или Sadron\'s Fourfold Splinter. Unwavering Condition обычно НЕ брать: у Invoker слишком ценные слоты, чтобы отдавать слот и жизнь за +40% маг./+30% эфф. резиста и потолок 1800 HP.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Сбивает ритм комбинаций Invoke и выключает вас на критичные секунды.', counter: 'Кидайте Tornado / Deafening Blast издалека и держите дистанцию.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone режет перезарядки и скорость атаки, полностью ломая прокасты.', counter: 'Выходите из купола сразу и заранее держите Black King Bar.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Сбивает ритм комбинаций Invoke и выключает вас на критичные секунды.', counter: 'Кидайте Tornado / Deafening Blast издалека и держите дистанцию.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/time-out-of-space.webp', rounds: 'Раунд 12', danger: 'Time Zone режет перезарядки и скорость атаки, полностью ломая прокасты.', counter: 'Выходите из купола сразу и заранее держите Black King Bar.' },
       { nameRu: 'Первобытный зверь', nameEn: 'Primal Beast', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12–13', danger: 'Рывок легко срывает позиционирование и стирает мага.', counter: 'Держите Wind Waker или Hurricane Pike.' },
-      { nameRu: 'Король-паук', nameEn: 'Broodmother (мини-босс)', img: './assets/captains/broodmother_vert.webp', rounds: 'Раунд 9–11', danger: 'Большое число мелких пауков перегружает одиночный контроль.', counter: 'Заранее готовьте Chaos Meteor или круговой Deafening Blast.' },
+      { nameRu: 'Король-паук', nameEn: 'Broodmother (мини-босс)', img: './assets/captains/silk-spinner.webp', rounds: 'Раунд 9–11', danger: 'Большое число мелких пауков перегружает одиночный контроль.', counter: 'Заранее готовьте Chaos Meteor или круговой Deafening Blast.' },
     ],
     tips: [
       { title: 'Не полагайтесь на Ghost Walk против боссов', text: 'После патча 17 декабря все боссы имеют True Sight радиусом 3500 — невидимость не спасёт от атак босса.' },
@@ -1130,7 +1131,6 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
         'octarine-core': { score: 96, reason: 'Лучшее универсальное ядро под любого Techies.' },
         'kaya-and-sange': { score: 94, reason: 'Урон заклинаний и выживаемость.' },
         'timeless-relic': { score: 90, reason: 'Надёжный прирост взрывного урона.' },
-        'guardian-greaves': { score: 88, reason: 'Полезное лечение и мана.' },
         'black-king-bar': { score: 87, reason: 'Защита на поздних этапах.' },
       },
       keySouvenirs: {
@@ -1171,10 +1171,10 @@ export const BATCH5_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель (Asmodeal)', img: './assets/guests/asmodeal-face.webp', pick: 'Hexed Bargain при 3+ жизнях (Unwavering Condition чаще пропускать)', why: 'Unwavering Condition обычно НЕ брать: потеря жизни, слота и потолок 1800 HP редко окупаются.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает кнопки после прыжка Blast Off!, оставляя героя беззащитным.', counter: 'Убивайте шаманов Sticky Bomb издалека, не прыгайте прямо в них.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Крадёт силу и быстро пробивает героя после траты здоровья на Blast Off!.', counter: 'Минируйте Tombstone и держите дистанцию.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает кнопки после прыжка Blast Off!, оставляя героя беззащитным.', counter: 'Убивайте шаманов Sticky Bomb издалека, не прыгайте прямо в них.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/festering-jester.webp', rounds: 'Раунд 11', danger: 'Крадёт силу и быстро пробивает героя после траты здоровья на Blast Off!.', counter: 'Минируйте Tombstone и держите дистанцию.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12', danger: 'Удар Smash в ближнем бою опасен при неполном здоровье.', counter: 'Заранее закладывайте Proximity Mines на пути и бейте Sticky Bomb издалека.' },
-      { nameRu: 'Клоуны-берсерки', nameEn: 'Circus Clowns', img: './assets/captains/theme-clowns.webp', rounds: 'Раунд 7–10', danger: 'Быстро окружают героя в узких проходах.', counter: 'Кидайте Sticky Bomb под ноги и включайте Reactive Tazer.' },
+      { nameRu: 'Клоуны-берсерки', nameEn: 'Circus Clowns', img: './assets/captains/punchliners.webp', rounds: 'Раунд 7–10', danger: 'Быстро окружают героя в узких проходах.', counter: 'Кидайте Sticky Bomb под ноги и включайте Reactive Tazer.' },
     ],
     tips: [
       { title: 'Не прыгайте на низком здоровье', text: 'Blast Off! оставляет героя уязвимым к любому случайному урону — держите Guardian Greaves или Pipe.' },

@@ -28,7 +28,7 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
     skillBuildUltLv1: ['R', 'Q', 'E', 'Q', 'Q', 'R', 'Q', 'E', 'E', 'E', 'R', 'W', 'W', 'W', 'R'],
     personalSouvenirIds: ['commanders-warhorn', 'stonehall-gauntlet', 'bronze-legion-emblem', 'pyrebrand', 'axe', 'dark-rift-scythe', 'purification', 'tether', 'jaw-of-the-vile', 'old-pebble', 'oyo-malt-draught', 'rigwarls-backplate', 'shadow-priests-chasuble', 'slom-whistle', 'trample-claws', 'veil-of-avernus'],
     sharedSouvenirIds: ['aggrons-lucky-tibia', 'tag-team', 'blade-dance', 'shopkeepers-favor', 'goblins-greed', 'clasureme-cloak', 'unicycle', 'supernova'],
-    itemIds: ['bfury', 'greater-crit', 'satanic', 'assault', 'berserkers-sabatons', 'aghanims-shard', 'spell-prism', 'black-king-bar', 'ultimate-scepter', 'radiance', 'ristuls-devotion', 'watchers-gaze', 'arcanists-armor', 'minotaur-horn', 'giants-ring', 'paladin-sword', 'pipe', 'butterfly'],
+    itemIds: ['bfury', 'greater-crit', 'satanic', 'assault', 'berserkers-sabatons', 'aghanims-shard', 'spell-prism', 'black-king-bar', 'ultimate-scepter', 'radiance', 'ristuls-devotion', 'watchers-gaze', 'arcanists-armor', 'minotaur-horn', 'giants-ring', 'paladin-sword', 'pipe', 'butterfly', 'treads-of-ermacor', 'slippers-of-the-abyss'],
     affixes: mergeWave1AffixesWithTruth(
       'legion_commander',
       [
@@ -384,9 +384,9 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен), у Пого — НЕ берите Glass Cannon', why: 'Скидка в лавке выгодна при 3 жизнях, а +10% получаемого урона опасно для танка. Unwavering Condition НЕ брать (потолок 1800 HP + потеря слота и жизни ради +40% маг./+30% эфф. резиста ломает танкование и Pyrebrand).' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Превращает в рыбу (Fish Hex), выключая ваши атаки, вампиризм Moment of Courage и применение Press the Attack.', counter: 'Убивайте шаманов в первую очередь сразу после входа в волну или снимайте контроль с союзников через Press the Attack.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay крадёт 15 силы на 20 секунд — Legion Commander теряет одновременно здоровье и урон, а Zombie Bite бьёт на 250% урона.', counter: 'Сносите Tombstone сразу, не стойте в зоне Decay и держите Satanic на случай просадки здоровья.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость атаки на 60% и перезарядки на 50% на 5 секунд — почти останавливает лечение от Moment of Courage.', counter: 'Выходите из зоны купола сразу, заранее включайте Black King Bar или пережидайте под Minotaur Horn / Satanic.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Превращает в рыбу (Fish Hex), выключая ваши атаки, вампиризм Moment of Courage и применение Press the Attack.', counter: 'Убивайте шаманов в первую очередь сразу после входа в волну или снимайте контроль с союзников через Press the Attack.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/festering-jester.webp', rounds: 'Раунд 11', danger: 'Decay крадёт 15 силы на 20 секунд — Legion Commander теряет одновременно здоровье и урон, а Zombie Bite бьёт на 250% урона.', counter: 'Сносите Tombstone сразу, не стойте в зоне Decay и держите Satanic на случай просадки здоровья.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/time-out-of-space.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость атаки на 60% и перезарядки на 50% на 5 секунд — почти останавливает лечение от Moment of Courage.', counter: 'Выходите из зоны купола сразу, заранее включайте Black King Bar или пережидайте под Minotaur Horn / Satanic.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Патч 17 дек.: мощный удар Smash (урон снижен на 125 → 2500–2750, дальность уменьшена 450 → 310), но всё равно опасен в упор.', counter: 'Не стойте перед лицом Надзирателя при замахе — отходите за пределы дальности 310 и держите барьер Overwhelming Odds.' },
     ],
     tips: [
@@ -417,7 +417,7 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
     skillBuildUltLv1: ['R', 'Q', 'W', 'Q', 'Q', 'R', 'Q', 'E', 'E', 'E', 'R', 'E', 'W', 'W', 'R'],
     personalSouvenirIds: ['spread-shooter', 'dragon-shells', 'autocannon', 'sugarsnaps', 'ball-of-light', 'clasureme-cloak', 'frostburn-skull', 'grand-magus-staff', 'gummy-vitamin', 'moon-glaive', 'oyo-malt-draught', 'rizzraks-saw', 'side-gunner', 'slom-whistle', 'slyraks-heart', 'trample-claws'],
     sharedSouvenirIds: ['gatling-core', 'aggrons-lucky-tibia', 'shopkeepers-favor', 'goblins-greed', 'supernova'],
-    itemIds: ['mjollnir', 'octarine-core', 'hydras-breath', 'greater-crit', 'ballista', 'treads-of-ermacor', 'satanic', 'kaya-and-sange', 'gungir', 'watchers-gaze', 'desolator', 'hurricane-pike', 'wind-waker', 'bloodstone', 'spell-prism', 'black-king-bar'],
+    itemIds: ['mjollnir', 'octarine-core', 'hydras-breath', 'greater-crit', 'ballista', 'treads-of-ermacor', 'satanic', 'kaya-and-sange', 'gungir', 'watchers-gaze', 'desolator', 'hurricane-pike', 'wind-waker', 'bloodstone', 'spell-prism', 'black-king-bar', 'force-boots', 'slippers-of-the-abyss'],
     affixes: mergeWave1AffixesWithTruth(
       'snapfire',
       [
@@ -675,7 +675,7 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
       ],
     },
     guestPicks: [
-      { npcName: 'Смышлик (Keeno)', img: './assets/guests/keeno-face.webp', pick: "Keeno's Area of Effect (под Dragon Shells) или Cooldown Reduction (под Spread Shooter)", why: "Для ультимейт-сборок ценен радиус луж и Scatterblast, а для Lil' Shredder — быстрый откат." },
+      { npcName: 'Смышлик (Keeno)', img: './assets/guests/keeno-face.webp', pick: "Keeno's Area of Effect (+65 радиус заклинаний / +8% КД — под Dragon Shells) или Cooldown Reduction (+9% КД / −30 радиус — под Spread Shooter)", why: "Для ультимейт-сборок ценен радиус луж и Scatterblast, а для Lil' Shredder — быстрый откат." },
       { npcName: 'Крепыш (Кентавр)', img: './assets/guests/krepysh.webp', pick: 'Shrink (+65 скорость передвижения / −15% макс. здоровья)', why: 'Скорость критична, чтобы держать дистанцию при базовой дальности 400 и уходить от Кольяччи.' },
       { npcName: 'Брызгун', img: './assets/guests/bryzgun.webp', pick: 'Splash (+10 к силе / −5 к интеллекту)', why: 'Snapfire универсальный герой — сила даёт и урон, и выживаемость; не жертвуйте силой!' },
       { npcName: 'Электрик (Zappy)', img: './assets/guests/zappy.webp', pick: "Zappy's Spell Amplification (+8% урона заклинаний)", why: 'Отличный бесплатный бонус к Scatterblast и Mortimer Kisses (либо +15% сопр. магии перед Lich).' },
@@ -683,10 +683,10 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель (Asmodeal)', img: './assets/guests/asmodeal-face.webp', pick: 'Hexed Bargain при 3+ жизнях (Unwavering Condition чаще пропускать)', why: 'Unwavering Condition обычно НЕ брать: потолок 1800 HP, потеря ячейки жизни и слота инвентаря редко окупают +40% маг./+30% эфф. резиста.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Шелкопрядица', nameEn: 'Silk Spinner (мини-босс)', img: './assets/captains/broodmother_vert.webp', rounds: 'Раунд 7', danger: "Укус накладывает 40% промаха (ломает Lil' Shredder!) и утаскивает героя на 3 секунды.", counter: 'Держите дистанцию, сразу уничтожайте яйца паучков (вылупляются за 6 с) и используйте Firesnap Cookie для разрыва дистанции.' },
-      { nameRu: 'Гордый хищник', nameEn: 'Mane Attraction (мини-босс)', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 11', danger: 'Делает два быстрых рывка Onslaught подряд и хватает в Pulverize на 4 секунды — смертельно при короткой дальности Snapfire.', counter: 'Перепрыгивайте траекторию рывка с помощью Firesnap Cookie или Hurricane Pike, не стойте на одной линии.' },
-      { nameRu: 'Приколист', nameEn: 'Bow-zo', img: './assets/captains/theme-clowns.webp', rounds: 'Раунд 8 (5000 HP)', danger: 'Обстреливает издалека залпами Arrow Barrage и ставит ловушки Jack-in-the-Box прямо под ноги во время Mortimer Kisses.', counter: 'Сбивайте Приколистов первыми или вставайте так, чтобы между вами и его стрелами было пространство для шага в сторону.' },
-      { nameRu: 'Катучий кулачник', nameEn: 'Rolling Revenant', img: './assets/captains/tusk_vert.webp', rounds: 'Раунд 8 (7871 HP)', danger: 'Врывается шаром Bone Ball прямо в позицию стрелка и выбивает пинком Walrus Kick.', counter: "Оставляйте Firesnap Cookie на момент его разгона и старайтесь собрать Ballista / Hydra's Breath к 8-му раунду." },
+      { nameRu: 'Шелкопрядица', nameEn: 'Silk Spinner (мини-босс)', img: './assets/captains/silk-spinner.webp', rounds: 'Раунд 7', danger: "Укус накладывает 40% промаха (ломает Lil' Shredder!) и утаскивает героя на 3 секунды.", counter: 'Держите дистанцию, сразу уничтожайте яйца паучков (вылупляются за 6 с) и используйте Firesnap Cookie для разрыва дистанции.' },
+      { nameRu: 'Гордый хищник', nameEn: 'Mane Attraction (мини-босс)', img: './assets/captains/mane-attraction.webp', rounds: 'Раунд 11', danger: 'Делает два быстрых рывка Onslaught подряд и хватает в Pulverize на 4 секунды — смертельно при короткой дальности Snapfire.', counter: 'Перепрыгивайте траекторию рывка с помощью Firesnap Cookie или Hurricane Pike, не стойте на одной линии.' },
+      { nameRu: 'Приколист', nameEn: 'Bow-zo', img: './assets/captains/bow-zo.webp', rounds: 'Раунд 8 (5000 HP)', danger: 'Обстреливает издалека залпами Arrow Barrage и ставит ловушки Jack-in-the-Box прямо под ноги во время Mortimer Kisses.', counter: 'Сбивайте Приколистов первыми или вставайте так, чтобы между вами и его стрелами было пространство для шага в сторону.' },
+      { nameRu: 'Катучий кулачник', nameEn: 'Rolling Revenant', img: './assets/captains/rolling-revenant.webp', rounds: 'Раунд 8 (7871 HP)', danger: 'Врывается шаром Bone Ball прямо в позицию стрелка и выбивает пинком Walrus Kick.', counter: "Оставляйте Firesnap Cookie на момент его разгона и старайтесь собрать Ballista / Hydra's Breath к 8-му раунду." },
     ],
     tips: [
       { title: 'Увеличивайте дальность атаки', text: 'Базовая дальность Snapfire всего 400 — Ballista (+400) или Hydra\'s Breath (+150) делают битвы с боссами в разы безопаснее.' },
@@ -717,7 +717,7 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
     skillBuildUltLv1: ['R', 'W', 'Q', 'W', 'Q', 'R', 'W', 'Q', 'W', 'Q', 'R', 'E', 'E', 'E', 'R'],
     personalSouvenirIds: ['stomping-metronome', 'frogling-flippers', 'swan-song-score', 'bottomless-gullet', 'axe', 'ball-of-light', 'purification', 'clasureme-cloak', 'explosive-boots', 'tether', 'gorgons-gem', 'oyo-malt-draught', 'shadow-priests-chasuble', 'slom-whistle', 'staff-of-the-scion', 'veil-of-avernus'],
     sharedSouvenirIds: ['aggrons-lucky-tibia', 'frogling-bell', 'nishai-totem', 'shopkeepers-favor', 'supernova'],
-    itemIds: ['octarine-core', 'kaya-and-sange', 'shivas-guard', 'guardian-greaves', 'ultimate-scepter', 'caduceus', 'ristuls-devotion', 'bloodstone', 'arcanists-armor', 'vermillion-robe', 'timeless-relic', 'spell-prism', 'wind-waker', 'boots-of-bearing', 'pipe'],
+    itemIds: ['octarine-core', 'kaya-and-sange', 'shivas-guard', 'guardian-greaves', 'ultimate-scepter', 'caduceus', 'ristuls-devotion', 'bloodstone', 'arcanists-armor', 'vermillion-robe', 'timeless-relic', 'spell-prism', 'wind-waker', 'boots-of-bearing', 'pipe', 'force-boots'],
     affixes: mergeWave1AffixesWithTruth(
       'largo',
       [
@@ -956,9 +956,9 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель', img: './assets/guests/asmodeal-face.webp', pick: 'Пропускайте Hexed Bargain (−15% маны)', why: 'Largo постоянно тратит ману на заклинания и Amphibian Rhapsody — резать запас маны опасно. Unwavering Condition НЕ брать — Largo танкует от высокого HP, потолок 1800 HP и потеря слота критичны.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex мгновенно сбивает ритм Amphibian Rhapsody и не даёт вылечить команду.', counter: 'Накрывайте шаманов Frogstomp заранее или притягивайте их Catchy Lick под фокус керри.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядку заклинаний на 50% и сбивает темп поддержки команды.', counter: 'Держите Guardian Greaves / Wind Waker и ставьте Frogstomp с внешней границы купола.' },
-      { nameRu: 'Прожарщик', nameEn: 'Roastmaster', img: './assets/captains/theme-clowns.webp', rounds: 'Раунды 11–12 (3400 HP)', danger: 'Огнемёт Flamethrower прожигает прямо через плотных героев поддержки в узких проходах.', counter: 'Заходите сбоку от линии огня и сбивайте ему позицию оглушениями Frogstomp.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex мгновенно сбивает ритм Amphibian Rhapsody и не даёт вылечить команду.', counter: 'Накрывайте шаманов Frogstomp заранее или притягивайте их Catchy Lick под фокус керри.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/time-out-of-space.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядку заклинаний на 50% и сбивает темп поддержки команды.', counter: 'Держите Guardian Greaves / Wind Waker и ставьте Frogstomp с внешней границы купола.' },
+      { nameRu: 'Прожарщик', nameEn: 'Roastmaster', img: './assets/captains/roastmaster.webp', rounds: 'Раунды 11–12 (3400 HP)', danger: 'Огнемёт Flamethrower прожигает прямо через плотных героев поддержки в узких проходах.', counter: 'Заходите сбоку от линии огня и сбивайте ему позицию оглушениями Frogstomp.' },
     ],
     tips: [
       { title: 'Не забывайте про Croak of Genius', text: 'Вешайте бафф на главного заклинателя команды — его способности будут стоить меньше маны и повторять до 45% урона эхом.' },
@@ -988,7 +988,7 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
     skillBuildUltLv1: ['R', 'Q', 'E', 'Q', 'Q', 'R', 'Q', 'E', 'E', 'E', 'R', 'W', 'W', 'W', 'R'],
     personalSouvenirIds: ['veilwalkers-shroud', 'deadeye-flintlocks', 'restless-round', 'revenant-charm', 'chaotic-sacrifice', 'clasureme-cloak', 'frostburn-skull', 'gatling-core', 'gorgons-gem', 'gummy-vitamin', 'lightning-generals-hat', 'moon-glaive', 'lightning-hands', 'side-gunner', 'slyraks-heart', 'staff-of-the-scion'],
     sharedSouvenirIds: ['aggrons-lucky-tibia', 'shopkeepers-favor', 'goblins-greed', 'supernova'],
-    itemIds: ['devastator', 'mjollnir', 'hydras-breath', 'greater-crit', 'ballista', 'treads-of-ermacor', 'yasha-and-kaya', 'octarine-core', 'aghanims-shard', 'vindicators-axe', 'hurricane-pike', 'wind-waker', 'spell-prism', 'black-king-bar'],
+    itemIds: ['devastator', 'mjollnir', 'hydras-breath', 'greater-crit', 'ballista', 'treads-of-ermacor', 'yasha-and-kaya', 'octarine-core', 'aghanims-shard', 'vindicators-axe', 'hurricane-pike', 'wind-waker', 'spell-prism', 'black-king-bar', 'slippers-of-the-abyss'],
     affixes: mergeWave1AffixesWithTruth(
       'muerta',
       [
@@ -1292,9 +1292,9 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель (Asmodeal)', img: './assets/guests/asmodeal-face.webp', pick: 'Hexed Bargain при 3+ жизнях (Unwavering Condition чаще пропускать)', why: 'Unwavering Condition ситуативно только при 3+ жизнях (неуязвимость к физ-урону в Pierce the Veil + +40% маг./+30% эфф. резиста с разгоном через I002), но чаще лучше сохранить слот и жизнь.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Гордый хищник', nameEn: 'Mane Attraction (мини-босс)', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 11', danger: 'Два рывка Onslaught и Pulverize на 4 секунды мгновенно убивают хрупкую Muerta без эскейпа.', counter: "Держите Hurricane Pike / Aghanim's Shard (отталкивание Spectral Blast) и включайте Pierce the Veil заранее." },
-      { nameRu: 'Шелкопрядица', nameEn: 'Silk Spinner (мини-босс)', img: './assets/captains/broodmother_vert.webp', rounds: 'Раунд 7', danger: 'Укус вешает 40% промаха и утаскивает героя на 3 с, срывая стрельбу с Gunslinger.', counter: 'Бейте её с максимальной дистанции и сразу сжигайте яйца Dead Shot.' },
-      { nameRu: 'Надрыватель животиков', nameEn: 'Gutbuster (мини-босс)', img: './assets/captains/theme-clowns.webp', rounds: 'Раунд 12 (33 000 HP)', danger: 'Прыжок с ударом на 175% урона (базовый урон 3350–3800) сносит Muerta с одного попадания.', counter: 'Не стойте на месте во время его прыжка, держите Wind Waker и вовремя жмите Pierce the Veil (физический урон не проходит!).' },
+      { nameRu: 'Гордый хищник', nameEn: 'Mane Attraction (мини-босс)', img: './assets/captains/mane-attraction.webp', rounds: 'Раунд 11', danger: 'Два рывка Onslaught и Pulverize на 4 секунды мгновенно убивают хрупкую Muerta без эскейпа.', counter: "Держите Hurricane Pike / Aghanim's Shard (отталкивание Spectral Blast) и включайте Pierce the Veil заранее." },
+      { nameRu: 'Шелкопрядица', nameEn: 'Silk Spinner (мини-босс)', img: './assets/captains/silk-spinner.webp', rounds: 'Раунд 7', danger: 'Укус вешает 40% промаха и утаскивает героя на 3 с, срывая стрельбу с Gunslinger.', counter: 'Бейте её с максимальной дистанции и сразу сжигайте яйца Dead Shot.' },
+      { nameRu: 'Надрыватель животиков', nameEn: 'Gutbuster (мини-босс)', img: './assets/captains/gutbuster.webp', rounds: 'Раунд 12 (33 000 HP)', danger: 'Прыжок с ударом на 175% урона (базовый урон 3350–3800) сносит Muerta с одного попадания.', counter: 'Не стойте на месте во время его прыжка, держите Wind Waker и вовремя жмите Pierce the Veil (физический урон не проходит!).' },
     ],
     tips: [
       { title: "Не тратьте золото на Crella's Crozier", text: 'Его аура и кража скорости описаны для вражеских героев и не дают надёжной отдачи в PvE — вместо него собирайте Parasma или Yasha and Kaya.' },
@@ -1325,7 +1325,7 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
     skillBuildUltLv1: ['R', 'W', 'E', 'W', 'W', 'R', 'W', 'E', 'E', 'E', 'R', 'Q', 'Q', 'Q', 'R'],
     personalSouvenirIds: ['rage-band', 'hypnotic-salts', 'berserkers-kit', 'trick-hatchets', 'dark-rift-scythe', 'clasureme-cloak', 'kazurai-katana', 'jaw-of-the-vile', 'berserkers-blood', 'old-pebble', 'oyo-malt-draught', 'paragons-hammer', 'slom-whistle', 'slyraks-heart', 'tag-team', 'blade-dance'],
     sharedSouvenirIds: ['shopkeepers-favor', 'goblins-greed', 'supernova'],
-    itemIds: ['bfury', 'mjollnir', 'greater-crit', 'butterfly', 'satanic', 'treads-of-ermacor', 'berserkers-sabatons', 'hydras-breath', 'sange-and-yasha', 'falcon-blade', 'moon-shard', 'watchers-gaze', 'spell-prism', 'ristuls-devotion', 'ultimate-scepter', 'wind-waker'],
+    itemIds: ['bfury', 'mjollnir', 'greater-crit', 'butterfly', 'satanic', 'treads-of-ermacor', 'berserkers-sabatons', 'hydras-breath', 'sange-and-yasha', 'falcon-blade', 'moon-shard', 'watchers-gaze', 'spell-prism', 'ristuls-devotion', 'ultimate-scepter', 'wind-waker', 'slippers-of-the-abyss'],
     affixes: mergeWave1AffixesWithTruth(
       'troll_warlord',
       [
@@ -1572,10 +1572,10 @@ export const WAVE1_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель', img: './assets/guests/asmodeal-face.webp', pick: 'Hexed Bargain (−10% цен в лавке / −15% маны)', why: 'Если есть 3 жизни, скидка ускорит покупку Daedalus и Satanic, а большой запас маны герою не нужен. Unwavering Condition НЕ брать — в ближнем бою потолок 1800 HP и потеря слота не окупают +40% маг./+30% эфф. резиста.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость атаки на 60% на 5 секунд — полностью ломает разгон Fervor и вампиризм.', counter: 'Переключайтесь в дальнюю форму, выходите из купола или пережидайте действие зоны в Battle Trance / Wind Waker.' },
-      { nameRu: 'Шелкопрядица', nameEn: 'Silk Spinner (мини-босс)', img: './assets/captains/broodmother_vert.webp', rounds: 'Раунд 7', danger: 'Укус накладывает 40% промаха — Troll Warlord теряет половину урона и лечения с атак.', counter: 'Бейте в дальней форме с безопасного расстояния или держите Whirling Axes (Melee) ради промахов в ответ.' },
-      { nameRu: 'Лягушка-бык', nameEn: 'Bullfrog (мини-босс)', img: './assets/captains/theme-frogs.webp', rounds: 'Раунд 11 (26 500 HP)', danger: 'Оглушения на 0,9 и 1,4 с и удары по 2750–3000 могут убить до нажатия Battle Trance.', counter: 'Жмите Battle Trance заранее (или держите Black King Bar), пока вы не оказались в цепочке оглушений.' },
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex не даёт нажать Battle Trance в критический момент.', counter: 'Сносите шаманов первыми топорами и переключайтесь на них до того, как они применят Fish Hex.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/time-out-of-space.webp', rounds: 'Раунд 12', danger: 'Time Zone режет скорость атаки на 60% на 5 секунд — полностью ломает разгон Fervor и вампиризм.', counter: 'Переключайтесь в дальнюю форму, выходите из купола или пережидайте действие зоны в Battle Trance / Wind Waker.' },
+      { nameRu: 'Шелкопрядица', nameEn: 'Silk Spinner (мини-босс)', img: './assets/captains/silk-spinner.webp', rounds: 'Раунд 7', danger: 'Укус накладывает 40% промаха — Troll Warlord теряет половину урона и лечения с атак.', counter: 'Бейте в дальней форме с безопасного расстояния или держите Whirling Axes (Melee) ради промахов в ответ.' },
+      { nameRu: 'Лягушка-бык', nameEn: 'Bullfrog (мини-босс)', img: './assets/captains/bullfrog.webp', rounds: 'Раунд 11 (26 500 HP)', danger: 'Оглушения на 0,9 и 1,4 с и удары по 2750–3000 могут убить до нажатия Battle Trance.', counter: 'Жмите Battle Trance заранее (или держите Black King Bar), пока вы не оказались в цепочке оглушений.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex не даёт нажать Battle Trance в критический момент.', counter: 'Сносите шаманов первыми топорами и переключайтесь на них до того, как они применят Fish Hex.' },
     ],
     tips: [
       { title: 'Закройте слабость на волнах в первую очередь', text: 'Fervor теряет заряды при смене цели, поэтому покупка Battle Fury или Mjollnir в первых этапах критически важна.' },

@@ -59,6 +59,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       'giants-ring',
       'paladin-sword',
       'timeless-relic',
+      'treads-of-ermacor', 'slippers-of-the-abyss',
     ],
     affixes: buildHeroAffixes(WAVE2_TRUTH_BASE.kunkka.affixes, {
       kk_a072: { why: 'Главное усиление урона Torrent — особенно сильно с Sea Legs, когда гейзеры срабатывают каждые 300 единиц пути.', tags: ['sea-legs', 'planb'] },
@@ -243,9 +244,9 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'Hexed Bargain (−10% цен) у Асмоделя; пропускайте Glass Cannon у Пого', why: 'Скидка помогает быстрее добрать Scepter и Daedalus без лишнего риска. Unwavering Condition НЕ брать — силовику-танку потолок 1800 HP вреден.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex выключает каст Ghostship и атаки Tidebringer.', counter: 'Фокусируйте шаманов первыми сразу после начала волны.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Крадёт силу через Decay, снижая и запас HP, и урон Tidebringer.', counter: 'Ломайте Tombstone и не задерживайтесь в зоне Decay.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, сбивая ритм Torrent и Ghostship.', counter: 'Выходите из купола и держите Black King Bar наготове.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Fish Hex выключает каст Ghostship и атаки Tidebringer.', counter: 'Фокусируйте шаманов первыми сразу после начала волны.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/festering-jester.webp', rounds: 'Раунд 11', danger: 'Крадёт силу через Decay, снижая и запас HP, и урон Tidebringer.', counter: 'Ломайте Tombstone и не задерживайтесь в зоне Decay.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/time-out-of-space.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, сбивая ритм Torrent и Ghostship.', counter: 'Выходите из купола и держите Black King Bar наготове.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash в ближнем бою может пробить даже под Admiral\'s Rum.', counter: 'Отходите из радиуса 310 во время замаха и оглушайте через Torrent / Ghostship.' },
     ],
     tips: [
@@ -304,6 +305,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       'paladin-sword',
       'minotaur-horn',
       'timeless-relic',
+      'treads-of-ermacor',
     ],
     affixes: buildHeroAffixes(WAVE2_TRUTH_BASE.mars.affixes, {
       ms_a092: { why: 'Главное усиление для Boomstick: взрыв в конце полёта наносит 150% от урона Spear of Mars. Потолок грейда — 4!', tags: ['boomstick', 'planb'] },
@@ -484,8 +486,8 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'У Асмоделя — Hexed Bargain (−10% цен на Arcanist\'s Armor / Shiva\'s Guard); у Пого — 2× Очиститель вместо улучшения примочек', why: 'Все 18 примочек Mars ограничены грейдом 4 (потолок Ур. 4), поэтому очищайте лишнее и избегайте Glass Cannon. Unwavering Condition НЕ брать — танк-силовик теряет запас HP под боссов ради скромных +40% маг./+30% эфф. резиста.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает Bulwark и контроль в самый опасный момент.', counter: 'Убирайте шаманов первым копьём или фокусом команды.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Decay снижает силу, уменьшая запас HP и урон God\'s Rebuke.', counter: 'Держите дистанцию Spear of Mars и быстро сносите Tombstone.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает Bulwark и контроль в самый опасный момент.', counter: 'Убирайте шаманов первым копьём или фокусом команды.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/festering-jester.webp', rounds: 'Раунд 11', danger: 'Decay снижает силу, уменьшая запас HP и урон God\'s Rebuke.', counter: 'Держите дистанцию Spear of Mars и быстро сносите Tombstone.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash может нанести огромный урон, если обойдёт угол щита Bulwark.', counter: 'Поворачивайтесь к Надзирателю лицом и выходите из радиуса 310 при замахе.' },
     ],
     tips: [
@@ -544,6 +546,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       'timeless-relic',
       'giants-ring',
       'minotaur-horn',
+      'force-boots',
     ],
     affixes: buildHeroAffixes(WAVE2_TRUTH_BASE.timbersaw.affixes, {
       tb_a214: { why: 'Расширяет радиус Whirling Death — особенно сильно при двойном срабатывании от Whirlwind Rig.', tags: ['whirlwind-rig', 'planb'] },
@@ -725,8 +728,8 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'Hexed Bargain (−10% цен) у Асмоделя; избегайте Glass Cannon', why: 'Дорогие магические артефакты выгоднее брать со скидкой. Unwavering Condition НЕ брать — потолок 1800 HP и потеря слота слишком сильны как штраф.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Запрещает использовать Timber Chain для побега и лечения через Bloodstone.', counter: 'Убивайте шаманов в первую очередь сразу при выходе.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, выключая спам Whirling Death и цепи.', counter: 'Улетайте из зоны сразу через Timber Chain до срабатывания купола.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Запрещает использовать Timber Chain для побега и лечения через Bloodstone.', counter: 'Убивайте шаманов в первую очередь сразу при выходе.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/time-out-of-space.webp', rounds: 'Раунд 12', danger: 'Time Zone замедляет перезарядки на 50%, выключая спам Whirling Death и цепи.', counter: 'Улетайте из зоны сразу через Timber Chain до срабатывания купола.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Удар Smash опасен, если вы стоите без набитых стаков Reactive Armor.', counter: 'Держите дистанцию, накидывайте пилы и отходите из радиуса 310 при замахе.' },
     ],
     tips: [
@@ -785,6 +788,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       'minotaur-horn',
       'giants-ring',
       'paladin-sword',
+      'treads-of-ermacor',
     ],
     affixes: buildHeroAffixes(WAVE2_TRUTH_BASE.axe.affixes, {
       ax_a232: { why: 'Броня от Berserker\'s Call дополнительно конвертируется в силу через One Man Army.', tags: ['bloody-banner', 'planb'] },
@@ -963,8 +967,8 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель (Asmodeal)', img: './assets/guests/asmodeal-face.webp', pick: 'Unwavering Condition — НЕ брать; Hexed Bargain только при 3+ жизнях', why: 'Unwavering Condition НЕ брать — Axe танкует толпу именно большим запасом HP.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Hex мешает нажать Raging Rotor и выключает выживаемость.', counter: 'Прыгайте на шаманов первыми и запирайте в Call.' },
-      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/undying_vert.webp', rounds: 'Раунд 11', danger: 'Крадёт силу через Decay, обесценивая бонусы HP.', counter: 'Сносите Tombstone и держите Satanic на случай просадки.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Hex мешает нажать Raging Rotor и выключает выживаемость.', counter: 'Прыгайте на шаманов первыми и запирайте в Call.' },
+      { nameRu: 'Гнилой юморист', nameEn: 'Festering Jester (мини-босс)', img: './assets/captains/festering-jester.webp', rounds: 'Раунд 11', danger: 'Крадёт силу через Decay, обесценивая бонусы HP.', counter: 'Сносите Tombstone и держите Satanic на случай просадки.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный Smash в упор может пробить даже под бонусной бронёй Call.', counter: 'Не провоцируйте Надзирателя во время замаха — отходите за 310.' },
     ],
     tips: [
@@ -1023,6 +1027,7 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       'pipe',
       'minotaur-horn',
       'vindicators-axe',
+      'treads-of-ermacor', 'guardian-greaves',
     ],
     affixes: buildHeroAffixes(WAVE2_TRUTH_BASE.dawnbreaker.affixes, {
       db_a305: { why: 'Снижает КД Starbreaker — особенно важно для регулярных проков. Потолок грейда — 4!', tags: ['sunward-armor', 'planb'] },
@@ -1200,8 +1205,8 @@ export const BATCH2_GUIDES: Record<string, Wave1HeroGuide> = {
       { npcName: 'Асмодель / Пого', img: './assets/guests/pogo-face.webp', pick: 'Hexed Bargain (−10% цен) у Асмоделя; пропускайте Glass Cannon', why: 'Скидка ускоряет выход в дорогие слоты без лишнего риска. Unwavering Condition НЕ брать — фронтовому силовику потолок 1800 HP и потеря слота невыгодны.' },
     ],
     dangerousCaptains: [
-      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/theme-frogs.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает атаки под Solar Battery и не даёт взлететь в Solar Guardian.', counter: 'Оглушайте шаманов через Starbreaker и добивайте первыми.' },
-      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/faceless_void_vert.webp', rounds: 'Раунд 12', danger: 'Режет скорость атаки на 60%, почти полностью выключая 5-секундное окно Solar Battery.', counter: 'Не включайте Solar Battery внутри купола; сначала выходите или жмите BKB.' },
+      { nameRu: 'Жабеня-шаман', nameEn: 'Polymorph Polliwog', img: './assets/captains/polymorph-polliwog.webp', rounds: 'Раунды 3, 11, 12', danger: 'Выключает атаки под Solar Battery и не даёт взлететь в Solar Guardian.', counter: 'Оглушайте шаманов через Starbreaker и добивайте первыми.' },
+      { nameRu: 'Время вне пространства', nameEn: 'The Time Out of Space (мини-босс)', img: './assets/captains/time-out-of-space.webp', rounds: 'Раунд 12', danger: 'Режет скорость атаки на 60%, почти полностью выключая 5-секундное окно Solar Battery.', counter: 'Не включайте Solar Battery внутри купола; сначала выходите или жмите BKB.' },
       { nameRu: 'Надзиратель', nameEn: 'Gaoler', img: './assets/captains/primal_beast_hero.webp', rounds: 'Раунд 12 (13 250 HP)', danger: 'Сильный удар Smash может прервать канал Starbreaker.', counter: 'Отходите из радиуса 310 при замахе и накрывайте босса оглушением.' },
     ],
     tips: [
