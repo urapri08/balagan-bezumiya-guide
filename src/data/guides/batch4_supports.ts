@@ -1145,7 +1145,7 @@ export const BATCH4_GUIDES: Record<string, Wave1HeroGuide> = {
     intro:
       'Spirit Breaker — неудержимый инициатор и фронтлайнер, превращающий скорость передвижения в постоянный урон по площади (Greater Bash + Charge of Darkness). Благодаря Bulldoze и Heavy Dice легко переживает плотные волны и контроль.',
     firstShopTip:
-      'Собирайте Phase Boots → Berserker\'s Sabatons, скорость передвижения (Sange and Yasha / Yasha and Kaya) и ранний Aghanim\'s Shard (1400 — даёт барьер на Bulldoze). Для сборок через рывки очень важны снижение перезарядки и мана (Octarine Core / Spell Prism).',
+      'Собирайте Phase Boots → Sabatons of Mordiggian, скорость передвижения (Sange and Yasha / Yasha and Kaya) и ранний Aghanim\'s Shard (1400 — даёт барьер на Bulldoze). Для сборок через рывки очень важны снижение перезарядки и мана (Octarine Core / Spell Prism).',
     abilities: [
       { key: 'Q', name: 'Charge of Darkness', img: './assets/spells/spirit_breaker_charge_of_darkness.webp', priority: 2, note: 'Разбег через всю карту с оглушением всех на пути; с Frenzied Whistle автоматически делает до 2 доп. рывков!' },
       { key: 'W', name: 'Bulldoze', img: './assets/spells/spirit_breaker_bulldoze.webp', priority: 3, note: 'Скорость и сопротивление эффектам; с Shard даёт барьер, а с Imperator\'s Regalia спавнит духовных клонов!' },

@@ -1,5 +1,8 @@
 import type {
   ArchetypeRule,
+  AttachedCursedAffix,
+  CursedAffixId,
+  CursedAffixLevel,
   HeroAffix,
   ItemBuildStatus,
   ItemEntry,
@@ -8,6 +11,14 @@ import type {
   SouvenirEntry,
   Wave1HeroGuide,
 } from '../types/game';
+import {
+  CURSED_AFFIXES,
+  CURSED_AFFIX_BY_ID,
+  NPC_AFFIX_BY_ID,
+  PURIFIER_MECHANICS,
+  formatCursedAffixAttached,
+  getCursedAffixAttachedValue,
+} from '../data/guests';
 import { HEROES } from '../data/heroes';
 import { ITEMS } from '../data/items';
 import { SOUVENIRS } from '../data/souvenirs';
@@ -37,6 +48,36 @@ export interface UpgraderAdvice {
   explanation: string;
 }
 
+export interface PurifierTargetAdvice {
+  id: string;
+  label: string;
+  count: number;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+  priorityLabel: 'Высокий' | 'Средний' | 'Низкий';
+  sourceKind: 'attached' | 'standalone';
+  cursedId?: CursedAffixId | 'cursed';
+  level?: CursedAffixLevel;
+  valueText?: string;
+  parentAffixId?: string;
+  parentAffixLabel?: string;
+  reason: string;
+}
+
+export interface PurifierAdvice {
+  show: boolean;
+  cursedCount: number;
+  needsCleanse: boolean;
+  decisionLabel: 'Нужно очищать' | 'Не нужно очищать';
+  verdict: 'BUY_NOW' | 'PRIORITY_CLEANSE' | 'OPTIONAL_OR_SKIP';
+  badge: string;
+  headline: string;
+  explanation: string;
+  shopCost: 625;
+  discountCost: 500;
+  pogoCount: 2;
+  targets: PurifierTargetAdvice[];
+}
+
 export interface AdvisorResult {
   title: string;
   badge: string;
@@ -54,6 +95,7 @@ export interface AdvisorResult {
   recommendedSouvenirs: Array<ScoredRecommendation<SouvenirEntry>>;
   recommendedAffixes: Array<ScoredRecommendation<HeroAffix>>;
   upgraderAdvice: UpgraderAdvice;
+  purifierAdvice: PurifierAdvice;
   ownedComponentCount: number;
 }
 
@@ -141,6 +183,9 @@ const ATTACK_ITEMS = new Set<string>([
   'moon-shard',
   'sange-and-yasha',
   'manta',
+  'falcon-blade',
+  'lesser-crit',
+  'maelstrom',
 ]);
 
 const SPELL_ITEMS = new Set<string>([
@@ -156,6 +201,11 @@ const SPELL_ITEMS = new Set<string>([
   'aether-lens',
   'force-staff',
   'vermillion-robe',
+  'kaya',
+  'ethereal-blade',
+  'crellas-crozier',
+  'dagon-5',
+  'refresher',
 ]);
 
 const SUPPORT_ITEMS = new Set<string>([
@@ -166,6 +216,8 @@ const SUPPORT_ITEMS = new Set<string>([
   'ristuls-devotion',
   'mekansm',
   'wand-of-the-brine',
+  'vladmir',
+  'book-of-the-dead',
 ]);
 
 const TANK_ITEMS = new Set<string>([
@@ -178,6 +230,7 @@ const TANK_ITEMS = new Set<string>([
   'skadi',
   'minotaur-horn',
   'black-king-bar',
+  'consecrated-wraps',
 ]);
 
 const MELEE_HEROES = new Set<string>([
@@ -216,6 +269,13 @@ const BOOT_TIE_BREAK_ORDER: readonly string[] = [
   'berserkers-sabatons',
   'boots-of-bearing',
 ];
+
+const UPGRADED_BASE_BOOT_IDS = new Set<string>([
+  'power-treads',
+  'phase-boots',
+  'arcane-boots',
+  'tranquil-boots',
+]);
 
 const UPGRADED_BASE_BOOT_NAMES = new Set<string>([
   'Power Treads',
@@ -519,6 +579,28 @@ function computeBootBuildProfile(
     }
   }
 
+  const OWNED_ITEM_PROFILE_WEIGHT = 85;
+  for (const itemId of ownedItems) {
+    if (
+      UPGRADED_BOOT_SET.has(itemId) ||
+      UPGRADED_BASE_BOOT_IDS.has(itemId) ||
+      ITEMS[itemId]?.category === 'Обувь'
+    ) {
+      continue;
+    }
+    if (ATTACK_ITEMS.has(itemId)) atk += OWNED_ITEM_PROFILE_WEIGHT;
+    else if (SPELL_ITEMS.has(itemId)) spl += OWNED_ITEM_PROFILE_WEIGHT;
+    else if (SUPPORT_ITEMS.has(itemId)) sup += OWNED_ITEM_PROFILE_WEIGHT;
+    else if (TANK_ITEMS.has(itemId)) tnk += OWNED_ITEM_PROFILE_WEIGHT;
+
+    if (itemId === 'bfury') hasBfury = true;
+    if (itemId === 'hydras-breath') hasHydras = true;
+    if (itemId === 'book-of-the-dead' || itemId === 'ristuls-devotion') {
+      hasSummonOrAuraTempo = true;
+    }
+    if (itemId === 'satanic') hasSatanicRule = true;
+  }
+
   const total = Math.max(1, atk + spl + sup + tnk);
   const effectiveMelee =
     MELEE_HEROES.has(guide.heroId) ||
@@ -555,26 +637,204 @@ function computeComponentAxisScore(
   bootId: string,
   ownedComponents: Record<string, number>,
   ownedItems: Set<string>
-): { axis4: number; ownedCost: number } {
+): {
+  axis4: number;
+  ownedCost: number;
+  hasOwnedBaseBoot: boolean;
+  hasOwnedMajorComponent: boolean;
+} {
   const item = ITEMS[bootId];
-  if (!item) return { axis4: 0, ownedCost: 0 };
+  if (!item) {
+    return { axis4: 0, ownedCost: 0, hasOwnedBaseBoot: false, hasOwnedMajorComponent: false };
+  }
   const status = getItemBuildStatus(item, ownedComponents, ownedItems);
-  if (status.ownedCount === 0) return { axis4: 0, ownedCost: 0 };
+  if (status.ownedCount === 0) {
+    return { axis4: 0, ownedCost: 0, hasOwnedBaseBoot: false, hasOwnedMajorComponent: false };
+  }
 
   let compPts = 0;
+  let hasOwnedBaseBoot = false;
+  let hasOwnedMajorComponent = false;
   for (const part of status.parts) {
     if (!part.owned) continue;
-    if (UPGRADED_BASE_BOOT_NAMES.has(part.name)) compPts += 28;
-    else if (MAJOR_BOOT_COMPONENT_NAMES.has(part.name)) compPts += 22;
-    else if (part.name === 'Boots of Speed') compPts += 4;
-    else compPts += 8;
+    if (UPGRADED_BASE_BOOT_NAMES.has(part.name)) {
+      compPts += 72;
+      hasOwnedBaseBoot = true;
+    } else if (MAJOR_BOOT_COMPONENT_NAMES.has(part.name)) {
+      compPts += 22;
+      hasOwnedMajorComponent = true;
+    } else if (part.name === 'Boots of Speed') {
+      compPts += 4;
+    } else {
+      compPts += 8;
+    }
   }
 
   const costRatio = status.totalCost > 0 ? status.ownedCost / status.totalCost : 0;
   return {
-    axis4: Math.min(44, compPts) + costRatio * 10,
+    axis4: Math.min(82, compPts) + costRatio * 10,
     ownedCost: status.ownedCost,
+    hasOwnedBaseBoot,
+    hasOwnedMajorComponent,
   };
+}
+
+export interface AttachedCursedRef {
+  affixId: string;
+  copyIndex: number;
+  parentLevel: number;
+  cursedId: CursedAffixId | 'cursed';
+  level: CursedAffixLevel;
+}
+
+export interface RunModifierState {
+  cursedCounts: Partial<Record<CursedAffixId | 'cursed', number>>;
+  standaloneCursedCounts: Partial<Record<CursedAffixId | 'cursed', number>>;
+  attachedCursedList: AttachedCursedRef[];
+  totalCursedCount: number;
+  npcIdSet: Set<string>;
+  npcCounts: Record<string, number>;
+  legacyNpcStrings: string[];
+  shopPriceDeltaPct: number;
+  msNeed: number;
+  manaNeed: number;
+  hpNeed: number;
+}
+
+export function extractRunModifiers(
+  loadout: Pick<
+    RunLoadout,
+    'cursedAffixes' | 'npcAffixes' | 'attachedCursedAffixes' | 'affixStacks' | 'affixLevels' | 'affixes'
+  >
+): RunModifierState {
+  const cursedCounts: Partial<Record<CursedAffixId | 'cursed', number>> = {};
+  const standaloneCursedCounts: Partial<Record<CursedAffixId | 'cursed', number>> = {};
+  const attachedCursedList: AttachedCursedRef[] = [];
+  let totalCursedCount = 0;
+
+  if (loadout.cursedAffixes) {
+    for (const [rawKey, rawVal] of Object.entries(loadout.cursedAffixes)) {
+      if (typeof rawVal !== 'number' || !Number.isFinite(rawVal) || rawVal <= 0) continue;
+      const count = Math.floor(rawVal);
+      if (count <= 0) continue;
+      const key: CursedAffixId | 'cursed' =
+        rawKey in CURSED_AFFIX_BY_ID ? (rawKey as CursedAffixId) : 'cursed';
+      standaloneCursedCounts[key] = (standaloneCursedCounts[key] ?? 0) + count;
+      cursedCounts[key] = (cursedCounts[key] ?? 0) + count;
+      totalCursedCount += count;
+    }
+  }
+
+  if (loadout.attachedCursedAffixes) {
+    const hasParentInfo =
+      loadout.affixStacks !== undefined ||
+      loadout.affixLevels !== undefined ||
+      loadout.affixes !== undefined;
+
+    if (hasParentInfo) {
+      const stacks = getAffixStacks({
+        affixStacks: loadout.affixStacks,
+        affixLevels: loadout.affixLevels,
+        affixes: loadout.affixes,
+      });
+      const aligned = getAttachedCursedAffixes({
+        affixStacks: stacks,
+        attachedCursedAffixes: loadout.attachedCursedAffixes,
+      });
+      for (const [affixId, arr] of Object.entries(aligned)) {
+        const parentArr = stacks[affixId] ?? [];
+        for (let copyIndex = 0; copyIndex < arr.length; copyIndex++) {
+          const item = arr[copyIndex];
+          if (!item) continue;
+          const key: CursedAffixId | 'cursed' =
+            item.id in CURSED_AFFIX_BY_ID ? (item.id as CursedAffixId) : 'cursed';
+          const level = clampCursedLevel(item.level);
+          const parentLevel = parentArr[copyIndex] ?? 1;
+          cursedCounts[key] = (cursedCounts[key] ?? 0) + level;
+          totalCursedCount += 1;
+          attachedCursedList.push({
+            affixId,
+            copyIndex,
+            parentLevel,
+            cursedId: key,
+            level,
+          });
+        }
+      }
+    } else {
+      for (const [affixId, arr] of Object.entries(loadout.attachedCursedAffixes)) {
+        if (!Array.isArray(arr)) continue;
+        for (let copyIndex = 0; copyIndex < arr.length; copyIndex++) {
+          const item = arr[copyIndex];
+          if (!item || typeof item !== 'object') continue;
+          if (item.id !== 'cursed' && !(item.id in CURSED_AFFIX_BY_ID)) continue;
+          const key: CursedAffixId | 'cursed' =
+            item.id in CURSED_AFFIX_BY_ID ? (item.id as CursedAffixId) : 'cursed';
+          const level = clampCursedLevel(item.level);
+          cursedCounts[key] = (cursedCounts[key] ?? 0) + level;
+          totalCursedCount += 1;
+          attachedCursedList.push({
+            affixId,
+            copyIndex,
+            parentLevel: 1,
+            cursedId: key,
+            level,
+          });
+        }
+      }
+    }
+  }
+
+  const npcIdSet = new Set<string>();
+  const npcCounts: Record<string, number> = {};
+  const legacyNpcStrings: string[] = [];
+
+  for (const raw of loadout.npcAffixes ?? []) {
+    if (typeof raw !== 'string') continue;
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    if (trimmed in NPC_AFFIX_BY_ID) {
+      npcIdSet.add(trimmed);
+      npcCounts[trimmed] = (npcCounts[trimmed] ?? 0) + 1;
+    } else {
+      legacyNpcStrings.push(trimmed);
+    }
+  }
+
+  const c001 = cursedCounts.C001 ?? 0;
+  const c005 = cursedCounts.C005 ?? 0;
+  const c006 = cursedCounts.C006 ?? 0;
+  const c007 = cursedCounts.C007 ?? 0;
+  const n015 = npcCounts.N015 ?? 0;
+
+  const shopPriceDeltaPct = c007 - n015 * 10;
+  const msNeed = Math.min(6, c001 + (npcIdSet.has('N016') ? 3 : 0));
+  const manaNeed = Math.min(6, c006 + (npcIdSet.has('N015') ? 3 : 0));
+  const hpNeed = Math.min(6, c005 + (npcIdSet.has('N017') ? 3 : 0) + (npcIdSet.has('N020') ? 2 : 0));
+
+  return {
+    cursedCounts,
+    standaloneCursedCounts,
+    attachedCursedList,
+    totalCursedCount,
+    npcIdSet,
+    npcCounts,
+    legacyNpcStrings,
+    shopPriceDeltaPct,
+    msNeed,
+    manaNeed,
+    hpNeed,
+  };
+}
+
+export interface BootSelectionOptions {
+  ruleMode?: BootRuleMode;
+  pickedSouvenirs?: Set<string>;
+  cursedAffixes?: Record<string, number>;
+  attachedCursedAffixes?: RunLoadout['attachedCursedAffixes'];
+  affixStacks?: RunLoadout['affixStacks'];
+  npcAffixes?: string[];
+  modState?: RunModifierState;
 }
 
 export function evaluateBestUpgradedBoot(
@@ -582,11 +842,19 @@ export function evaluateBestUpgradedBoot(
   activeRuleSets: Array<Pick<ArchetypeRule, 'keyItems'>>,
   ownedComponents: Record<string, number>,
   ownedItems: Set<string>,
-  options?: { ruleMode?: BootRuleMode; pickedSouvenirs?: Set<string> }
+  options?: BootSelectionOptions
 ): BootSelectionResult {
   const ruleMode: BootRuleMode = options?.ruleMode ?? 'default';
   const pickedSouvenirs = options?.pickedSouvenirs ?? new Set<string>();
   const profile = computeBootBuildProfile(guide, activeRuleSets, pickedSouvenirs, ownedItems);
+  const modState =
+    options?.modState ??
+    extractRunModifiers({
+      cursedAffixes: options?.cursedAffixes,
+      attachedCursedAffixes: options?.attachedCursedAffixes,
+      affixStacks: options?.affixStacks,
+      npcAffixes: options?.npcAffixes,
+    });
 
   if (UPGRADED_BOOT_IDS.some((id) => ownedItems.has(id))) {
     return {
@@ -741,10 +1009,43 @@ export function evaluateBestUpgradedBoot(
       if (guide.heroId === 'void_spirit') axis3 -= 8;
     }
 
-    // Axis 4: owned base boots & components continuity
-    const { axis4, ownedCost } = computeComponentAxisScore(id, ownedComponents, ownedItems);
-    const totalScore = axis1 + axis2 + axis3 + axis4;
-    const baseWithoutComponents = axis1 + axis2 + axis3;
+    // Axis 4: owned base boots & components continuity + cursed/guest needs (MS / Mana / HP)
+    const { axis4, ownedCost, hasOwnedBaseBoot, hasOwnedMajorComponent } =
+      computeComponentAxisScore(id, ownedComponents, ownedItems);
+    let modBootAxis = 0;
+    if (modState.msNeed > 0) {
+      if (id === 'force-boots') modBootAxis += Math.min(9, modState.msNeed * 2.5);
+      else if (id === 'boots-of-bearing') modBootAxis += Math.min(8, modState.msNeed * 2);
+      else if (id === 'slippers-of-the-abyss') {
+        modBootAxis +=
+          effectiveMelee || MS_SCALE_HEROES.has(guide.heroId)
+            ? Math.min(7, modState.msNeed * 2)
+            : Math.min(4, modState.msNeed);
+      } else if (id === 'treads-of-ermacor') {
+        modBootAxis += Math.min(5, modState.msNeed * 1.5);
+      }
+    }
+    if (modState.manaNeed > 0) {
+      if (id === 'guardian-greaves') modBootAxis += Math.min(9, modState.manaNeed * 2.5);
+      else if (id === 'force-boots') modBootAxis += Math.min(8, modState.manaNeed * 2.2);
+      else if (id === 'treads-of-ermacor') modBootAxis += Math.min(6, modState.manaNeed * 1.8);
+      else if (id === 'berserkers-sabatons') modBootAxis -= Math.min(4, modState.manaNeed);
+    }
+    if (modState.hpNeed > 0) {
+      if (id === 'treads-of-ermacor') modBootAxis += Math.min(6, modState.hpNeed * 1.5);
+      else if (id === 'guardian-greaves') modBootAxis += Math.min(5, modState.hpNeed * 1.2);
+      else if (
+        id === 'berserkers-sabatons' &&
+        (modState.npcIdSet.has('N017') || modState.npcIdSet.has('N020')) &&
+        !BUILTIN_SUSTAIN_BRAWLERS.has(guide.heroId)
+      ) {
+        modBootAxis -= 4;
+      }
+    }
+
+    const effectiveAxis2 = axis4 >= 50 ? Math.max(0, axis2) : axis2;
+    const totalScore = axis1 + effectiveAxis2 + axis3 + axis4 + modBootAxis;
+    const baseWithoutComponents = axis1 + axis2 + axis3 + modBootAxis;
 
     return {
       id,
@@ -753,12 +1054,21 @@ export function evaluateBestUpgradedBoot(
       axis1,
       axis4,
       ownedCost,
+      hasOwnedBaseBoot,
+      hasOwnedMajorComponent,
       bestExplicitReason,
       hasExplicit: bestExplicitScore > 0,
     };
   });
 
+  const anyHasOwnedBaseBoot = scored.some((c) => c.hasOwnedBaseBoot);
+
   scored.sort((a, b) => {
+    if (anyHasOwnedBaseBoot) {
+      const aEligible = a.hasOwnedBaseBoot || a.hasOwnedMajorComponent;
+      const bEligible = b.hasOwnedBaseBoot || b.hasOwnedMajorComponent;
+      if (aEligible !== bEligible) return aEligible ? -1 : 1;
+    }
     if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
     if (b.ownedCost !== a.ownedCost) return b.ownedCost - a.ownedCost;
     return BOOT_TIE_BREAK_ORDER.indexOf(a.id) - BOOT_TIE_BREAK_ORDER.indexOf(b.id);
@@ -792,7 +1102,7 @@ export function selectBestUpgradedBootId(
   activeRuleSets: Array<Pick<ArchetypeRule, 'keyItems'>>,
   ownedComponents: Record<string, number>,
   ownedItems: Set<string>,
-  options?: { ruleMode?: BootRuleMode; pickedSouvenirs?: Set<string> }
+  options?: BootSelectionOptions
 ): string | null {
   return evaluateBestUpgradedBoot(guide, activeRuleSets, ownedComponents, ownedItems, options).bootId;
 }
@@ -801,7 +1111,8 @@ function buildBootReason(
   bootId: string,
   guide: Pick<Wave1HeroGuide, 'heroId'>,
   selection: BootSelectionResult,
-  buildStatus: ItemBuildStatus
+  buildStatus: ItemBuildStatus,
+  modState?: RunModifierState
 ): string {
   const entry = ITEMS[bootId];
   const hero = HEROES_BY_ID.get(guide.heroId);
@@ -811,8 +1122,34 @@ function buildBootReason(
       ? `У вас уже собраны ${formatOwnedPartNames(buildStatus.ownedPartNames)} — выгоднее доделать ${entry?.name ?? bootId}. `
       : '';
 
+  const modNotes: string[] = [];
+  if (modState) {
+    if (
+      modState.msNeed > 0 &&
+      (bootId === 'force-boots' ||
+        bootId === 'boots-of-bearing' ||
+        bootId === 'slippers-of-the-abyss' ||
+        bootId === 'treads-of-ermacor')
+    ) {
+      modNotes.push('компенсирует потерю скорости передвижения');
+    }
+    if (
+      modState.manaNeed > 0 &&
+      (bootId === 'guardian-greaves' || bootId === 'force-boots' || bootId === 'treads-of-ermacor')
+    ) {
+      modNotes.push('закрывает нехватку маны');
+    }
+    if (
+      modState.hpNeed > 0 &&
+      (bootId === 'treads-of-ermacor' || bootId === 'guardian-greaves')
+    ) {
+      modNotes.push('добавляет запас HP/сустейна');
+    }
+  }
+  const modSuffix = modNotes.length > 0 ? ` (${modNotes.join(' и ')}.)` : '';
+
   if (selection.wonByExplicitRule && selection.explicitReason) {
-    return `${compPrefix}${selection.explicitReason}`;
+    return `${compPrefix}${selection.explicitReason}${modSuffix}`;
   }
 
   let body = '';
@@ -854,14 +1191,14 @@ function buildBootReason(
     body = entry?.effect ?? '';
   }
 
-  return `${compPrefix}${body}`;
+  return `${compPrefix}${body}${modSuffix}`;
 }
 
 /**
  * Нормализация стеков примочек: поддерживает и старый формат (affixes / affixLevels),
  * и многократный формат affixStacks: Record<id, number[]> (уровни 1..7).
  */
-export function getAffixStacks(loadout: RunLoadout): Record<string, number[]> {
+export function getAffixStacks(loadout: Pick<RunLoadout, 'affixStacks' | 'affixLevels' | 'affixes'>): Record<string, number[]> {
   const stacks: Record<string, number[]> = {};
   if (loadout.affixStacks) {
     for (const [id, arr] of Object.entries(loadout.affixStacks)) {
@@ -877,6 +1214,203 @@ export function getAffixStacks(loadout: RunLoadout): Record<string, number[]> {
     }
   }
   return stacks;
+}
+
+function clampCursedLevel(level: unknown): CursedAffixLevel {
+  if (typeof level !== 'number' || !Number.isFinite(level)) return 1;
+  const rounded = Math.round(level);
+  if (rounded <= 1) return 1;
+  if (rounded === 2) return 2;
+  if (rounded === 3) return 3;
+  return 4;
+}
+
+function normalizeAttachedEntry(raw: unknown): AttachedCursedAffix | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as { id?: unknown; level?: unknown };
+  if (typeof obj.id !== 'string') return null;
+  if (obj.id !== 'cursed' && !(obj.id in CURSED_AFFIX_BY_ID)) return null;
+  return {
+    id: obj.id as CursedAffixId | 'cursed',
+    level: clampCursedLevel(obj.level),
+  };
+}
+
+/**
+ * Возвращает нормализованную карту привязанных жутких примочек,
+ * строго выровненную по длине и ключам `getAffixStacks(loadout)`.
+ */
+export function getAttachedCursedAffixes(
+  loadout: Pick<RunLoadout, 'affixStacks' | 'affixLevels' | 'affixes' | 'attachedCursedAffixes'>
+): Record<string, Array<AttachedCursedAffix | null>> {
+  const result: Record<string, Array<AttachedCursedAffix | null>> = {};
+  if (!loadout.attachedCursedAffixes) return result;
+  const stacks = getAffixStacks(loadout);
+
+  for (const [affixId, rawArr] of Object.entries(loadout.attachedCursedAffixes)) {
+    const parentArr = stacks[affixId];
+    if (!parentArr || parentArr.length === 0 || !Array.isArray(rawArr)) continue;
+
+    const aligned: Array<AttachedCursedAffix | null> = [];
+    let hasAny = false;
+    for (let i = 0; i < parentArr.length; i++) {
+      const normalized = normalizeAttachedEntry(rawArr[i]);
+      aligned.push(normalized);
+      if (normalized !== null) hasAny = true;
+    }
+    if (hasAny) {
+      result[affixId] = aligned;
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Устанавливает или снимает (`null`) привязанную жуткую примочку на конкретной копии примочки.
+ */
+export function setAttachedCursedAffix(
+  loadout: RunLoadout,
+  affixId: string,
+  copyIndex: number,
+  attached: AttachedCursedAffix | null
+): RunLoadout {
+  const stacks = getAffixStacks(loadout);
+  const parentArr = stacks[affixId];
+  if (!parentArr || copyIndex < 0 || copyIndex >= parentArr.length) {
+    return loadout;
+  }
+
+  const nextAttached = getAttachedCursedAffixes(loadout);
+  const arr = nextAttached[affixId]
+    ? nextAttached[affixId].map((item) => (item ? { ...item } : null))
+    : Array<AttachedCursedAffix | null>(parentArr.length).fill(null);
+
+  if (attached === null) {
+    arr[copyIndex] = null;
+  } else {
+    const validId: CursedAffixId | 'cursed' =
+      attached.id in CURSED_AFFIX_BY_ID ? attached.id : 'cursed';
+    arr[copyIndex] = { id: validId, level: clampCursedLevel(attached.level) };
+  }
+
+  if (arr.every((item) => item === null)) {
+    delete nextAttached[affixId];
+  } else {
+    nextAttached[affixId] = arr;
+  }
+
+  return {
+    ...loadout,
+    affixStacks: stacks,
+    attachedCursedAffixes: Object.keys(nextAttached).length > 0 ? nextAttached : undefined,
+  };
+}
+
+/**
+ * Удаляет конкретную копию примочки и синхронно сдвигает/очищает привязанную жуткую примочку.
+ */
+export function removeAffixCopyWithAttached(
+  loadout: RunLoadout,
+  affixId: string,
+  copyIndex: number
+): RunLoadout {
+  const stacks = getAffixStacks(loadout);
+  const arr = stacks[affixId];
+  if (!arr || copyIndex < 0 || copyIndex >= arr.length) {
+    return loadout;
+  }
+
+  const nextAttached = getAttachedCursedAffixes(loadout);
+  const nextArr = arr.filter((_, idx) => idx !== copyIndex);
+  if (nextArr.length === 0) {
+    delete stacks[affixId];
+  } else {
+    stacks[affixId] = nextArr;
+  }
+
+  if (nextAttached[affixId]) {
+    const nextAttArr = nextAttached[affixId]
+      .filter((_, idx) => idx !== copyIndex)
+      .map((item) => (item ? { ...item } : null));
+    if (nextAttArr.length === 0 || nextAttArr.every((item) => item === null)) {
+      delete nextAttached[affixId];
+    } else {
+      nextAttached[affixId] = nextAttArr;
+    }
+  }
+
+  return {
+    ...loadout,
+    affixStacks: stacks,
+    attachedCursedAffixes: Object.keys(nextAttached).length > 0 ? nextAttached : undefined,
+  };
+}
+
+/**
+ * Добавляет копию примочки (с опциональной привязанной жуткой примочкой) в loadout.
+ */
+export function addAffixCopyToLoadout(
+  loadout: RunLoadout,
+  affixId: string,
+  level: number,
+  attachedCursed?: AttachedCursedAffix | null
+): RunLoadout {
+  const stacks = getAffixStacks(loadout);
+  const nextAttached = getAttachedCursedAffixes(loadout);
+  const existingArr = stacks[affixId] ?? [];
+  const existingLen = existingArr.length;
+  const clampedLevel = Math.max(1, Math.min(7, Math.round(level)));
+
+  stacks[affixId] = [...existingArr, clampedLevel];
+
+  if (attachedCursed) {
+    const validId: CursedAffixId | 'cursed' =
+      attachedCursed.id in CURSED_AFFIX_BY_ID ? attachedCursed.id : 'cursed';
+    const attArr = nextAttached[affixId]
+      ? nextAttached[affixId].map((item) => (item ? { ...item } : null))
+      : Array<AttachedCursedAffix | null>(existingLen).fill(null);
+    attArr.push({ id: validId, level: clampCursedLevel(attachedCursed.level) });
+    nextAttached[affixId] = attArr;
+  } else if (nextAttached[affixId]) {
+    nextAttached[affixId] = [
+      ...nextAttached[affixId].map((item) => (item ? { ...item } : null)),
+      null,
+    ];
+  }
+
+  return {
+    ...loadout,
+    affixStacks: stacks,
+    attachedCursedAffixes: Object.keys(nextAttached).length > 0 ? nextAttached : undefined,
+  };
+}
+
+/**
+ * Повышает грейд конкретной копии примочки (до maxLv) и сохраняет её привязанную жуткую примочку без изменений.
+ */
+export function upgradeAffixCopyInLoadout(
+  loadout: RunLoadout,
+  affixId: string,
+  copyIndex: number,
+  maxLv = 7
+): RunLoadout {
+  const stacks = getAffixStacks(loadout);
+  const arr = stacks[affixId];
+  if (!arr || copyIndex < 0 || copyIndex >= arr.length) {
+    return loadout;
+  }
+
+  const nextAttached = getAttachedCursedAffixes(loadout);
+  const nextArr = [...arr];
+  nextArr[copyIndex] = Math.min(maxLv, nextArr[copyIndex] + 1);
+  stacks[affixId] = nextArr;
+
+  return {
+    ...loadout,
+    affixStacks: stacks,
+    attachedCursedAffixes: Object.keys(nextAttached).length > 0 ? nextAttached : undefined,
+  };
 }
 
 export function gradeLabel(lv: number): string {
@@ -1226,7 +1760,7 @@ export interface ScoreSouvenirContext {
 export function scoreSouvenir(
   id: string,
   guide: Wave1HeroGuide,
-  _loadout: RunLoadout,
+  loadout: RunLoadout,
   activeRuleSets: Array<Pick<ArchetypeRule, 'keySouvenirs'>>,
   ctx: ScoreSouvenirContext
 ): { score: number; reason: string } {
@@ -1307,8 +1841,282 @@ export function scoreSouvenir(
     }
   }
 
+  const modState = extractRunModifiers(loadout);
+  if (modState.totalCursedCount > 0 || modState.npcIdSet.size > 0) {
+    let modDelta = 0;
+    const modNotes: string[] = [];
+    const descLower = `${entry.description} ${(entry.affixes ?? []).map((a) => a.stat).join(' ')}`.toLowerCase();
+
+    const needsHpOrMitigation =
+      (modState.cursedCounts.C005 ?? 0) > 0 ||
+      modState.npcIdSet.has('N017') ||
+      modState.npcIdSet.has('N020') ||
+      modState.npcIdSet.has('N011') ||
+      modState.npcIdSet.has('N013');
+
+    if (
+      needsHpOrMitigation &&
+      (id === 'veil-of-avernus' ||
+        id === 'bronze-legion-emblem' ||
+        id === 'slyraks-heart' ||
+        id === 'rigwarls-backplate' ||
+        descLower.includes('барьер') ||
+        descLower.includes('уменьшает получаемый') ||
+        descLower.includes('сопротивлен'))
+    ) {
+      const bonus = modState.npcIdSet.has('N017') || modState.npcIdSet.has('N020') ? 5 : 3;
+      modDelta += bonus;
+      modNotes.push('защищает от просадки HP / повышенного входящего урона');
+    }
+
+    if (modState.npcIdSet.has('N016') && (id === 'veil-of-avernus' || descLower.includes('максимума здоровья'))) {
+      modDelta += 4;
+      modNotes.push('усиливается от +25% макс. HP (Рост)');
+    }
+
+    if (
+      modState.npcIdSet.has('N002') &&
+      (id === 'sugarsnaps' ||
+        id === 'stomping-metronome' ||
+        id === 'swan-song-score' ||
+        id === 'bronze-legion-emblem' ||
+        id === 'pyrebrand' ||
+        id === 'frenzied-whistle' ||
+        id === 'planeshifting-gauntlets' ||
+        descLower.includes('перезарядк') ||
+        descLower.includes('раз в'))
+    ) {
+      modDelta += 3;
+      modNotes.push('чаще срабатывает с +9% КДР Смышлика');
+    }
+
+    if (
+      modState.npcIdSet.has('N001') &&
+      (descLower.includes('радиус') || descLower.includes('област'))
+    ) {
+      modDelta += 3;
+      modNotes.push('усиливается от +65 к радиусам Смышлика');
+    }
+
+    if (
+      (modState.npcIdSet.has('N019') || (modState.cursedCounts.C003 ?? 0) > 0) &&
+      (descLower.includes('магический урон') || descLower.includes('урон от заклинаний'))
+    ) {
+      modDelta += 3;
+      modNotes.push('усиливает урон от заклинаний');
+    }
+
+    if (
+      (modState.npcIdSet.has('N015') || (modState.cursedCounts.C006 ?? 0) > 0) &&
+      (descLower.includes('маны') || descLower.includes('мана') || descLower.includes('без затрат'))
+    ) {
+      modDelta += 3;
+      modNotes.push('помогает при штрафе маны');
+    }
+
+    if (
+      (modState.npcIdSet.has('N017') ||
+        modState.npcIdSet.has('N016') ||
+        (modState.cursedCounts.C001 ?? 0) > 0) &&
+      (id === 'frenzied-whistle' ||
+        id === 'springstep-boots' ||
+        id === 'planeshifting-gauntlets' ||
+        id === 'moonstrider' ||
+        descLower.includes('скорости передвижения'))
+    ) {
+      modDelta += modState.npcIdSet.has('N017') ? 4 : 3;
+      modNotes.push('синергия со скоростью передвижения');
+    }
+
+    if (
+      (modState.npcIdSet.has('N020') ||
+        (modState.cursedCounts.C002 ?? 0) > 0 ||
+        (modState.cursedCounts.C004 ?? 0) > 0) &&
+      (descLower.includes('атак') || descLower.includes('крит'))
+    ) {
+      modDelta += 3;
+      modNotes.push('добирает урон от атак');
+    }
+
+    if (modDelta !== 0) {
+      const clamped = Math.max(-5, Math.min(7, modDelta));
+      score = Math.max(1, Math.min(99, score + clamped));
+      if (modNotes.length > 0) {
+        reason = `${reason} (${modNotes.slice(0, 2).join('; ')}.)`;
+      }
+    }
+  }
+
   return { score, reason };
 }
+
+const CURSED_MS_ITEMS = new Set<string>([
+  'slippers-of-the-abyss',
+  'boots-of-bearing',
+  'force-boots',
+  'sange-and-yasha',
+  'yasha-and-kaya',
+  'wind-waker',
+  'manta',
+]);
+
+const CURSED_ATTACK_ITEMS = new Set<string>([
+  'mjollnir',
+  'greater-crit',
+  'butterfly',
+  'moon-shard',
+  'monkey-king-bar',
+  'bloodthorn',
+  'desolator',
+  'satanic',
+]);
+
+const CURSED_SPELL_ITEMS = new Set<string>([
+  'timeless-relic',
+  'kaya-and-sange',
+  'yasha-and-kaya',
+  'octarine-core',
+  'bloodstone',
+  'ethereal-blade',
+  'shivas-guard',
+]);
+
+const CURSED_HP_SURVIVAL_ITEMS = new Set<string>([
+  'satanic',
+  'black-king-bar',
+  'crimson-guard',
+  'pipe',
+  'shivas-guard',
+  'assault',
+  'skadi',
+  'giants-ring',
+  'arcanists-armor',
+  'minotaur-horn',
+  'overwhelming-blink',
+  'bloodstone',
+  'guardian-greaves',
+  'consecrated-wraps',
+]);
+
+const CURSED_MANA_ITEMS = new Set<string>([
+  'octarine-core',
+  'bloodstone',
+  'kaya-and-sange',
+  'yasha-and-kaya',
+  'force-boots',
+  'guardian-greaves',
+  'arcane-blink',
+  'spell-prism',
+  'crellas-crozier',
+  'shivas-guard',
+]);
+
+const CURSED_ALL_ATTR_ITEMS = new Set<string>([
+  'treads-of-ermacor',
+  'skadi',
+  'apex',
+  'trident',
+  'sange-and-yasha',
+  'kaya-and-sange',
+  'yasha-and-kaya',
+  'ultimate-scepter',
+  'manta',
+]);
+
+const CURSED_STR_ITEMS = new Set<string>([
+  'satanic',
+  'black-king-bar',
+  'overwhelming-blink',
+  'giants-ring',
+  'crimson-guard',
+  'berserkers-sabatons',
+]);
+
+const CURSED_AGI_ITEMS = new Set<string>([
+  'butterfly',
+  'swift-blink',
+  'hydras-breath',
+  'manta',
+]);
+
+const CURSED_INT_ITEMS = new Set<string>([
+  'wind-waker',
+  'devastator',
+  'arcane-blink',
+  'crellas-crozier',
+  'caduceus',
+  'octarine-core',
+]);
+
+const NPC_CDR_ITEMS = new Set<string>([
+  'octarine-core',
+  'spell-prism',
+  'arcane-blink',
+]);
+
+const NPC_AOE_ITEMS = new Set<string>([
+  'gungir',
+  'shivas-guard',
+  'radiance',
+]);
+
+const NPC_RANGE_ITEMS = new Set<string>([
+  'gungir',
+  'aether-lens',
+  'force-boots',
+  'hurricane-pike',
+  'shivas-guard',
+]);
+
+const NPC_SHRINK_HP_ITEMS = new Set<string>([
+  'satanic',
+  'black-king-bar',
+  'giants-ring',
+  'crimson-guard',
+  'pipe',
+  'shivas-guard',
+  'skadi',
+  'minotaur-horn',
+  'bloodstone',
+  'guardian-greaves',
+  'arcanists-armor',
+  'consecrated-wraps',
+]);
+
+const NPC_ZAPPY_SPELL_ITEMS = new Set<string>([
+  'octarine-core',
+  'bloodstone',
+  'kaya-and-sange',
+  'yasha-and-kaya',
+  'timeless-relic',
+  'ethereal-blade',
+  'shivas-guard',
+  'radiance',
+  'dagon-5',
+  'devastator',
+]);
+
+const NPC_GLASS_CANNON_DEF_ITEMS = new Set<string>([
+  'black-king-bar',
+  'satanic',
+  'bloodstone',
+  'shivas-guard',
+  'crimson-guard',
+  'pipe',
+  'wind-waker',
+  'minotaur-horn',
+  'guardian-greaves',
+  'consecrated-wraps',
+  'arcanists-armor',
+]);
+
+const NPC_GLASS_CANNON_OFF_ITEMS = new Set<string>([
+  ...ATTACK_ITEMS,
+  'dagon-5',
+  'ethereal-blade',
+  'timeless-relic',
+  'devastator',
+]);
 
 /**
  * Полный адаптивный движок рекомендаций:
@@ -1325,6 +2133,8 @@ export function computeHeroAdvisor(
   const ownedComponentCount = Object.values(ownedComponents).reduce((acc, n) => acc + n, 0);
   const affixStacks = getAffixStacks(loadout);
   const totalAffixCopies = Object.values(affixStacks).reduce((acc, a) => acc + a.length, 0);
+  const modState = extractRunModifiers(loadout);
+  const hero = HEROES_BY_ID.get(guide.heroId);
 
   const activeArchetypes = guide.archetypes.filter((a) => ownedS.has(a.souvenirId));
   const anyOwned = ownedS.size + ownedI.size + totalAffixCopies > 0;
@@ -1428,6 +2238,29 @@ export function computeHeroAdvisor(
   if (ownedComponentCount > 0) {
     metrics.push({ label: 'Компоненты', value: `${ownedComponentCount} шт.` });
   }
+  if (modState.totalCursedCount > 0) {
+    metrics.push({ label: 'Жуткие', value: `${modState.totalCursedCount} шт.` });
+  }
+  const totalGuestCount = modState.npcIdSet.size + modState.legacyNpcStrings.length;
+  if (totalGuestCount > 0) {
+    metrics.push({ label: 'Гости', value: `${totalGuestCount} шт.` });
+  }
+  const c007Count = modState.cursedCounts.C007 ?? 0;
+  const n015Count = modState.npcCounts.N015 ?? 0;
+  if (c007Count > 0 || n015Count > 0) {
+    if (n015Count > 0 && c007Count === 0) {
+      metrics.push({ label: 'Лавка', value: `−${n015Count * 10}%` });
+    } else if (c007Count > 0 && n015Count === 0) {
+      metrics.push({ label: 'Лавка', value: `+${c007Count}%` });
+    } else {
+      const net = modState.shopPriceDeltaPct;
+      const netStr = net > 0 ? `+${net}%` : net < 0 ? `−${Math.abs(net)}%` : '0%';
+      metrics.push({
+        label: 'Лавка',
+        value: `${netStr} (Асмодель −${n015Count * 10}%, налог +${c007Count}%)`,
+      });
+    }
+  }
 
   const activeRuleSets =
     activeArchetypes.length > 0
@@ -1475,16 +2308,35 @@ export function computeHeroAdvisor(
     activeRuleSets,
     ownedComponents,
     ownedI,
-    { ruleMode: bootRuleMode, pickedSouvenirs: ownedS }
+    {
+      ruleMode: bootRuleMode,
+      pickedSouvenirs: ownedS,
+      cursedAffixes: loadout.cursedAffixes,
+      attachedCursedAffixes: loadout.attachedCursedAffixes,
+      affixStacks: loadout.affixStacks,
+      npcAffixes: loadout.npcAffixes,
+      modState,
+    }
   );
   const pinnedBootId = bootSelection.bootId;
 
   const itemPoolIds = Array.from(
     new Set([...guide.itemIds, ...(pinnedBootId ? [pinnedBootId] : [])])
   );
+  const hasUpgradedBoot = UPGRADED_BOOT_IDS.some((id) => ownedI.has(id));
+  const hasUpgradedBaseBoot = loadout.items.some((id) => UPGRADED_BASE_BOOT_IDS.has(id));
 
   const recommendedItems: Array<ScoredRecommendation<ItemEntry>> = itemPoolIds
-    .filter((id) => !ownedI.has(id) && ITEMS[id])
+    .filter((id) => {
+      if (ownedI.has(id) || !ITEMS[id]) return false;
+      if (hasUpgradedBoot && (ITEMS[id].category === 'Обувь' || UPGRADED_BOOT_SET.has(id))) {
+        return false;
+      }
+      if (!hasUpgradedBoot && hasUpgradedBaseBoot && UPGRADED_BASE_BOOT_IDS.has(id)) {
+        return false;
+      }
+      return true;
+    })
     .map((id) => {
       const entry = ITEMS[id];
       let bestScore = 52;
@@ -1532,7 +2384,10 @@ export function computeHeroAdvisor(
           entry.cost > 0
             ? buildStatus.ownedCost / entry.cost
             : buildStatus.ownedCount / Math.max(1, buildStatus.totalCount);
-        componentBonus = Math.min(7, Math.max(3, Math.round(3 + progress * 4)));
+        componentBonus =
+          buildStatus.ownedCost >= 1400 || progress >= 0.35
+            ? Math.min(14, Math.max(6, Math.round(5 + progress * 9)))
+            : Math.min(7, Math.max(3, Math.round(3 + progress * 4)));
         bestScore = Math.min(99, bestScore + componentBonus);
         ownedComponentNote = `Часть сборки взята: ${formatOwnedPartNames(buildStatus.ownedPartNames)}`;
       }
@@ -1540,7 +2395,155 @@ export function computeHeroAdvisor(
       const isPinnedBoot = Boolean(pinnedBootId && id === pinnedBootId && UPGRADED_BOOT_SET.has(id));
       if (isPinnedBoot) {
         bestScore = Math.min(99, Math.max(bestScore, 95));
-        bestReason = buildBootReason(id, guide, bootSelection, buildStatus);
+        bestReason = buildBootReason(id, guide, bootSelection, buildStatus, modState);
+      } else if (modState.totalCursedCount > 0 || modState.npcIdSet.size > 0) {
+        let modDelta = 0;
+        const modNotes: string[] = [];
+        const cc = modState.cursedCounts;
+        const npc = modState.npcIdSet;
+
+        const c1 = cc.C001 ?? 0;
+        const c2 = cc.C002 ?? 0;
+        const c3 = cc.C003 ?? 0;
+        const c4 = cc.C004 ?? 0;
+        const c5 = cc.C005 ?? 0;
+        const c6 = cc.C006 ?? 0;
+        const c8 = cc.C008 ?? 0;
+        const c9 = cc.C009 ?? 0;
+        const c10 = cc.C010 ?? 0;
+        const c11 = cc.C011 ?? 0;
+
+        if (c1 > 0 && CURSED_MS_ITEMS.has(id)) {
+          modDelta += Math.min(6, 2 + c1);
+          modNotes.push('компенсирует штраф скорости');
+        }
+        if ((c2 > 0 || c4 > 0) && CURSED_ATTACK_ITEMS.has(id)) {
+          modDelta += Math.min(6, 2 + c2 + c4);
+          modNotes.push('компенсирует потерю урона/скорости атаки');
+        }
+        if (c3 > 0 && CURSED_SPELL_ITEMS.has(id)) {
+          modDelta += Math.min(6, 2 + c3);
+          modNotes.push('компенсирует снижение урона заклинаний');
+        }
+        if (c5 > 0 && CURSED_HP_SURVIVAL_ITEMS.has(id)) {
+          modDelta += Math.min(6, 2 + c5);
+          modNotes.push('компенсирует потерю здоровья');
+        }
+        if (c6 > 0 && CURSED_MANA_ITEMS.has(id)) {
+          modDelta += Math.min(6, 2 + c6);
+          modNotes.push('компенсирует просадку маны');
+        }
+
+        const totalAttrCurses = c8 + c9 + c10 + c11;
+        if (totalAttrCurses > 0 && CURSED_ALL_ATTR_ITEMS.has(id)) {
+          modDelta += Math.min(6, 2 + totalAttrCurses);
+          modNotes.push('восполняет потерянные атрибуты');
+        }
+        if ((c8 > 0 || c11 > 0) && CURSED_STR_ITEMS.has(id)) {
+          modDelta += Math.min(5, 2 + c8 + c11);
+          modNotes.push('компенсирует потерю силы');
+        }
+        if ((c9 > 0 || c11 > 0) && CURSED_AGI_ITEMS.has(id)) {
+          modDelta += Math.min(5, 2 + c9 + c11);
+          modNotes.push('компенсирует потерю ловкости');
+        }
+        if ((c10 > 0 || c11 > 0) && CURSED_INT_ITEMS.has(id)) {
+          modDelta += Math.min(5, 2 + c10 + c11);
+          modNotes.push('компенсирует потерю интеллекта');
+        }
+
+        if (npc.has('N001')) {
+          if (NPC_CDR_ITEMS.has(id)) {
+            modDelta += 5;
+            modNotes.push('гасит +8% к перезарядкам Смышлика');
+          } else if (NPC_AOE_ITEMS.has(id)) {
+            modDelta += 3;
+            modNotes.push('раскрывает +65 к радиусам Смышлика');
+          }
+        }
+        if (npc.has('N002') && NPC_RANGE_ITEMS.has(id)) {
+          modDelta += 5;
+          modNotes.push('компенсирует −30 к радиусу от Смышлика');
+        }
+
+        // Брызгун: Всплеск (N003–N008) и Погружение (N009–N014)
+        const strLoss = npc.has('N011') || npc.has('N013') ? 2 : npc.has('N005') || npc.has('N007') ? 1 : 0;
+        const intLoss = npc.has('N010') || npc.has('N012') ? 2 : npc.has('N004') || npc.has('N006') ? 1 : 0;
+        const agiLoss = npc.has('N009') || npc.has('N014') ? 2 : npc.has('N003') || npc.has('N008') ? 1 : 0;
+        if (strLoss > 0 && CURSED_HP_SURVIVAL_ITEMS.has(id)) {
+          modDelta += strLoss === 2 ? 5 : 3;
+          modNotes.push('компенсирует штраф силы от Брызгуна');
+        }
+        if (intLoss > 0 && CURSED_MANA_ITEMS.has(id)) {
+          modDelta += intLoss === 2 ? 4 : 2;
+          modNotes.push('компенсирует штраф интеллекта/маны от Брызгуна');
+        }
+        if (
+          agiLoss > 0 &&
+          (hero?.role === 'Керри / Урон' || ATTACK_ITEMS.has(id)) &&
+          (id === 'mjollnir' || id === 'butterfly' || id === 'moon-shard' || id === 'assault' || id === 'shivas-guard')
+        ) {
+          modDelta += agiLoss === 2 ? 4 : 2;
+          modNotes.push('добирает скорость атаки/броню после штрафа ловкости');
+        }
+
+        if (npc.has('N015')) {
+          if (CURSED_MANA_ITEMS.has(id)) {
+            modDelta += 6;
+            modNotes.push('компенсирует −15% макс. маны от Заклятой сделки');
+          }
+          if (entry.cost >= 4500) {
+            modDelta += 3;
+            modNotes.push('дешевле на 10% благодаря Заклятой сделке');
+          }
+        }
+        if (npc.has('N016')) {
+          if (CURSED_MS_ITEMS.has(id)) {
+            modDelta += 6;
+            modNotes.push('компенсирует −25 скорости от Роста');
+          } else if (id === 'giants-ring' || id === 'overwhelming-blink' || id === 'bloodstone' || id === 'crimson-guard') {
+            modDelta += 4;
+            modNotes.push('синергия с +25% макс. HP от Роста');
+          }
+        }
+        if (npc.has('N017')) {
+          if (NPC_SHRINK_HP_ITEMS.has(id)) {
+            modDelta += 6;
+            modNotes.push('компенсирует −15% макс. HP от Сушки');
+          }
+          if (
+            guide.heroId === 'spirit_breaker' &&
+            (id === 'octarine-core' || id === 'spell-prism' || id === 'mjollnir' || id === 'yasha-and-kaya' || id === 'sange-and-yasha')
+          ) {
+            modDelta += 4;
+            modNotes.push('усиливает разгон Greater Bash под +65 MS от Сушки');
+          }
+        }
+        if (npc.has('N018') && (id === 'assault' || id === 'crimson-guard' || id === 'butterfly' || id === 'shivas-guard')) {
+          modDelta += 3;
+          modNotes.push('закрывает физ. защиту в пару к +15% сопр. магии');
+        }
+        if (npc.has('N019') && NPC_ZAPPY_SPELL_ITEMS.has(id)) {
+          modDelta += 5;
+          modNotes.push('усиливает урон заклинаний под +8% от Электрика');
+        }
+        if (npc.has('N020')) {
+          if (NPC_GLASS_CANNON_DEF_ITEMS.has(id)) {
+            modDelta += 6;
+            modNotes.push('гасит +10% входящего урона от Стеклянной пушки');
+          } else if (NPC_GLASS_CANNON_OFF_ITEMS.has(id)) {
+            modDelta += 3;
+            modNotes.push('масштабируется от +10% урона Стеклянной пушки');
+          }
+        }
+
+        if (modDelta !== 0) {
+          const clamped = Math.max(-8, Math.min(9, modDelta));
+          bestScore = Math.max(1, Math.min(99, bestScore + clamped));
+          if (modNotes.length > 0) {
+            bestReason = `${bestReason} (${modNotes.slice(0, 2).join('; ')}.)`;
+          }
+        }
       }
 
       return {
@@ -1643,6 +2646,93 @@ export function computeHeroAdvisor(
       }
     }
 
+    if (modState.totalCursedCount > 0 || modState.npcIdSet.size > 0) {
+      let modDelta = 0;
+      const modNotes: string[] = [];
+      const cc = modState.cursedCounts;
+      const npc = modState.npcIdSet;
+      const affixText = [
+        entry.stat,
+        entry.why,
+        ...(entry.stats?.map((s) => s.name) ?? []),
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      const isMsAffix =
+        affixText.includes('скорост') &&
+        (affixText.includes('передвиж') || affixText.includes('перемещ'));
+      const isCdrAffix =
+        affixText.includes('перезарядк') || affixText.includes('восстановлен');
+      const isRadiusOrRangeAffix =
+        affixText.includes('радиус') || affixText.includes('дальност');
+      const isManaAffix =
+        affixText.includes('расход маны') ||
+        affixText.includes('мана') ||
+        affixText.includes('маны');
+      const isSurvivalAffix =
+        affixText.includes('барьер') ||
+        affixText.includes('вампиризм') ||
+        affixText.includes('лечен') ||
+        affixText.includes('восстановление здоровья') ||
+        affixText.includes('брон') ||
+        affixText.includes('здоров');
+      const isSpellDmgAffix =
+        (affixText.includes('урон') || affixText.includes('заклинан')) &&
+        !affixText.includes('от атаки');
+      const isAttackDmgAffix =
+        affixText.includes('скорость атаки') ||
+        affixText.includes('крит') ||
+        affixText.includes('от атаки') ||
+        affixText.includes('число атак');
+
+      if (((cc.C001 ?? 0) > 0 || npc.has('N016')) && isMsAffix) {
+        modDelta += npc.has('N016') ? 5 : Math.min(5, 2 + (cc.C001 ?? 0));
+        modNotes.push('компенсирует штраф скорости передвижения');
+      }
+      if (npc.has('N017') && guide.heroId === 'spirit_breaker' && (isMsAffix || affixText.includes('урон'))) {
+        modDelta += 4;
+        modNotes.push('усиливается от +65 MS (Сушка)');
+      }
+      if (((cc.C002 ?? 0) > 0 || (cc.C004 ?? 0) > 0 || npc.has('N020')) && isAttackDmgAffix) {
+        modDelta += npc.has('N020') ? 4 : Math.min(5, 2 + (cc.C002 ?? 0) + (cc.C004 ?? 0));
+        modNotes.push('добирает урон/скорость атак');
+      }
+      if (((cc.C003 ?? 0) > 0 || npc.has('N019')) && isSpellDmgAffix) {
+        modDelta += npc.has('N019') ? 4 : Math.min(5, 2 + (cc.C003 ?? 0));
+        modNotes.push('усиливает урон способностей');
+      }
+      if (((cc.C006 ?? 0) > 0 || npc.has('N015')) && isManaAffix) {
+        modDelta += npc.has('N015') ? 5 : Math.min(5, 2 + (cc.C006 ?? 0));
+        modNotes.push('снижает нагрузку на ману');
+      }
+      if (((cc.C005 ?? 0) > 0 || npc.has('N017') || npc.has('N020')) && isSurvivalAffix) {
+        modDelta += npc.has('N017') || npc.has('N020') ? 5 : Math.min(5, 2 + (cc.C005 ?? 0));
+        modNotes.push('повышает выживаемость');
+      }
+      if (npc.has('N001')) {
+        if (isCdrAffix) {
+          modDelta += 5;
+          modNotes.push('компенсирует +8% к перезарядкам Смышлика');
+        } else if (isRadiusOrRangeAffix) {
+          modDelta += 3;
+          modNotes.push('синергия с +65 к радиусам Смышлика');
+        }
+      }
+      if (npc.has('N002') && isRadiusOrRangeAffix) {
+        modDelta += 5;
+        modNotes.push('компенсирует −30 к радиусу от Смышлика');
+      }
+
+      if (modDelta !== 0) {
+        const clamped = Math.max(-5, Math.min(8, modDelta));
+        baseScore = Math.max(1, Math.min(99, baseScore + clamped));
+        if (modNotes.length > 0) {
+          bestReason = `${bestReason} (${modNotes.slice(0, 2).join('; ')}.)`;
+        }
+      }
+    }
+
     const allowedShopGrades = getAllowedShopGrades(entry);
     const minShopGrade = allowedShopGrades[0] ?? 4;
     const isLevel4Capped = entry.maxGrade === 4 || Boolean(entry.level4Cap);
@@ -1705,6 +2795,9 @@ export function computeHeroAdvisor(
   // 4. Живой совет по УЛУЧШАЛКЕ ПРИМОЧЕК
   const upgraderAdvice = computeUpgraderAdvice(scoredRawAffixes, affixStacks);
 
+  // 5. Совет по ОЧИСТИТЕЛЮ ПРИМОЧЕК (сборка 7041: 625 з. / 500 з. -20% / 2× у Пого)
+  const purifierAdvice = computePurifierAdvice(guide, loadout, modState, slotItemsCount);
+
   return {
     title,
     badge,
@@ -1722,7 +2815,487 @@ export function computeHeroAdvisor(
     recommendedSouvenirs,
     recommendedAffixes,
     upgraderAdvice,
+    purifierAdvice,
     ownedComponentCount,
+  };
+}
+
+const PRIORITY_RANK: Record<PurifierTargetAdvice['priority'], number> = {
+  HIGH: 3,
+  MEDIUM: 2,
+  LOW: 1,
+};
+
+const PRIORITY_LABEL: Record<PurifierTargetAdvice['priority'], PurifierTargetAdvice['priorityLabel']> = {
+  HIGH: 'Высокий',
+  MEDIUM: 'Средний',
+  LOW: 'Низкий',
+};
+
+export function computePurifierAdvice(
+  guide: Pick<Wave1HeroGuide, 'heroId'> & Partial<Pick<Wave1HeroGuide, 'affixes'>>,
+  loadout: RunLoadout,
+  precomputedMods?: RunModifierState,
+  precomputedSlotItemsCount?: number
+): PurifierAdvice {
+  const modState = precomputedMods ?? extractRunModifiers(loadout);
+  const slotItemsCount =
+    precomputedSlotItemsCount ?? loadout.items.filter((id) => id !== 'aghanims-shard').length;
+
+  if (modState.totalCursedCount === 0) {
+    return {
+      show: false,
+      cursedCount: 0,
+      needsCleanse: false,
+      decisionLabel: 'Не нужно очищать',
+      verdict: 'OPTIONAL_OR_SKIP',
+      badge: 'Проклятий нет',
+      headline: 'Очиститель примочек не требуется',
+      explanation:
+        modState.npcIdSet.size > 0
+          ? 'Очиститель снимает только жуткие примочки и не действует на древние примочки гостей.'
+          : 'В текущей сборке нет жутких примочек — тратить золото на Очиститель не нужно.',
+      shopCost: PURIFIER_MECHANICS.shopCost,
+      discountCost: PURIFIER_MECHANICS.discountCost,
+      pogoCount: PURIFIER_MECHANICS.pogoCount,
+      targets: [],
+    };
+  }
+
+  const hero = HEROES_BY_ID.get(guide.heroId);
+  const attr = hero?.attr;
+  const role = hero?.role;
+  const isLateGame = slotItemsCount >= 4;
+  const hasAsmodeal = modState.npcIdSet.has('N015');
+  const hasGrow = modState.npcIdSet.has('N016');
+  const hasShrink = modState.npcIdSet.has('N017');
+  const hasGlassCannon = modState.npcIdSet.has('N020');
+
+  const guideAffixMap = new Map<string, HeroAffix>();
+  if (Array.isArray(guide.affixes)) {
+    for (const af of guide.affixes) {
+      guideAffixMap.set(af.id, af);
+    }
+  }
+  const souvenirAffixNameMap = new Map<string, string>();
+  for (const s of Object.values(SOUVENIRS)) {
+    if (!s?.affixes?.length) continue;
+    for (const sa of s.affixes) {
+      souvenirAffixNameMap.set(sa.id, s.name);
+    }
+  }
+
+  const targets: PurifierTargetAdvice[] = [];
+
+  const evaluateTarget = (params: {
+    cursedId: CursedAffixId | 'cursed';
+    sourceKind: 'attached' | 'standalone';
+    count: number;
+    level?: CursedAffixLevel;
+    affixId?: string;
+    copyIndex?: number;
+    parentAffixLabel?: string;
+  }): PurifierTargetAdvice => {
+    const { cursedId, sourceKind, count, level, affixId, copyIndex, parentAffixLabel } = params;
+    const isAttached = sourceKind === 'attached';
+    const attachedLevel: CursedAffixLevel = clampCursedLevel(level ?? 1);
+    const severityWeight = isAttached ? attachedLevel : count;
+    const chargeCount = isAttached ? 1 : count;
+    const targetId = isAttached
+      ? `attached:${affixId ?? 'affix'}:${copyIndex ?? 0}:${cursedId}`
+      : cursedId;
+
+    if (cursedId === 'cursed') {
+      const priority: PurifierTargetAdvice['priority'] =
+        severityWeight >= 3 ? 'HIGH' : 'MEDIUM';
+      const label = isAttached ? 'Жуткая примочка' : 'Жуткие примочки';
+      const reason = isAttached
+        ? attachedLevel >= 3
+          ? 'Тяжёлая жуткая примочка на активной примочке — одна очистка сразу снимает весь штраф.'
+          : 'Жуткая примочка на активной примочке даёт прямой штраф статам — одна очистка снимает её целиком.'
+        : count >= 3
+          ? `Накоплено ${count} жутких проклятий — снимите самые тяжёлые штрафы через 2× Очистителя у Пого или лавку (625 з.).`
+          : 'Жуткая примочка даёт прямой штраф статам — удобно снять при свободном золоте или через Пого.';
+      return {
+        id: targetId,
+        label,
+        count: chargeCount,
+        priority,
+        priorityLabel: PRIORITY_LABEL[priority],
+        sourceKind,
+        cursedId,
+        level: isAttached ? attachedLevel : undefined,
+        valueText: 'Жуткая примочка',
+        parentAffixId: affixId,
+        parentAffixLabel,
+        reason,
+      };
+    }
+
+    const entry = CURSED_AFFIX_BY_ID[cursedId];
+    const scaledVal = isAttached ? getCursedAffixAttachedValue(cursedId, attachedLevel) : '';
+    const valueText = isAttached
+      ? formatCursedAffixAttached(cursedId, attachedLevel)
+      : entry?.stat ?? 'Жуткая примочка';
+    const label = valueText;
+
+    let priority: PurifierTargetAdvice['priority'] = 'MEDIUM';
+    let reason = '';
+
+    switch (cursedId) {
+      case 'C001': {
+        if (hasGrow || MS_SCALE_HEROES.has(guide.heroId) || severityWeight >= 2) {
+          priority = 'HIGH';
+          if (hasGrow) {
+            reason = isAttached
+              ? `Критично в паре с Ростом (−25 скорости) — штраф ${scaledVal} к скорости убирается одной очисткой.`
+              : 'Критично в паре с Ростом (−25 скорости) — снимайте, чтобы не терять мобильность.';
+          } else if (MS_SCALE_HEROES.has(guide.heroId)) {
+            reason = isAttached
+              ? `Штраф ${scaledVal} к скорости напрямую режет урон Greater Bash и скорость зачистки — одна очистка снимает весь штраф.`
+              : 'Напрямую режет урон Greater Bash и скорость зачистки.';
+          } else {
+            reason = isAttached
+              ? `Сильный штраф скорости (${scaledVal}) заметно замедляет героя на боссах — одна очистка сразу снимает весь штраф.`
+              : `${count}× штрафа скорости заметно замедляют героя на боссах.`;
+          }
+        } else {
+          priority = 'MEDIUM';
+          reason = isAttached
+            ? `Умеренный штраф скорости (${scaledVal}) — удобно снять при лишнем золоте или у Пого.`
+            : 'Умеренный штраф скорости — чистите при появлении лишнего золота или у Пого.';
+        }
+        break;
+      }
+      case 'C002': {
+        if (role === 'Керри / Урон' || severityWeight >= 2) {
+          priority = 'HIGH';
+          reason = isAttached
+            ? attachedLevel >= 2
+              ? `Штраф урона (${scaledVal}) сильно режет ДПС — одна очистка сразу снимает весь штраф.`
+              : `Срезает базовый урон автоатак (${scaledVal}) — высокий приоритет очистки для керри.`
+            : 'Срезает базовый урон автоатак — высокий приоритет очистки для керри.';
+        } else if (
+          (role === 'Маг / Урон по области' || role === 'Поддержка / Лечение') &&
+          severityWeight === 1
+        ) {
+          priority = 'LOW';
+          reason = 'Потеря 5 физ. урона слабо влияет на кастера/саппорта — можно не тратить 625 з.';
+        } else {
+          priority = 'MEDIUM';
+          reason = isAttached
+            ? `Умеренно снижает урон с руки (${scaledVal}).`
+            : 'Умеренно снижает урон с руки.';
+        }
+        break;
+      }
+      case 'C003': {
+        if (
+          role === 'Маг / Урон по области' ||
+          role === 'Поддержка / Лечение' ||
+          severityWeight >= 2
+        ) {
+          priority = 'HIGH';
+          reason = isAttached
+            ? `Режет усиление заклинаний (${scaledVal}) — одна очистка сразу снимает весь штраф перед боссами.`
+            : 'Режет усиление заклинаний у кастера/лекаря — выгодно снять перед боссами.';
+        } else if (
+          role === 'Керри / Урон' &&
+          !MANA_SCALE_HEROES.has(guide.heroId) &&
+          severityWeight === 1
+        ) {
+          priority = 'LOW';
+          reason = '−1% усиления заклинаний почти не мешает физ. керри.';
+        } else {
+          priority = 'MEDIUM';
+          reason = isAttached
+            ? `Снижает магический урон (${scaledVal}) — чистите после более опасных проклятий.`
+            : 'Снижает магический урон — чистите после более опасных проклятий.';
+        }
+        break;
+      }
+      case 'C004': {
+        if (role === 'Керри / Урон' || severityWeight >= 2) {
+          priority = 'HIGH';
+          reason = isAttached
+            ? attachedLevel >= 2
+              ? `Тяжёлый штраф скорости атаки (${scaledVal}) режет темп и проки — одна очистка сразу снимает весь штраф.`
+              : `Падает темп автоатак и проков (${scaledVal}) — снимайте в первую очередь на керри.`
+            : 'Падает темп автоатак и проков — снимайте в первую очередь на керри.';
+        } else if (
+          (role === 'Маг / Урон по области' ||
+            role === 'Поддержка / Лечение' ||
+            NO_ATTACK_TANKS.has(guide.heroId)) &&
+          severityWeight === 1
+        ) {
+          priority = 'LOW';
+          reason = 'Герой почти не зависит от скорости атаки — низкий приоритет для Очистителя.';
+        } else {
+          priority = 'MEDIUM';
+          reason = isAttached
+            ? `Немного замедляет атаки (${scaledVal}).`
+            : 'Немного замедляет атаки.';
+        }
+        break;
+      }
+      case 'C005': {
+        if (hasShrink || hasGlassCannon || role === 'Танк' || severityWeight >= 2) {
+          priority = 'HIGH';
+          if (hasShrink) {
+            reason = isAttached
+              ? `Штраф здоровья (${scaledVal}) усиливает просадку HP от Сушки — одна очистка сразу снимает весь штраф.`
+              : 'Усиливает просадку HP от Сушки (−15% макс. здоровья) — приоритетная очистка!';
+          } else if (hasGlassCannon) {
+            reason = isAttached
+              ? `Потеря здоровья (${scaledVal}) опасна на фоне +10% получаемого урона от Стеклянной пушки — одна очистка снимает весь штраф.`
+              : 'Опасно на фоне +10% получаемого урона от Стеклянной пушки.';
+          } else {
+            reason = isAttached
+              ? `Потеря ${scaledVal} здоровья снижает выживаемость на волнах и Кольяччи — одна очистка сразу снимает весь штраф.`
+              : 'Потеря запаса здоровья снижает выживаемость на волнах и Кольяччи.';
+          }
+        } else {
+          priority = 'MEDIUM';
+          reason = 'Умеренная потеря 30 HP — полезно снять перед финальными раундами.';
+        }
+        break;
+      }
+      case 'C006': {
+        if (
+          hasAsmodeal ||
+          MANA_SCALE_HEROES.has(guide.heroId) ||
+          role === 'Маг / Урон по области' ||
+          role === 'Поддержка / Лечение' ||
+          severityWeight >= 2
+        ) {
+          priority = 'HIGH';
+          reason = hasAsmodeal
+            ? isAttached
+              ? `Штраф маны (${scaledVal}) усугубляет −15% макс. маны от Заклятой сделки — одна очистка сразу снимает весь штраф.`
+              : 'Усугубляет −15% макс. маны от Заклятой сделки — снимайте как можно быстрее!'
+            : isAttached
+              ? `Потеря ${scaledVal} маны ограничивает пул для спама способностей — одна очистка сразу снимает весь штраф.`
+              : 'Ограничивает пул маны для спама способностей.';
+        } else {
+          priority = 'MEDIUM';
+          reason = 'Потеря 30 маны терпима на физ. героях, чистите по остаточному принципу.';
+        }
+        break;
+      }
+      case 'C007': {
+        if (isLateGame || hasAsmodeal) {
+          priority = 'LOW';
+          reason = hasAsmodeal
+            ? 'Наценка в лавке перекрыта скидкой −10% от Заклятой сделки — тратить 625 з. на очистку невыгодно.'
+            : isAttached
+              ? `В поздней игре (4+ слота) наценка ${scaledVal} к ценам не успеет окупить покупку Очистителя за 625 з. (500 з. со скидкой).`
+              : 'В поздней игре (4+ слота) +1% к ценам не успеет окупить покупку Очистителя за 625 з. (500 з. со скидкой).';
+        } else if (severityWeight >= 3) {
+          priority = 'MEDIUM';
+          reason = isAttached
+            ? `Наценка в лавке (${scaledVal}) заметно удорожает дорогие слоты — одна очистка сразу снимает весь штраф (выгодно через Пого).`
+            : `${count}× наценки (+${count}% в лавке) заметно удорожают дорогие слоты — выгодно снять через Пого.`;
+        } else {
+          priority = 'LOW';
+          reason = isAttached
+            ? `Небольшая наценка в лавке (${scaledVal}) редко окупает цену Очистителя (625 з.).`
+            : 'Небольшая наценка в лавке (+1% за стек) редко окупает цену Очистителя (625 з.).';
+        }
+        break;
+      }
+      case 'C008': {
+        if (
+          attr === 'Сила' ||
+          attr === 'Универсал' ||
+          hasShrink ||
+          hasGlassCannon ||
+          severityWeight >= 2
+        ) {
+          priority = 'HIGH';
+          if (attr === 'Сила' || attr === 'Универсал') {
+            reason = isAttached
+              ? `Снимает основной атрибут (${scaledVal} к силе) и HP — одна очистка сразу снимает весь штраф.`
+              : 'Снимает основной атрибут (+урон и +66 HP за копию) — топ-цель для Очистителя.';
+          } else {
+            reason = isAttached
+              ? `Штраф силы (${scaledVal}) режет здоровье и выживаемость — одна очистка сразу снимает весь штраф.`
+              : 'Режет сразу здоровье и выживаемость (особенно с Сушкой / Стеклянной пушкой).';
+          }
+        } else {
+          priority = 'MEDIUM';
+          reason = 'Уменьшает запас здоровья (66 HP за копию), чистите после ключевых проклятий.';
+        }
+        break;
+      }
+      case 'C009': {
+        if (
+          attr === 'Ловкость' ||
+          attr === 'Универсал' ||
+          role === 'Керри / Урон' ||
+          severityWeight >= 2
+        ) {
+          priority = 'HIGH';
+          reason = isAttached
+            ? `Штраф ловкости (${scaledVal}) режет броню, скорость атаки и урон — одна очистка сразу снимает весь штраф.`
+            : 'Теряются броня, скорость атаки и основной урон — высокий приоритет очистки.';
+        } else {
+          priority = 'MEDIUM';
+          reason = 'Снижает броню и скорость атаки; не критично для магов при 1 копии.';
+        }
+        break;
+      }
+      case 'C010': {
+        if (
+          attr === 'Интеллект' ||
+          attr === 'Универсал' ||
+          hasAsmodeal ||
+          role === 'Маг / Урон по области' ||
+          role === 'Поддержка / Лечение' ||
+          severityWeight >= 2
+        ) {
+          priority = 'HIGH';
+          reason = hasAsmodeal
+            ? isAttached
+              ? `Потеря интеллекта (${scaledVal}) режет ману и реген на фоне −15% маны от Заклятой сделки — одна очистка сразу снимает весь штраф.`
+              : 'Теряется мана и реген на фоне −15% маны от Заклятой сделки — снимайте в приоритете.'
+            : isAttached
+              ? `Штраф интеллекта (${scaledVal}) срезает ману, реген и урон основного атрибута — одна очистка сразу снимает весь штраф.`
+              : 'Срезает ману, реген и урон основного атрибута.';
+        } else {
+          priority = 'MEDIUM';
+          reason = 'Потеря интеллекта слабо бьёт по физ. героям, чистите после боевых проклятий.';
+        }
+        break;
+      }
+      case 'C011': {
+        priority = 'HIGH';
+        reason = isAttached
+          ? `Срезает все три атрибута (${scaledVal} ко всем) — одна очистка сразу снимает весь штраф.`
+          : 'Срезает сразу все три атрибута (HP, броню, ману и основной стат) — всегда приоритетная цель.';
+        break;
+      }
+    }
+
+    return {
+      id: targetId,
+      label,
+      count: chargeCount,
+      priority,
+      priorityLabel: PRIORITY_LABEL[priority],
+      sourceKind,
+      cursedId,
+      level: isAttached ? attachedLevel : undefined,
+      valueText,
+      parentAffixId: affixId,
+      parentAffixLabel,
+      reason,
+    };
+  };
+
+  for (const ref of modState.attachedCursedList) {
+    const gAf = guideAffixMap.get(ref.affixId);
+    const parentName = gAf?.abilityName ?? souvenirAffixNameMap.get(ref.affixId) ?? 'Примочка';
+    const parentAffixLabel = `${parentName} (Ур.${ref.parentLevel})`;
+    targets.push(
+      evaluateTarget({
+        cursedId: ref.cursedId,
+        sourceKind: 'attached',
+        count: 1,
+        level: ref.level,
+        affixId: ref.affixId,
+        copyIndex: ref.copyIndex,
+        parentAffixLabel,
+      })
+    );
+  }
+
+  for (const entry of CURSED_AFFIXES) {
+    const count = modState.standaloneCursedCounts[entry.id] ?? 0;
+    if (count > 0) {
+      targets.push(
+        evaluateTarget({
+          cursedId: entry.id,
+          sourceKind: 'standalone',
+          count,
+        })
+      );
+    }
+  }
+  const legacyCount = modState.standaloneCursedCounts.cursed ?? 0;
+  if (legacyCount > 0) {
+    targets.push(
+      evaluateTarget({
+        cursedId: 'cursed',
+        sourceKind: 'standalone',
+        count: legacyCount,
+      })
+    );
+  }
+
+  targets.sort((a, b) => {
+    const pDiff = PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority];
+    if (pDiff !== 0) return pDiff;
+    const sevA = a.sourceKind === 'attached' ? (a.level ?? 1) : a.count;
+    const sevB = b.sourceKind === 'attached' ? (b.level ?? 1) : b.count;
+    if (sevB !== sevA) return sevB - sevA;
+    return a.id.localeCompare(b.id);
+  });
+
+  const highTargets = targets.filter((t) => t.priority === 'HIGH');
+  const mediumTargets = targets.filter((t) => t.priority === 'MEDIUM');
+  const needsCleanse = highTargets.length > 0 || mediumTargets.length > 0;
+  const decisionLabel: PurifierAdvice['decisionLabel'] = needsCleanse
+    ? 'Нужно очищать'
+    : 'Не нужно очищать';
+
+  let verdict: PurifierAdvice['verdict'] = 'OPTIONAL_OR_SKIP';
+  let badge = 'Можно пропустить';
+  let headline = 'Очиститель не в приоритете — терпимые проклятия';
+
+  if (
+    highTargets.length > 0 &&
+    (modState.totalCursedCount >= 2 ||
+      highTargets.some((t) => (t.sourceKind === 'attached' ? (t.level ?? 1) : t.count) >= 2) ||
+      hasAsmodeal ||
+      hasShrink ||
+      hasGrow ||
+      hasGlassCannon)
+  ) {
+    verdict = 'BUY_NOW';
+    badge = 'Берите Очиститель!';
+    headline = `Снимите в первую очередь: ${highTargets[0].label}`;
+  } else if (needsCleanse) {
+    verdict = 'PRIORITY_CLEANSE';
+    badge = 'Выгодно очистить';
+    headline = `Лучшая цель для Очистителя: ${targets[0].label}`;
+  }
+
+  const baseMechNote = `Очиститель примочек снимает 1 жуткую примочку (625 з. в лавке, 500 з. по скидке −20%, либо 2× у Пого за кулисами).`;
+  const npcNote =
+    modState.npcIdSet.size > 0
+      ? ' Древние примочки гостей Очиститель не снимает.'
+      : '';
+
+  const explanation =
+    verdict === 'BUY_NOW'
+      ? `${targets[0].reason} ${baseMechNote}${npcNote}`
+      : verdict === 'PRIORITY_CLEANSE'
+        ? `Есть заметный штраф (${targets[0].label}): лучше всего забрать 2× Очистителя у Пого или взять по скидке за 500 з. ${baseMechNote}${npcNote}`
+        : `Оставшиеся проклятия слабо влияют на вашу текущую сборку — не тратьте 625 з. в ущерб ключевым слотам. ${baseMechNote}${npcNote}`;
+
+  return {
+    show: true,
+    cursedCount: modState.totalCursedCount,
+    needsCleanse,
+    decisionLabel,
+    verdict,
+    badge,
+    headline,
+    explanation,
+    shopCost: PURIFIER_MECHANICS.shopCost,
+    discountCost: PURIFIER_MECHANICS.discountCost,
+    pogoCount: PURIFIER_MECHANICS.pogoCount,
+    targets,
   };
 }
 
@@ -2420,7 +3993,12 @@ export function evaluateDiscountItem(
     'bex_bogg',
     'techies',
   ]);
-  const MELEE_ONLY_ITEM_IDS = new Set(['battle-fury', 'echo-sabre', 'harpoon']);
+  const MELEE_ONLY_ITEM_IDS = new Set(['bfury', 'echo-sabre', 'harpoon']);
+  const RANGED_ONLY_ITEM_IDS = new Set([
+    'hurricane-pike',
+    'specialists-array',
+    'enchanted-quiver',
+  ]);
 
   if (RANGED_ONLY_HERO_IDS.has(guide.heroId) && MELEE_ONLY_ITEM_IDS.has(item.id)) {
     return {
@@ -2430,6 +4008,21 @@ export function evaluateDiscountItem(
       verdict: 'SKIP',
       verdictLabel: 'Скипать',
       reason: `Предмет ближнего боя (${item.name}) не раскрывается на герое дальнего боя — скипать даже со скидкой −20%.`,
+    };
+  }
+
+  if (
+    !RANGED_ONLY_HERO_IDS.has(guide.heroId) &&
+    guide.heroId !== 'troll_warlord' &&
+    RANGED_ONLY_ITEM_IDS.has(item.id)
+  ) {
+    return {
+      item,
+      discountCost,
+      savedGold,
+      verdict: 'SKIP',
+      verdictLabel: 'Скипать',
+      reason: `Предмет дальнего боя (${item.name}) не раскрывается на герое ближнего боя — скипать даже со скидкой −20%.`,
     };
   }
 
@@ -2586,12 +4179,15 @@ const STAGE2_SAVE_IDS = new Set<string>([
   'glimmer-cape',
   'force-staff',
   'hurricane-pike',
+  'minotaur-horn',
+  'wand-of-the-brine',
 ]);
 
 const INVIS_ITEM_IDS = new Set<string>([
   'silver-edge',
   'shadow-blade',
   'glimmer-cape',
+  'trickster-cloak',
 ]);
 
 const STAGE3_HEAVY_SAVE_IDS = new Set<string>([
@@ -2604,6 +4200,8 @@ const STAGE3_HEAVY_SAVE_IDS = new Set<string>([
   'bloodstone',
   'pipe',
   'crimson-guard',
+  'minotaur-horn',
+  'wand-of-the-brine',
 ]);
 
 export function computeBossCheckpoint(

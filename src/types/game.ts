@@ -271,6 +271,68 @@ export interface RunLoadout {
   affixes?: string[];
   affixLevels?: Record<string, number>;
   affixStacks?: Record<string, number[]>;
+  /** Жуткие примочки: конкретные ID ('C001'..'C011') и/или legacy-ключ 'cursed' */
+  cursedAffixes?: Record<string, number>;
+  /**
+   * Жуткие примочки, вставленные внутрь конкретных копий обычных/сувенирных примочек:
+   * ключ — affixId, массив выровнен по индексам копий в affixStacks[affixId] (`null` = без жуткой).
+   */
+  attachedCursedAffixes?: Record<string, Array<AttachedCursedAffix | null>>;
+  /** Древние (гостевые) примочки за кулисами */
+  npcAffixes?: string[];
+}
+
+export type CursedAffixLevel = 1 | 2 | 3 | 4;
+
+export interface AttachedCursedAffix {
+  id: CursedAffixId | 'cursed';
+  level: CursedAffixLevel;
+}
+
+export type CursedAffixId =
+  | 'C001'
+  | 'C002'
+  | 'C003'
+  | 'C004'
+  | 'C005'
+  | 'C006'
+  | 'C007'
+  | 'C008'
+  | 'C009'
+  | 'C010'
+  | 'C011';
+
+export type CursedEffectDomain =
+  | 'moveSpeed'
+  | 'damage'
+  | 'spellAmp'
+  | 'attackSpeed'
+  | 'hp'
+  | 'mana'
+  | 'shopPricePct'
+  | 'str'
+  | 'agi'
+  | 'int'
+  | 'allStats';
+
+export interface CursedAffixEntry {
+  id: CursedAffixId;
+  stat: string;
+  shortLabel: string;
+  domain: CursedEffectDomain;
+  severityGroup: 'combat' | 'attribute' | 'economy';
+  unitName: string;
+  attachedValues: [string, string, string, string];
+}
+
+export interface NpcAffixEntry {
+  id: string;
+  source: string;
+  name: string;
+  stat: string;
+  guestId?: string;
+  shortName?: string;
+  tags?: string[];
 }
 
 export interface BossAbilityDetail {

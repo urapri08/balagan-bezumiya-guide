@@ -36,6 +36,7 @@ const {
   GRID_COLS,
   GRID_ROWS,
   GRID_TOTAL,
+  analyzeFrameLiveness,
   classifyBoardFromRGBA,
   createDemoScenario,
   initMarkersFromBoard,
@@ -264,4 +265,138 @@ test('classifyBoardFromRGBA ignores hero green HP bars and adjacent blue namepla
   for (const idx of [3, 6, 13, 19]) {
     assert.equal(result[idx].reward, 'tome', `Expected tome at ${idx}`);
   }
+});
+
+test('analyzeFrameLiveness returns empty for invalid dimensions or undersized buffer', () => {
+  assert.equal(analyzeFrameLiveness(new Uint8ClampedArray(0), 0, 0).status, 'empty');
+  assert.equal(analyzeFrameLiveness(new Uint8ClampedArray(100), -10, 10).status, 'empty');
+  assert.equal(analyzeFrameLiveness(new Uint8ClampedArray(100), Number.NaN, 10).status, 'empty');
+  assert.equal(analyzeFrameLiveness(new Uint8ClampedArray(100), Number.POSITIVE_INFINITY, 10).status, 'empty');
+  assert.equal(analyzeFrameLiveness(new Uint8ClampedArray(100), 0.9, 10).status, 'empty');
+  assert.equal(analyzeFrameLiveness(new Uint8ClampedArray(64 * 36 * 4 - 1), 64, 36).status, 'empty');
+});
+
+test('analyzeFrameLiveness detects solid pure/near-black frames and alpha===0 transparent black', () => {
+  const W = 96;
+  const H = 64;
+
+  // 1. Pure black (0, 0, 0, 255)
+  const pureBlack = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < pureBlack.length; i += 4) {
+    pureBlack[i + 3] = 255;
+  }
+  const resPure = analyzeFrameLiveness(pureBlack, W, H);
+  assert.equal(resPure.status, 'black');
+  assert.equal(resPure.meanLuma, 0);
+  assert.equal(resPure.maxLuma, 0);
+  assert.equal(resPure.lumaRange, 0);
+
+  // 2. Near-black compression artifact (uniform 6, 7, 6, 255)
+  const nearBlack = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < nearBlack.length; i += 4) {
+    nearBlack[i] = 6;
+    nearBlack[i + 1] = 7;
+    nearBlack[i + 2] = 6;
+    nearBlack[i + 3] = 255;
+  }
+  const resNear = analyzeFrameLiveness(nearBlack, W, H);
+  assert.equal(resNear.status, 'black');
+  assert.ok(resNear.maxLuma <= 10 && resNear.lumaRange <= 4);
+
+  // 3. Transparent pixels (alpha === 0) treated as 0 luma even if RGB bytes are bright
+  const transparent = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < transparent.length; i += 4) {
+    transparent[i] = 240;
+    transparent[i + 1] = 200;
+    transparent[i + 2] = 150;
+    transparent[i + 3] = 0;
+  }
+  const resAlphaZero = analyzeFrameLiveness(transparent, W, H);
+  assert.equal(resAlphaZero.status, 'black');
+  assert.equal(resAlphaZero.meanLuma, 0);
+  assert.equal(resAlphaZero.maxLuma, 0);
+});
+
+test('analyzeFrameLiveness distinguishes low-luma dark non-black arena board from pure/near-black frame', () => {
+  const W = 240;
+  const H = 160;
+  const rgba = new Uint8ClampedArray(W * H * 4);
+  // Dark arena floor (~20 luma)
+  for (let i = 0; i < rgba.length; i += 4) {
+    rgba[i] = 18;
+    rgba[i + 1] = 22;
+    rgba[i + 2] = 20;
+    rgba[i + 3] = 255;
+  }
+  // Subtle chest/reward highlights
+  for (let y = 50; y < 90; y++) {
+    for (let x = 80; x < 140; x++) {
+      const off = (y * W + x) * 4;
+      rgba[off] = 85;
+      rgba[off + 1] = 65;
+      rgba[off + 2] = 40;
+    }
+  }
+
+  const res = analyzeFrameLiveness(rgba, W, H);
+  assert.equal(res.status, 'ok');
+  assert.ok(res.meanLuma > 10);
+  assert.ok(res.lumaRange > 20);
+});
+
+test('analyzeFrameLiveness returns ok even for very dark board with visible contrast accents', () => {
+  const W = 120;
+  const H = 80;
+  const rgba = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < rgba.length; i += 4) {
+    rgba[i] = 4;
+    rgba[i + 1] = 5;
+    rgba[i + 2] = 5;
+    rgba[i + 3] = 255;
+  }
+  // Bright reward icon inside an otherwise very dark frame
+  for (let y = 20; y < 44; y++) {
+    for (let x = 40; x < 64; x++) {
+      const off = (y * W + x) * 4;
+      rgba[off] = 220;
+      rgba[off + 1] = 175;
+      rgba[off + 2] = 50;
+    }
+  }
+
+  const res = analyzeFrameLiveness(rgba, W, H);
+  assert.equal(res.status, 'ok');
+  assert.ok(res.maxLuma > 150);
+  assert.ok(res.lumaRange > 150);
+});
+
+test('Gate 2 regression: analyzeFrameLiveness rejects black 1080p frame with single stuck bright pixel or tiny corner watermark', () => {
+  const W = 1920;
+  const H = 1080;
+  const rgba = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < rgba.length; i += 4) {
+    rgba[i + 3] = 255;
+  }
+  // Tiny 50x50 corner watermark (hits only 1 sample point out of 384)
+  for (let y = 0; y < 50; y++) {
+    for (let x = 0; x < 50; x++) {
+      const off = (y * W + x) * 4;
+      rgba[off] = 255;
+      rgba[off + 1] = 255;
+      rgba[off + 2] = 255;
+    }
+  }
+  const res = analyzeFrameLiveness(rgba, W, H);
+  assert.equal(res.status, 'black');
+
+  // Single stuck bright pixel right on a sample coordinate (x=40, y=33)
+  const stuckPixel = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < stuckPixel.length; i += 4) {
+    stuckPixel[i + 3] = 255;
+  }
+  const pxOff = (33 * W + 40) * 4;
+  stuckPixel[pxOff] = 255;
+  stuckPixel[pxOff + 1] = 255;
+  stuckPixel[pxOff + 2] = 255;
+  assert.equal(analyzeFrameLiveness(stuckPixel, W, H).status, 'black');
 });

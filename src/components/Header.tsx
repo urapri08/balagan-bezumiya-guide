@@ -174,7 +174,7 @@ export function Header({
               type="button"
               onClick={onOpenShuffle}
               aria-label="Трекер мини-игры Напёрстки (4×6)"
-              title="Трекер мини-игры «Напёрстки» (Mystery Shuffle 4×6) — запись, авто-распознавание и карта"
+              title="Трекер мини-игры «Напёрстки» (Mystery Shuffle 4×6) — клавиша N"
               className="w-11 h-11 sm:w-9 sm:h-9 md:w-auto md:h-auto md:px-2.5 md:py-1.5 md:min-h-[34px] text-[13px] font-bold t-pill cursor-pointer flex items-center justify-center gap-1.5 transition border whitespace-nowrap shrink-0 hover:opacity-90"
               style={{
                 background: 'var(--accent-soft)',
@@ -184,6 +184,19 @@ export function Header({
             >
               <Grid3X3 className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" />
               <span className="hidden md:inline">Напёрстки</span>
+              {showHints && (
+                <kbd
+                  aria-hidden="true"
+                  className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded border font-mono text-xs font-semibold leading-none shrink-0"
+                  style={{
+                    background: 'var(--bg-page)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  N
+                </kbd>
+              )}
             </button>
           )}
 
@@ -191,7 +204,7 @@ export function Header({
             <div
               className="flex items-center p-0.5 sm:p-1 t-pill shrink-0"
               style={{ background: 'var(--surface)', border: '1px solid var(--border-strong)' }}
-              title="Вид: «Подробная» (2-колоночный гайд) / «HUD» (компактный 3-колоночный экран)"
+              title="Вид: «Подробная» (2-колоночный гайд) / «HUD» (компактный 3-колоночный экран) — клавиша H"
             >
               <button
                 type="button"
@@ -219,6 +232,20 @@ export function Header({
                 <Zap className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
                 <span>HUD</span>
               </button>
+              {showHints && (
+                <kbd
+                  aria-hidden="true"
+                  title="Переключить вид (клавиша H)"
+                  className="hidden md:inline-flex items-center px-1.5 py-0.5 ml-1 mr-0.5 rounded border font-mono text-xs font-semibold leading-none shrink-0"
+                  style={{
+                    background: 'var(--bg-page)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  H
+                </kbd>
+              )}
             </div>
           )}
 

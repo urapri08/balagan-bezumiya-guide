@@ -5,6 +5,7 @@ import { EntityIcon } from '../SouvenirCard';
 
 export interface StickyLoadoutBarProps {
   visible: boolean;
+  showHints?: boolean;
   heroName: string;
   heroImg: string;
   slotItems: string[];
@@ -23,6 +24,7 @@ const MAX_SLOTS = 6;
 
 export function StickyLoadoutBar({
   visible,
+  showHints = true,
   heroName,
   heroImg,
   slotItems,
@@ -161,6 +163,7 @@ export function StickyLoadoutBar({
               type="button"
               onClick={onOpenSouvenirChooser}
               disabled={!canCompareSouvenirs}
+              title="Сравнить 3 сувенира (клавиша C)"
               className="min-h-[32px] px-2.5 text-xs font-bold t-pill border inline-flex items-center gap-1 whitespace-nowrap transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
               style={{
                 background: 'var(--surface-elevated)',
@@ -170,11 +173,25 @@ export function StickyLoadoutBar({
             >
               <Gift className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
               Сравнить 3 сув.
+              {showHints && (
+                <kbd
+                  aria-hidden="true"
+                  className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded border font-mono text-xs font-semibold leading-none shrink-0"
+                  style={{
+                    background: 'var(--bg-page)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  C
+                </kbd>
+              )}
             </button>
 
             <button
               type="button"
               onClick={onOpenAffixChooser}
+              title="Сравнить 3 примочки (клавиша A)"
               className="min-h-[32px] px-2.5 text-xs font-bold t-pill border inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
               style={{
                 background: 'var(--surface-elevated)',
@@ -184,12 +201,26 @@ export function StickyLoadoutBar({
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
               Сравнить 3 прим.
+              {showHints && (
+                <kbd
+                  aria-hidden="true"
+                  className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded border font-mono text-xs font-semibold leading-none shrink-0"
+                  style={{
+                    background: 'var(--bg-page)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  A
+                </kbd>
+              )}
             </button>
 
             {hasUndo && onUndo && (
               <button
                 type="button"
                 onClick={onUndo}
+                title="Отменить (Ctrl+Z)"
                 className="min-h-[32px] px-2.5 text-xs font-bold t-pill border inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
                 style={{
                   background: 'var(--warn-soft)',
@@ -199,6 +230,19 @@ export function StickyLoadoutBar({
               >
                 <Undo2 className="w-3.5 h-3.5 shrink-0" />
                 Отменить
+                {showHints && (
+                  <kbd
+                    aria-hidden="true"
+                    className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded border font-mono text-xs font-semibold leading-none shrink-0"
+                    style={{
+                      background: 'var(--bg-page)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    Ctrl+Z
+                  </kbd>
+                )}
               </button>
             )}
 

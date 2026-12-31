@@ -1,16 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowUp,
   ArrowUpCircle,
   Check,
   ChevronDown,
   ChevronUp,
+  ClipboardPaste,
   Coins,
   Cog,
   ExternalLink,
   Eye,
+  Flame,
   Gift,
+  ImageUp,
+  Loader2,
+  Minus,
   PackageCheck,
   Plus,
   RotateCcw,
@@ -23,37 +29,56 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import {
+  CURSED_AFFIXES,
+  CURSED_AFFIX_BY_ID,
+  NPC_AFFIX_BY_ID,
+  formatCursedAffixAttached,
+  getCursedAffixAttachedValue,
+} from '../data/guests';
 import { HEROES } from '../data/heroes';
 import { ITEMS } from '../data/items';
 import { SOUVENIRS } from '../data/souvenirs';
 import {
   acquireCompletedItem,
+  addAffixCopyToLoadout,
   computeBossCheckpoint,
   computeHeroAdvisor,
   evaluateDiscountItem,
   getAffixStacks,
   getAllowedSharedSouvenirIds,
+  getAttachedCursedAffixes,
   getHeroCraftableItemIds,
   getOffPoolDiscountItems,
   getOwnedComponents,
   gradeLabel,
   pluralRu,
+  removeAffixCopyWithAttached,
   removeCompletedItem,
+  setAttachedCursedAffix,
   toggleOwnedComponent,
   toggleRecipePart,
+  upgradeAffixCopyInLoadout,
   type MatchStageMode,
 } from '../engine/advisor';
+import type { ImportedCursedEntry, ImportedNpcAffixEntry } from '../engine/screenshotImporter';
 import { UpgradeLadder } from './UpgradeLadder';
 import { SouvenirChooserModal } from './SouvenirChooserModal';
 import { AffixChooserModal } from './AffixChooserModal';
+import { AddAffixModal } from './AddAffixModal';
 import { SkillBuildGrid } from './SkillBuildGrid';
 import { HeroSwitcher } from './HeroSwitcher';
 import { EntityIcon, PersonalSouvenirCard, SouvenirChip, renderScoreBadge } from './SouvenirCard';
+import { PurifierBanner } from './advisor/PurifierBanner';
 import { StickyLoadoutBar } from './advisor/StickyLoadoutBar';
 import { useHotkeys } from '../hooks/useHotkeys';
 import { matchDotaQuery } from '../utils/search';
 import { computeSynergyHighlights } from '../utils/synergy';
 import type {
+  AttachedCursedAffix,
+  CursedAffixId,
+  CursedAffixLevel,
+  HeroAffix,
   HeroEntry,
   RecipePartStatus,
   RunLoadout,
@@ -86,6 +111,15 @@ interface StoredUndo {
   prev: RunLoadout;
 }
 
+interface AttachedCurseEditorTarget {
+  affixId: string;
+  copyIndex: number;
+}
+
+type LinkedImportedCursedEntry = ImportedCursedEntry & {
+  attachedTo?: { affixId: string; copyIndex: number };
+};
+
 const SHOP_LEVELS = [1, 2, 3, 4] as const;
 
 const COMPONENT_META = (() => {
@@ -111,6 +145,12 @@ const COMPONENT_META = (() => {
   return { byName, byKey };
 })();
 
+const EXTRA_COMPONENT_FALLBACKS: Record<string, { img: string; cost?: number }> = {
+  'Orb of Blight': { img: './assets/items/blight-stone.webp', cost: 300 },
+  'Blight Stone': { img: './assets/items/blight-stone.webp', cost: 300 },
+  Splintmail: { img: './assets/items/splintmail.webp', cost: 950 },
+};
+
 function resolveComponentMeta(key: string): { label: string; img: string; cost?: number } {
   if (key.startsWith('recipe:')) {
     const known = COMPONENT_META.byKey.get(key);
@@ -123,10 +163,30 @@ function resolveComponentMeta(key: string): { label: string; img: string; cost?:
     };
   }
   const byName = COMPONENT_META.byName.get(key);
+  if (byName) {
+    return {
+      label: key,
+      img: byName.img,
+      cost: byName.cost,
+    };
+  }
+  const extra = EXTRA_COMPONENT_FALLBACKS[key];
+  if (extra) {
+    return {
+      label: key,
+      img: extra.img,
+      cost: extra.cost,
+    };
+  }
+  const slug = key
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
   return {
     label: key,
-    img: byName?.img ?? '',
-    cost: byName?.cost,
+    img: slug ? `./assets/items/${slug}.webp` : '',
+    cost: undefined,
   };
 }
 
@@ -194,6 +254,9 @@ export function HeroAdvisor({
   const [internalTab, setInternalTab] = useState<HeroSubTab>('advisor');
   const [chooserOpen, setChooserOpen] = useState(false);
   const [affixChooserOpen, setAffixChooserOpen] = useState(false);
+  const [addAffixModalOpen, setAddAffixModalOpen] = useState(false);
+  const [ribbonCurseEditor, setRibbonCurseEditor] = useState<AttachedCurseEditorTarget | null>(null);
+  const [cardCurseEditor, setCardCurseEditor] = useState<AttachedCurseEditorTarget | null>(null);
   const [discountOpen, setDiscountOpen] = useState(false);
   const [discountSearch, setDiscountSearch] = useState('');
   const [inventoryOpen, setInventoryOpen] = useState(true);
@@ -215,10 +278,40 @@ export function HeroAdvisor({
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
   const [hoveredItemSource, setHoveredItemSource] = useState<'quick' | 'list' | null>(null);
   const [stageMode, setStageMode] = useState<MatchStageMode>('auto');
+  const [importStatus, setImportStatus] = useState<
+    | { kind: 'idle' }
+    | { kind: 'scanning' }
+    | { kind: 'ok'; message: string }
+    | { kind: 'error'; message: string }
+  >({ kind: 'idle' });
+  const [lastImportMeta, setLastImportMeta] = useState<{
+    kind: 'hud' | 'affixes';
+    elapsedMs: number;
+    items: Array<{ kind: 'item' | 'component'; id: string; name: string; img: string; confidence: number }>;
+    souvenirs: Array<{ id: string; name: string; img: string; confidence: number }>;
+    affixes: Array<{
+      slotIdx: number;
+      id: string;
+      abilityName: string;
+      stat: string;
+      img: string;
+      level: number;
+      confidence: number;
+      alternatives: Array<{ id: string; abilityName: string; stat: string; img: string; score: number }>;
+    }>;
+    cursedCount: number;
+    cursedDetails: LinkedImportedCursedEntry[];
+    npcAffixes: string[];
+    npcDetails: ImportedNpcAffixEntry[];
+  } | null>(null);
 
   const spotlightRef = useRef<HTMLDivElement>(null);
   const highlightTimerRef = useRef<number | null>(null);
   const inventoryAnchorRef = useRef<HTMLDivElement>(null);
+  const importReqIdRef = useRef(0);
+  const lastImportedCompKeysRef = useRef<string[]>([]);
+  const loadoutRef = useRef(loadout);
+  loadoutRef.current = loadout;
   const prevItemRankRef = useRef<Map<string, number>>(new Map());
   const prevAffixRankRef = useRef<Map<string, number>>(new Map());
   const prevArchetypeRef = useRef<string | null>(null);
@@ -305,6 +398,7 @@ export function HeroAdvisor({
     ]
   );
   const affixStacks = useMemo(() => getAffixStacks(loadout), [loadout]);
+  const attachedCursedMap = useMemo(() => getAttachedCursedAffixes(loadout), [loadout]);
   const ownedComponents = useMemo(() => getOwnedComponents(loadout), [loadout]);
   const ownedComponentEntries = useMemo(
     () => Object.entries(ownedComponents).filter(([, count]) => count > 0),
@@ -339,6 +433,9 @@ export function HeroAdvisor({
   useEffect(() => {
     setOpenRecipes({});
     setAffixChooserOpen(false);
+    setAddAffixModalOpen(false);
+    setRibbonCurseEditor(null);
+    setCardCurseEditor(null);
     setDiscountOpen(false);
     setDiscountSearch('');
     setInspectedSouvenirId(null);
@@ -355,6 +452,9 @@ export function HeroAdvisor({
     setHoveredItemId(null);
     setHoveredItemSource(null);
     setStageMode('auto');
+    setImportStatus({ kind: 'idle' });
+    setLastImportMeta(null);
+    lastImportedCompKeysRef.current = [];
     setUndoState(readStoredUndo(hero.id));
   }, [hero.id]);
 
@@ -486,21 +586,86 @@ export function HeroAdvisor({
     };
   }, []);
 
+  const activeCursedEntries = useMemo(() => {
+    const map = loadout.cursedAffixes ?? {};
+    const list: Array<{ id: CursedAffixId | 'cursed'; label: string; count: number }> = [];
+    for (const c of CURSED_AFFIXES) {
+      const raw = map[c.id];
+      const count = typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+      if (count > 0) {
+        list.push({ id: c.id, label: c.stat, count });
+      }
+    }
+    const legacyRaw = map.cursed;
+    const legacyCount =
+      typeof legacyRaw === 'number' && Number.isFinite(legacyRaw) && legacyRaw > 0
+        ? Math.floor(legacyRaw)
+        : 0;
+    if (legacyCount > 0) {
+      list.push({
+        id: 'cursed',
+        label: list.length > 0 ? 'Прочие жуткие примочки' : 'Жуткие примочки',
+        count: legacyCount,
+      });
+    }
+    return list;
+  }, [loadout.cursedAffixes]);
+
+  const standaloneCursedCount = useMemo(
+    () =>
+      Object.values(loadout.cursedAffixes ?? {}).reduce(
+        (s, n) => s + (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0),
+        0
+      ),
+    [loadout.cursedAffixes]
+  );
+
+  const attachedCursedCount = useMemo(
+    () =>
+      Object.values(attachedCursedMap).reduce(
+        (sum, arr) => sum + arr.filter((entry) => entry !== null).length,
+        0
+      ),
+    [attachedCursedMap]
+  );
+
+  const cursedCount = standaloneCursedCount + attachedCursedCount;
+
   const totalMarked =
     loadout.souvenirs.length +
     loadout.items.length +
     advisor.ownedComponentCount +
-    Object.values(affixStacks).reduce((s, a) => s + a.length, 0);
+    Object.values(affixStacks).reduce((s, a) => s + a.length, 0) +
+    cursedCount +
+    (loadout.npcAffixes?.length ?? 0);
 
   const cloneLoadout = (src: RunLoadout): RunLoadout => {
     const st = getAffixStacks(src);
     const clonedStacks: Record<string, number[]> = {};
     for (const [k, v] of Object.entries(st)) clonedStacks[k] = [...v];
+    const clonedCursed: Record<string, number> | undefined = src.cursedAffixes
+      ? { ...src.cursedAffixes }
+      : undefined;
+    const att = getAttachedCursedAffixes(src);
+    const clonedAttached: Record<string, Array<AttachedCursedAffix | null>> | undefined =
+      Object.keys(att).length > 0
+        ? Object.fromEntries(
+            Object.entries(att).map(([k, arr]) => [
+              k,
+              arr.map((item) => (item ? { ...item } : null)),
+            ])
+          )
+        : undefined;
+    const clonedNpc: string[] | undefined = src.npcAffixes ? [...src.npcAffixes] : undefined;
     return {
+      ...src,
       souvenirs: [...src.souvenirs],
       items: [...src.items],
       components: getOwnedComponents(src),
       affixStacks: clonedStacks,
+      cursedAffixes: clonedCursed,
+      attachedCursedAffixes: clonedAttached,
+      npcAffixes: clonedNpc,
     };
   };
 
@@ -543,6 +708,8 @@ export function HeroAdvisor({
         if (undoState) {
           e.preventDefault();
           onUpdateLoadout(undoState.prev);
+          setLastImportMeta(null);
+          setImportStatus({ kind: 'idle' });
           clearUndo();
         }
       },
@@ -564,6 +731,7 @@ export function HeroAdvisor({
     const prev = loadout[bucket];
     const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
     commitManualUpdate({
+      ...loadout,
       souvenirs: bucket === 'souvenirs' ? next : loadout.souvenirs,
       items: bucket === 'items' ? next : loadout.items,
       components: ownedComponents,
@@ -575,6 +743,7 @@ export function HeroAdvisor({
     commitManualUpdate(
       acquireCompletedItem(
         {
+          ...loadout,
           souvenirs: loadout.souvenirs,
           items: loadout.items,
           components: ownedComponents,
@@ -589,6 +758,7 @@ export function HeroAdvisor({
     commitManualUpdate(
       removeCompletedItem(
         {
+          ...loadout,
           souvenirs: loadout.souvenirs,
           items: loadout.items,
           components: ownedComponents,
@@ -603,6 +773,7 @@ export function HeroAdvisor({
     commitManualUpdate(
       toggleRecipePart(
         {
+          ...loadout,
           souvenirs: loadout.souvenirs,
           items: loadout.items,
           components: ownedComponents,
@@ -618,6 +789,7 @@ export function HeroAdvisor({
     commitManualUpdate(
       toggleOwnedComponent(
         {
+          ...loadout,
           souvenirs: loadout.souvenirs,
           items: loadout.items,
           components: ownedComponents,
@@ -666,36 +838,28 @@ export function HeroAdvisor({
     }, 1500);
   };
 
+  const buildEditableLoadout = (): RunLoadout => ({
+    ...loadout,
+    souvenirs: loadout.souvenirs,
+    items: loadout.items,
+    components: ownedComponents,
+    affixStacks,
+    attachedCursedAffixes:
+      Object.keys(attachedCursedMap).length > 0 ? attachedCursedMap : undefined,
+  });
+
   const addAffixCopy = (affixId: string, level: number) => {
-    const current = affixStacks[affixId] ?? [];
-    commitManualUpdate({
-      souvenirs: loadout.souvenirs,
-      items: loadout.items,
-      components: ownedComponents,
-      affixStacks: {
-        ...affixStacks,
-        [affixId]: [...current, level],
-      },
-    });
+    commitManualUpdate(addAffixCopyToLoadout(buildEditableLoadout(), affixId, level));
   };
 
-  /** Повысить уровень конкретной копии примочки на +1 (учитывает maxGrade / level4Cap) */
+  /** Повысить уровень конкретной копии примочки на +1 (учитывает maxGrade / level4Cap, сохраняя жуткую) */
   const upgradeAffixCopy = (affixId: string, copyIndex: number) => {
     const current = affixStacks[affixId] ?? [];
     if (copyIndex < 0 || copyIndex >= current.length) return;
     const targetAf = advisor.allSelectableAffixes.find((a) => a.id === affixId);
     const maxLv = targetAf ? getAffixMaxLv(targetAf) : 7;
     if (current[copyIndex] >= maxLv) return;
-    const updated = current.map((lv, i) => (i === copyIndex ? Math.min(maxLv, lv + 1) : lv));
-    commitManualUpdate({
-      souvenirs: loadout.souvenirs,
-      items: loadout.items,
-      components: ownedComponents,
-      affixStacks: {
-        ...affixStacks,
-        [affixId]: updated,
-      },
-    });
+    commitManualUpdate(upgradeAffixCopyInLoadout(buildEditableLoadout(), affixId, copyIndex, maxLv));
   };
 
   /** Апнуть лучшую копию целевой примочки прямо из блока Улучшалки (не выше maxGrade) */
@@ -715,16 +879,728 @@ export function HeroAdvisor({
   };
 
   const removeAffixCopy = (affixId: string, copyIndex: number) => {
-    const current = affixStacks[affixId] ?? [];
-    const filtered = current.filter((_, idx) => idx !== copyIndex);
-    const nextStacks: Record<string, number[]> = { ...affixStacks };
-    if (filtered.length === 0) delete nextStacks[affixId];
-    else nextStacks[affixId] = filtered;
+    if (ribbonCurseEditor?.affixId === affixId) {
+      if (ribbonCurseEditor.copyIndex === copyIndex) setRibbonCurseEditor(null);
+      else if (ribbonCurseEditor.copyIndex > copyIndex) {
+        setRibbonCurseEditor({ affixId, copyIndex: ribbonCurseEditor.copyIndex - 1 });
+      }
+    }
+    if (cardCurseEditor?.affixId === affixId) {
+      if (cardCurseEditor.copyIndex === copyIndex) setCardCurseEditor(null);
+      else if (cardCurseEditor.copyIndex > copyIndex) {
+        setCardCurseEditor({ affixId, copyIndex: cardCurseEditor.copyIndex - 1 });
+      }
+    }
+    commitManualUpdate(removeAffixCopyWithAttached(buildEditableLoadout(), affixId, copyIndex));
+  };
+
+  const handleSetAttachedCursed = (
+    affixId: string,
+    copyIndex: number,
+    attached: AttachedCursedAffix | null
+  ) => {
+    commitManualUpdate(
+      setAttachedCursedAffix(buildEditableLoadout(), affixId, copyIndex, attached)
+    );
+    setLastImportMeta((prev) => {
+      if (!prev) return prev;
+      const matchIdx = prev.cursedDetails.findIndex(
+        (d) => d.attachedTo?.affixId === affixId && d.attachedTo?.copyIndex === copyIndex
+      );
+      if (matchIdx === -1) return prev;
+      if (attached === null) {
+        return {
+          ...prev,
+          cursedCount: Math.max(0, prev.cursedCount - 1),
+          cursedDetails: prev.cursedDetails.filter((_, i) => i !== matchIdx),
+        };
+      }
+      const nextLabel = formatCursedAffixAttached(attached.id, attached.level);
+      return {
+        ...prev,
+        cursedDetails: prev.cursedDetails.map((d, i) =>
+          i === matchIdx ? { ...d, id: attached.id, label: nextLabel } : d
+        ),
+      };
+    });
+  };
+
+  const handleToggleAttachedCurseEditor = (
+    scope: 'ribbon' | 'card',
+    affixId: string,
+    copyIndex: number,
+    parentLevel: number,
+    currentAttached: AttachedCursedAffix | null
+  ) => {
+    const activeTarget = scope === 'ribbon' ? ribbonCurseEditor : cardCurseEditor;
+    const setActiveTarget = scope === 'ribbon' ? setRibbonCurseEditor : setCardCurseEditor;
+    const isSame =
+      activeTarget?.affixId === affixId && activeTarget?.copyIndex === copyIndex;
+
+    if (isSame) {
+      setActiveTarget(null);
+      return;
+    }
+
+    if (!currentAttached) {
+      const defaultLevel = Math.min(4, Math.max(1, parentLevel)) as CursedAffixLevel;
+      handleSetAttachedCursed(affixId, copyIndex, {
+        id: CURSED_AFFIXES[0].id,
+        level: defaultLevel,
+      });
+    }
+    setActiveTarget({ affixId, copyIndex });
+  };
+
+  const adjustCursedEntry = (id: CursedAffixId | 'cursed', delta: 1 | -1) => {
+    const nextCursed: Record<string, number> = {};
+    for (const [k, v] of Object.entries(loadout.cursedAffixes ?? {})) {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+        nextCursed[k] = Math.floor(v);
+      }
+    }
+    const prevVal = nextCursed[id] ?? 0;
+    const nextVal = Math.max(0, Math.min(20, prevVal + delta));
+    if (nextVal <= 0) delete nextCursed[id];
+    else nextCursed[id] = nextVal;
+
+    const totalStandaloneNext = Object.values(nextCursed).reduce((s, n) => s + n, 0);
     commitManualUpdate({
-      souvenirs: loadout.souvenirs,
-      items: loadout.items,
+      ...loadout,
+      souvenirs: [...loadout.souvenirs],
+      items: [...loadout.items],
+      components: ownedComponents,
+      affixStacks,
+      cursedAffixes: totalStandaloneNext > 0 ? nextCursed : undefined,
+    });
+    setLastImportMeta((prev) => {
+      if (!prev) return prev;
+      const nextDetails = [...prev.cursedDetails];
+      if (delta > 0 && nextVal > prevVal) {
+        const meta = id !== 'cursed' ? CURSED_AFFIX_BY_ID[id] : undefined;
+        nextDetails.push({
+          id,
+          label: meta ? meta.stat : 'Жуткая примочка',
+          confidence: 100,
+          attached: false,
+        });
+      } else if (delta < 0 && nextVal < prevVal) {
+        let rmIdx = -1;
+        for (let i = nextDetails.length - 1; i >= 0; i--) {
+          if (nextDetails[i].id === id && !nextDetails[i].attachedTo) {
+            rmIdx = i;
+            break;
+          }
+        }
+        if (rmIdx === -1) rmIdx = nextDetails.map((d) => d.id).lastIndexOf(id);
+        if (rmIdx !== -1) nextDetails.splice(rmIdx, 1);
+      }
+      return {
+        ...prev,
+        cursedCount: totalStandaloneNext + attachedCursedCount,
+        cursedDetails: nextDetails,
+      };
+    });
+  };
+
+  const removeCursedEntry = (id: CursedAffixId | 'cursed') => {
+    const nextCursed: Record<string, number> = {};
+    for (const [k, v] of Object.entries(loadout.cursedAffixes ?? {})) {
+      if (k !== id && typeof v === 'number' && Number.isFinite(v) && v > 0) {
+        nextCursed[k] = Math.floor(v);
+      }
+    }
+    const totalStandaloneNext = Object.values(nextCursed).reduce((s, n) => s + n, 0);
+    commitManualUpdate({
+      ...loadout,
+      souvenirs: [...loadout.souvenirs],
+      items: [...loadout.items],
+      components: ownedComponents,
+      affixStacks,
+      cursedAffixes: totalStandaloneNext > 0 ? nextCursed : undefined,
+    });
+    setLastImportMeta((prev) =>
+      prev
+        ? {
+            ...prev,
+            cursedCount: totalStandaloneNext + attachedCursedCount,
+            cursedDetails: prev.cursedDetails.filter((d) => Boolean(d.attachedTo) || d.id !== id),
+          }
+        : prev
+    );
+  };
+
+  const clearAllCursed = () => {
+    setRibbonCurseEditor(null);
+    setCardCurseEditor(null);
+    commitManualUpdate({
+      ...loadout,
+      souvenirs: [...loadout.souvenirs],
+      items: [...loadout.items],
+      components: ownedComponents,
+      affixStacks,
+      cursedAffixes: undefined,
+      attachedCursedAffixes: undefined,
+    });
+    setLastImportMeta((prev) =>
+      prev ? { ...prev, cursedCount: 0, cursedDetails: [] } : prev
+    );
+  };
+
+  const removeImportedCursedAt = (detailIdx: number) => {
+    if (!lastImportMeta) return;
+    const entry = lastImportMeta.cursedDetails[detailIdx];
+    if (!entry) return;
+
+    if (entry.attachedTo) {
+      const { affixId, copyIndex } = entry.attachedTo;
+      const hasAttached = Boolean(attachedCursedMap[affixId]?.[copyIndex]);
+      if (hasAttached) {
+        commitManualUpdate(
+          setAttachedCursedAffix(buildEditableLoadout(), affixId, copyIndex, null)
+        );
+      }
+      setLastImportMeta((prev) =>
+        prev
+          ? {
+              ...prev,
+              cursedCount: Math.max(0, prev.cursedCount - (hasAttached ? 1 : 0)),
+              cursedDetails: prev.cursedDetails.filter((_, i) => i !== detailIdx),
+            }
+          : prev
+      );
+      return;
+    }
+
+    const nextCursed: Record<string, number> = {};
+    for (const [k, v] of Object.entries(loadout.cursedAffixes ?? {})) {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+        nextCursed[k] = Math.floor(v);
+      }
+    }
+    if ((nextCursed[entry.id] ?? 0) > 1) {
+      nextCursed[entry.id] -= 1;
+    } else {
+      delete nextCursed[entry.id];
+    }
+    const totalStandaloneNext = Object.values(nextCursed).reduce((s, n) => s + n, 0);
+    commitManualUpdate({
+      ...loadout,
+      souvenirs: [...loadout.souvenirs],
+      items: [...loadout.items],
+      components: ownedComponents,
+      affixStacks,
+      cursedAffixes: totalStandaloneNext > 0 ? nextCursed : undefined,
+    });
+    setLastImportMeta((prev) =>
+      prev
+        ? {
+            ...prev,
+            cursedCount: totalStandaloneNext + attachedCursedCount,
+            cursedDetails: prev.cursedDetails.filter((_, i) => i !== detailIdx),
+          }
+        : prev
+    );
+  };
+
+  const addNpcAffix = (npcId: string) => {
+    const meta = NPC_AFFIX_BY_ID[npcId];
+    const nextNpc = [...(loadout.npcAffixes ?? []), npcId];
+    commitManualUpdate({
+      ...loadout,
+      souvenirs: [...loadout.souvenirs],
+      items: [...loadout.items],
+      components: ownedComponents,
+      affixStacks,
+      npcAffixes: nextNpc,
+    });
+    setLastImportMeta((prev) =>
+      prev
+        ? {
+            ...prev,
+            npcAffixes: [...prev.npcAffixes, npcId],
+            npcDetails: [
+              ...prev.npcDetails,
+              {
+                id: npcId,
+                label: meta ? `${meta.shortName ?? meta.name} (${meta.stat})` : npcId,
+                source: meta?.source ?? 'Гость',
+                confidence: 100,
+                alternatives: [],
+              },
+            ],
+          }
+        : prev
+    );
+  };
+
+  const removeNpcAffix = (idx: number) => {
+    const prevNpc = loadout.npcAffixes ?? [];
+    const removedVal = prevNpc[idx];
+    const nextNpc = prevNpc.filter((_, i) => i !== idx);
+    commitManualUpdate({
+      ...loadout,
+      souvenirs: [...loadout.souvenirs],
+      items: [...loadout.items],
+      components: ownedComponents,
+      affixStacks,
+      npcAffixes: nextNpc.length > 0 ? nextNpc : undefined,
+    });
+    setLastImportMeta((prev) => {
+      if (!prev) return prev;
+      if (prev.npcDetails.length === prevNpc.length) {
+        return {
+          ...prev,
+          npcAffixes: prev.npcAffixes.filter((_, i) => i !== idx),
+          npcDetails: prev.npcDetails.filter((_, i) => i !== idx),
+        };
+      }
+      if (removedVal === undefined) return prev;
+      const dIdx = prev.npcDetails.findIndex(
+        (d) => d.id === removedVal || d.label === removedVal
+      );
+      if (dIdx === -1) return prev;
+      return {
+        ...prev,
+        npcAffixes: prev.npcAffixes.filter((_, i) => i !== dIdx),
+        npcDetails: prev.npcDetails.filter((_, i) => i !== dIdx),
+      };
+    });
+  };
+
+  const swapImportedNpc = (idx: number, newNpcId: string) => {
+    if (!lastImportMeta) return;
+    const entry = lastImportMeta.npcDetails[idx];
+    if (!entry || entry.id === newNpcId) return;
+    const meta = NPC_AFFIX_BY_ID[newNpcId];
+    const alt = entry.alternatives.find((a) => a.id === newNpcId);
+    const nextLabel = meta ? `${meta.shortName ?? meta.name} (${meta.stat})` : alt?.label ?? newNpcId;
+    const nextSource = meta?.source ?? entry.source;
+
+    const prevNpc = [...(loadout.npcAffixes ?? [])];
+    if (idx >= 0 && idx < prevNpc.length) {
+      prevNpc[idx] = newNpcId;
+    } else {
+      const matchIdx = prevNpc.findIndex((val) => val === entry.id || val === entry.label);
+      if (matchIdx !== -1) prevNpc[matchIdx] = newNpcId;
+    }
+
+    commitManualUpdate({
+      ...loadout,
+      souvenirs: [...loadout.souvenirs],
+      items: [...loadout.items],
+      components: ownedComponents,
+      affixStacks,
+      npcAffixes: prevNpc.length > 0 ? prevNpc : undefined,
+    });
+    setLastImportMeta((prev) =>
+      prev
+        ? {
+            ...prev,
+            npcAffixes: prev.npcAffixes.map((val, i) => (i === idx ? newNpcId : val)),
+            npcDetails: prev.npcDetails.map((d, i) =>
+              i === idx ? { ...d, id: newNpcId, label: nextLabel, source: nextSource } : d
+            ),
+          }
+        : prev
+    );
+  };
+
+  const runScreenshotImport = useCallback(
+    async (blob: Blob) => {
+      const reqId = ++importReqIdRef.current;
+      setImportStatus({ kind: 'scanning' });
+      try {
+        const { importScreenshotFromBlob } = await import('../engine/screenshotImporter');
+        if (importReqIdRef.current !== reqId) return;
+        const currentLoadout = loadoutRef.current;
+        const { parsed, nextLoadout } = await importScreenshotFromBlob(blob, guide, currentLoadout, {
+          previousImportedComponentKeys: lastImportedCompKeysRef.current,
+        });
+        if (importReqIdRef.current !== reqId) return;
+
+        if (parsed.kind === 'unknown') {
+          setImportStatus({
+            kind: 'error',
+            message: 'Не удалось распознать экран Dota 2 (нужен игровой HUD или окно примочек)',
+          });
+          return;
+        }
+
+        lastImportedCompKeysRef.current = parsed.items
+          .filter((x) => x.kind === 'component')
+          .map((x) => x.id);
+
+        const kindLabel = parsed.kind === 'affixes' ? 'Окно примочек' : 'Игровой HUD';
+        saveUndo(`Скриншот импортирован (${kindLabel})`, currentLoadout);
+        onUpdateLoadout(nextLoadout);
+
+        const rawCursedDetails: ImportedCursedEntry[] =
+          parsed.cursedDetails && parsed.cursedDetails.length > 0
+            ? parsed.cursedDetails.map((c) => ({ ...c }))
+            : parsed.cursedCount > 0
+              ? Array.from({ length: parsed.cursedCount }, () => ({
+                  id: 'cursed' as const,
+                  label: 'Жуткая примочка',
+                  confidence: 60,
+                  attached: false,
+                }))
+              : [];
+        const attachedQueue: Array<{
+          cursedId: CursedAffixId | 'cursed';
+          affixId: string;
+          copyIndex: number;
+        }> = [];
+        const seenCountsByAffix: Record<string, number> = {};
+        for (const af of parsed.affixes) {
+          const copyIndex = seenCountsByAffix[af.id] ?? 0;
+          seenCountsByAffix[af.id] = copyIndex + 1;
+          if (af.attachedCursed) {
+            const validId: CursedAffixId | 'cursed' =
+              af.attachedCursed.id === 'cursed' || af.attachedCursed.id in CURSED_AFFIX_BY_ID
+                ? af.attachedCursed.id
+                : 'cursed';
+            attachedQueue.push({ cursedId: validId, affixId: af.id, copyIndex });
+          }
+        }
+        const initialCursedDetails: LinkedImportedCursedEntry[] = rawCursedDetails.map((c) => ({
+          ...c,
+        }));
+        const usedQueueIdx = new Set<number>();
+        for (const detail of initialCursedDetails) {
+          if (!detail.attached) continue;
+          const qIdx = attachedQueue.findIndex(
+            (q, idx) => !usedQueueIdx.has(idx) && q.cursedId === detail.id
+          );
+          if (qIdx !== -1) {
+            usedQueueIdx.add(qIdx);
+            detail.attachedTo = {
+              affixId: attachedQueue[qIdx].affixId,
+              copyIndex: attachedQueue[qIdx].copyIndex,
+            };
+          }
+        }
+        for (const detail of initialCursedDetails) {
+          if (detail.attachedTo) continue;
+          const qIdx = attachedQueue.findIndex(
+            (q, idx) => !usedQueueIdx.has(idx) && q.cursedId === detail.id
+          );
+          if (qIdx !== -1) {
+            usedQueueIdx.add(qIdx);
+            detail.attachedTo = {
+              affixId: attachedQueue[qIdx].affixId,
+              copyIndex: attachedQueue[qIdx].copyIndex,
+            };
+          }
+        }
+        const initialNpcDetails: ImportedNpcAffixEntry[] =
+          parsed.npcDetails && parsed.npcDetails.length > 0
+            ? parsed.npcDetails.map((n) => ({
+                ...n,
+                alternatives: [...n.alternatives],
+              }))
+            : parsed.npcAffixes.map((raw) => {
+                const meta = NPC_AFFIX_BY_ID[raw];
+                return {
+                  id: meta ? meta.id : 'NPC_UNKNOWN',
+                  label: meta ? `${meta.shortName ?? meta.name} (${meta.stat})` : raw,
+                  source: meta?.source ?? 'Гость',
+                  confidence: 60,
+                  alternatives: [],
+                };
+              });
+
+        setLastImportMeta({
+          kind: parsed.kind,
+          elapsedMs: parsed.elapsedMs,
+          items: parsed.items.map((x) => ({
+            kind: x.kind,
+            id: x.id,
+            name: x.name,
+            img: x.img,
+            confidence: x.confidence,
+          })),
+          souvenirs: parsed.souvenirs.map((s) => ({
+            id: s.id,
+            name: s.name,
+            img: s.img,
+            confidence: s.confidence,
+          })),
+          affixes: parsed.affixes.map((af, idx) => ({
+            slotIdx: idx,
+            id: af.id,
+            abilityName: af.abilityName,
+            stat: af.stat,
+            img: af.img,
+            level: af.level,
+            confidence: af.confidence,
+            alternatives: af.alternatives,
+          })),
+          cursedCount: parsed.cursedCount,
+          cursedDetails: initialCursedDetails,
+          npcAffixes: parsed.npcAffixes,
+          npcDetails: initialNpcDetails,
+        });
+        setImportStatus({
+          kind: 'ok',
+          message: `${kindLabel} • ${parsed.elapsedMs} мс`,
+        });
+      } catch {
+        if (importReqIdRef.current !== reqId) return;
+        setImportStatus({
+          kind: 'error',
+          message: 'Не удалось прочитать изображение из буфера или файла',
+        });
+      }
+    },
+    [guide, onUpdateLoadout, hero.id]
+  );
+
+  // Глобальный Ctrl+V только когда не открыт ни один [role="dialog"]
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (chooserOpen || affixChooserOpen || document.querySelector('[role="dialog"]')) {
+        return;
+      }
+      const items = e.clipboardData?.items;
+      let imageFile: File | null = null;
+      if (items) {
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (item.type.startsWith('image/')) {
+            imageFile = item.getAsFile();
+            if (imageFile) break;
+          }
+        }
+      }
+      if (!imageFile && e.clipboardData?.files) {
+        for (let i = 0; i < e.clipboardData.files.length; i++) {
+          const file = e.clipboardData.files[i];
+          if (file.type.startsWith('image/')) {
+            imageFile = file;
+            break;
+          }
+        }
+      }
+      if (!imageFile) return;
+      e.preventDefault();
+      void runScreenshotImport(imageFile);
+    };
+
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('paste', onPaste);
+    };
+  }, [chooserOpen, affixChooserOpen, runScreenshotImport]);
+
+  const handleScreenshotClipboardClick = async () => {
+    if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
+      setImportStatus({
+        kind: 'error',
+        message: 'Нажмите Ctrl+V на странице или выберите скриншот из файла',
+      });
+      return;
+    }
+    try {
+      const clipboardItems = await navigator.clipboard.read();
+      for (const item of clipboardItems) {
+        const imageType = item.types.find((t) => t.startsWith('image/'));
+        if (imageType) {
+          const blob = await item.getType(imageType);
+          await runScreenshotImport(blob);
+          return;
+        }
+      }
+      setImportStatus({
+        kind: 'error',
+        message: 'В буфере обмена нет изображения — скопируйте скриншот или загрузите файл',
+      });
+    } catch {
+      setImportStatus({
+        kind: 'error',
+        message: 'Нажмите Ctrl+V на странице или выберите скриншот из файла',
+      });
+    }
+  };
+
+  const handleScreenshotFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setImportStatus({
+        kind: 'error',
+        message: 'Выберите файл изображения (PNG, JPG или WEBP)',
+      });
+      return;
+    }
+    void runScreenshotImport(file);
+  };
+
+  const swapImportedAffix = (slotIdx: number, newAffixId: string) => {
+    if (!lastImportMeta) return;
+    const entry = lastImportMeta.affixes.find((a) => a.slotIdx === slotIdx);
+    if (!entry || entry.id === newAffixId) return;
+    const alt = entry.alternatives.find((a) => a.id === newAffixId);
+    if (!alt) return;
+
+    const nextStacks: Record<string, number[]> = {};
+    for (const [k, arr] of Object.entries(affixStacks)) nextStacks[k] = [...arr];
+    const nextAttached: Record<string, Array<AttachedCursedAffix | null>> = {};
+    for (const [k, arr] of Object.entries(attachedCursedMap)) {
+      nextAttached[k] = arr.map((item) => (item ? { ...item } : null));
+    }
+
+    const oldArr = nextStacks[entry.id] ?? [];
+    const rmIdx = oldArr.indexOf(entry.level);
+    let newCopyIdx = (nextStacks[newAffixId] ?? []).length;
+
+    if (rmIdx !== -1) {
+      oldArr.splice(rmIdx, 1);
+      if (oldArr.length === 0) delete nextStacks[entry.id];
+
+      const oldAttArr = nextAttached[entry.id];
+      const movedAttached = oldAttArr?.[rmIdx] ?? null;
+      if (oldAttArr) {
+        oldAttArr.splice(rmIdx, 1);
+        if (oldAttArr.length === 0 || oldAttArr.every((item) => item === null)) {
+          delete nextAttached[entry.id];
+        }
+      }
+
+      newCopyIdx = (nextStacks[newAffixId] ?? []).length;
+      nextStacks[newAffixId] = [...(nextStacks[newAffixId] ?? []), entry.level];
+      if (movedAttached) {
+        const destAtt = nextAttached[newAffixId] ?? Array<AttachedCursedAffix | null>(newCopyIdx).fill(null);
+        while (destAtt.length < newCopyIdx) destAtt.push(null);
+        destAtt.push({ ...movedAttached });
+        nextAttached[newAffixId] = destAtt;
+      } else if (nextAttached[newAffixId]) {
+        nextAttached[newAffixId].push(null);
+      }
+    } else {
+      nextStacks[newAffixId] = [...(nextStacks[newAffixId] ?? []), entry.level];
+      if (nextAttached[newAffixId]) {
+        nextAttached[newAffixId].push(null);
+      }
+    }
+
+    commitManualUpdate({
+      ...loadout,
+      souvenirs: [...loadout.souvenirs],
+      items: [...loadout.items],
       components: ownedComponents,
       affixStacks: nextStacks,
+      attachedCursedAffixes: Object.keys(nextAttached).length > 0 ? nextAttached : undefined,
+    });
+    setLastImportMeta((prev) =>
+      prev
+        ? {
+            ...prev,
+            affixes: prev.affixes.map((a) =>
+              a.slotIdx === slotIdx
+                ? { ...a, id: alt.id, abilityName: alt.abilityName, stat: alt.stat, img: alt.img }
+                : a
+            ),
+            cursedDetails: prev.cursedDetails.map((d) => {
+              if (!d.attachedTo || rmIdx === -1 || d.attachedTo.affixId !== entry.id) return d;
+              if (d.attachedTo.copyIndex === rmIdx) {
+                return { ...d, attachedTo: { affixId: newAffixId, copyIndex: newCopyIdx } };
+              }
+              if (d.attachedTo.copyIndex > rmIdx) {
+                return {
+                  ...d,
+                  attachedTo: { affixId: entry.id, copyIndex: d.attachedTo.copyIndex - 1 },
+                };
+              }
+              return d;
+            }),
+          }
+        : prev
+    );
+  };
+
+  const adjustImportedAffixLevel = (slotIdx: number, delta: 1 | -1) => {
+    if (!lastImportMeta) return;
+    const entry = lastImportMeta.affixes.find((a) => a.slotIdx === slotIdx);
+    if (!entry) return;
+    const targetAf = advisor.allSelectableAffixes.find((a) => a.id === entry.id);
+    const minLv = targetAf?.minGrade ?? 1;
+    const maxLv = targetAf ? getAffixMaxLv(targetAf) : 7;
+    const nextLv = Math.max(minLv, Math.min(maxLv, entry.level + delta));
+    if (nextLv === entry.level) return;
+
+    const nextStacks: Record<string, number[]> = {};
+    for (const [k, arr] of Object.entries(affixStacks)) nextStacks[k] = [...arr];
+    const arr = nextStacks[entry.id] ?? [];
+    const idx = arr.indexOf(entry.level);
+    if (idx !== -1) arr[idx] = nextLv;
+
+    commitManualUpdate({
+      ...loadout,
+      souvenirs: [...loadout.souvenirs],
+      items: [...loadout.items],
+      components: ownedComponents,
+      affixStacks: nextStacks,
+      attachedCursedAffixes:
+        Object.keys(attachedCursedMap).length > 0 ? attachedCursedMap : undefined,
+    });
+    setLastImportMeta((prev) =>
+      prev
+        ? {
+            ...prev,
+            affixes: prev.affixes.map((a) => (a.slotIdx === slotIdx ? { ...a, level: nextLv } : a)),
+          }
+        : prev
+    );
+  };
+
+  const removeImportedAffix = (slotIdx: number) => {
+    if (!lastImportMeta) return;
+    const entry = lastImportMeta.affixes.find((a) => a.slotIdx === slotIdx);
+    if (!entry) return;
+
+    const arr = affixStacks[entry.id] ?? [];
+    const idx = arr.indexOf(entry.level);
+    const nextLoadout =
+      idx !== -1
+        ? removeAffixCopyWithAttached(buildEditableLoadout(), entry.id, idx)
+        : buildEditableLoadout();
+
+    const hadAttachedRemoved = Boolean(
+      idx !== -1 && attachedCursedMap[entry.id]?.[idx]
+    );
+
+    commitManualUpdate(nextLoadout);
+    setLastImportMeta((prev) => {
+      if (!prev) return prev;
+      const nextCursedDetails =
+        idx === -1
+          ? prev.cursedDetails
+          : prev.cursedDetails
+              .filter(
+                (d) =>
+                  !(d.attachedTo?.affixId === entry.id && d.attachedTo?.copyIndex === idx)
+              )
+              .map((d) =>
+                d.attachedTo &&
+                d.attachedTo.affixId === entry.id &&
+                d.attachedTo.copyIndex > idx
+                  ? {
+                      ...d,
+                      attachedTo: {
+                        affixId: entry.id,
+                        copyIndex: d.attachedTo.copyIndex - 1,
+                      },
+                    }
+                  : d
+              );
+      return {
+        ...prev,
+        affixes: prev.affixes.filter((a) => a.slotIdx !== slotIdx),
+        cursedCount: Math.max(0, prev.cursedCount - (hadAttachedRemoved ? 1 : 0)),
+        cursedDetails: nextCursedDetails,
+      };
     });
   };
 
@@ -733,6 +1609,11 @@ export function HeroAdvisor({
       saveUndo('Выбор сброшен', loadout);
     }
     setInspectedSouvenirId(null);
+    setRibbonCurseEditor(null);
+    setCardCurseEditor(null);
+    setLastImportMeta(null);
+    setImportStatus({ kind: 'idle' });
+    lastImportedCompKeysRef.current = [];
     onUpdateLoadout({ souvenirs: [], items: [], components: {}, affixStacks: {} });
   };
 
@@ -1339,46 +2220,731 @@ export function HeroAdvisor({
     </div>
   );
 
-  // B10: В инвентаре чипы вставленных примочек — read-only (без дублирующих ↑/×!)
-  // Клик скроллит и на 1.5 сек подсвечивает карточку примочки справа
-  const socketedAffixesSection = ownedAffixEntries.length > 0 && (
-    <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-      <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--accent)' }}>
-        Вставленные примочки{showHints ? ' (клик — перейти к карточке)' : ''}
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {ownedAffixEntries.map(({ af, stacks }) =>
-          stacks.map((lv, idx) => (
+  // B10 + R2/R3: Единая лента «Вставленные примочки» (обычные/сувениры, отдельные жуткие, древние) + кнопка «+»
+  // Не-вложенные <div> чипы с отдельными <button> + один раскрываемый w-full редактор привязанной жуткой примочки.
+  const npcList = loadout.npcAffixes ?? [];
+  const hasAnySocketed =
+    ownedAffixEntries.length > 0 || activeCursedEntries.length > 0 || npcList.length > 0;
+
+  const renderAttachedCurseEditor = (
+    scope: 'ribbon' | 'card',
+    af: { id: string; abilityName: string },
+    copyIndex: number,
+    parentLevel: number
+  ) => {
+    const currentAttached = attachedCursedMap[af.id]?.[copyIndex];
+    if (!currentAttached) return null;
+    const selectId = `attached-curse-select-${scope}-${af.id}-${copyIndex}`;
+    const selectName = `attachedCurseSelect_${scope}_${af.id}_${copyIndex}`;
+    const closeEditor = () =>
+      scope === 'ribbon' ? setRibbonCurseEditor(null) : setCardCurseEditor(null);
+
+    return (
+      <div
+        className="w-full rounded-lg p-2.5 border space-y-2"
+        style={{
+          background: 'var(--bg-page)',
+          borderColor: 'var(--danger)',
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Flame className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--danger)' }} />
+            <span
+              className="text-xs font-bold leading-snug break-words"
+              style={{ color: 'var(--danger)' }}
+            >
+              Жуткая на «{af.abilityName}» (Ур.{parentLevel})
+            </span>
+          </div>
+          {scope === 'ribbon' && (
             <button
-              key={`${af.id}-${idx}`}
               type="button"
               onClick={() => scrollToAffixCard(af.id)}
-              title={`Перейти к карточке «${af.abilityName} — ${af.stat}»`}
-              className="px-2 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[28px] rounded flex items-center gap-1.5 border text-[13px] font-semibold cursor-pointer transition hover:opacity-90"
-              style={{
-                background: 'var(--bg-page)',
-                borderColor: `${levelColor(lv)}80`,
-                color: 'var(--text-main)',
-              }}
+              className="min-h-[44px] sm:min-h-[30px] px-2 text-xs font-bold underline bg-transparent border-0 cursor-pointer shrink-0"
+              style={{ color: 'var(--accent)' }}
             >
-              <EntityIcon
-                src={af.abilityImg}
-                alt={af.abilityName}
-                fallbackIcon="sparkles"
-                glyphOnly
-                className="w-4 h-4 object-cover rounded-sm shrink-0"
-              />
-              <span className="max-w-[130px] truncate">{af.abilityName}</span>
-              <span
-                className="px-1.5 py-0.5 rounded font-mono font-extrabold text-xs leading-none"
-                style={{ background: levelColor(lv), color: '#0c0f15' }}
-              >
-                Ур.{lv}
-              </span>
+              К карточке ↗
             </button>
-          ))
-        )}
+          )}
+        </div>
+
+        <select
+          id={selectId}
+          name={selectName}
+          aria-label={`Вид жуткой примочки для ${af.abilityName} (Ур.${parentLevel})`}
+          value={currentAttached.id}
+          onChange={(e) => {
+            const nextId = e.target.value as CursedAffixId | 'cursed';
+            handleSetAttachedCursed(af.id, copyIndex, {
+              id: nextId,
+              level: currentAttached.level,
+            });
+          }}
+          className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 text-[13px] font-semibold rounded-lg border cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
+          style={{
+            background: 'var(--surface)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-main)',
+          }}
+        >
+          {currentAttached.id === 'cursed' && (
+            <option value="cursed">Жуткая примочка (выберите вид)</option>
+          )}
+          {CURSED_AFFIXES.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.unitName}
+            </option>
+          ))}
+        </select>
+
+        <div
+          className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
+          role="group"
+          aria-label="Уровень привязанной жуткой примочки"
+        >
+          {([1, 2, 3, 4] as const).map((cLv) => {
+            const active = currentAttached.level === cLv;
+            const scaledVal = getCursedAffixAttachedValue(currentAttached.id, cLv);
+            return (
+              <button
+                key={cLv}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  handleSetAttachedCursed(af.id, copyIndex, {
+                    id: currentAttached.id,
+                    level: cLv,
+                  })
+                }
+                className="min-h-[44px] sm:min-h-[34px] px-2 py-1 text-xs font-mono font-bold rounded border cursor-pointer transition whitespace-nowrap"
+                style={
+                  active
+                    ? {
+                        background: 'var(--danger-soft)',
+                        borderColor: 'var(--danger)',
+                        color: 'var(--danger)',
+                      }
+                    : {
+                        background: 'var(--surface)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-main)',
+                      }
+                }
+              >
+                {scaledVal ? `Ур.${cLv}: ${scaledVal}` : `Ур.${cLv}`}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              handleSetAttachedCursed(af.id, copyIndex, null);
+              closeEditor();
+            }}
+            className="min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-bold t-pill border cursor-pointer inline-flex items-center gap-1 transition hover:opacity-90"
+            style={{
+              background: 'var(--danger-soft)',
+              borderColor: 'var(--danger)',
+              color: 'var(--danger)',
+            }}
+          >
+            <X className="w-3.5 h-3.5 shrink-0" />
+            <span>Убрать жуткую</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={closeEditor}
+            className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1 text-xs font-bold t-pill border-0 cursor-pointer transition hover:opacity-90"
+            style={{
+              background: 'var(--accent)',
+              color: 'var(--accent-text)',
+            }}
+          >
+            Готово
+          </button>
+        </div>
       </div>
+    );
+  };
+
+  const ribbonEditorAf = ribbonCurseEditor
+    ? advisor.allSelectableAffixes.find((a) => a.id === ribbonCurseEditor.affixId) ?? null
+    : null;
+  const ribbonEditorParentLv =
+    ribbonCurseEditor && ribbonEditorAf
+      ? affixStacks[ribbonEditorAf.id]?.[ribbonCurseEditor.copyIndex]
+      : undefined;
+
+  const socketedAffixesSection = (
+    <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--accent)' }}>
+            Вставленные примочки
+            {showHints && ownedAffixEntries.length > 0 ? ' (клик — перейти к карточке)' : ''}
+          </div>
+
+          {hasAnySocketed ? (
+            <div className="flex flex-wrap gap-1.5">
+              {ownedAffixEntries.map(({ af, stacks }) =>
+                stacks.map((lv, idx) => {
+                  const attached = attachedCursedMap[af.id]?.[idx] ?? null;
+                  const isEditorOpen =
+                    ribbonCurseEditor?.affixId === af.id && ribbonCurseEditor?.copyIndex === idx;
+                  return (
+                    <div
+                      key={`${af.id}-${idx}`}
+                      className="inline-flex flex-wrap items-center rounded border max-w-full overflow-hidden"
+                      style={{
+                        background: 'var(--bg-page)',
+                        borderColor: attached ? 'var(--danger)' : `${levelColor(lv)}80`,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => scrollToAffixCard(af.id)}
+                        title={`Перейти к карточке «${af.abilityName} — ${af.stat}»`}
+                        className="px-2 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[28px] flex items-center gap-1.5 border-0 bg-transparent text-[13px] font-semibold cursor-pointer transition hover:opacity-90 min-w-0"
+                        style={{ color: 'var(--text-main)' }}
+                      >
+                        <EntityIcon
+                          src={af.abilityImg}
+                          alt={af.abilityName}
+                          fallbackIcon="sparkles"
+                          glyphOnly
+                          className="w-4 h-4 object-cover rounded-sm shrink-0"
+                        />
+                        <span className="max-w-[130px] truncate">{af.abilityName}</span>
+                        <span
+                          className="px-1.5 py-0.5 rounded font-mono font-extrabold text-xs leading-none shrink-0"
+                          style={{ background: levelColor(lv), color: '#0c0f15' }}
+                        >
+                          Ур.{lv}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        aria-expanded={isEditorOpen}
+                        onClick={() =>
+                          handleToggleAttachedCurseEditor('ribbon', af.id, idx, lv, attached)
+                        }
+                        title={
+                          attached
+                            ? `${formatCursedAffixAttached(attached.id, attached.level)} — изменить или убрать`
+                            : 'Добавить привязанную жуткую примочку'
+                        }
+                        className="px-2 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[28px] flex items-center gap-1 border-0 border-l text-xs font-bold cursor-pointer transition hover:opacity-90 shrink-0"
+                        style={{
+                          borderColor: 'var(--border-subtle)',
+                          background: attached ? 'var(--danger-soft)' : 'var(--surface)',
+                          color: attached ? 'var(--danger)' : 'var(--text-muted)',
+                        }}
+                      >
+                        <Flame className="w-3 h-3 shrink-0" />
+                        <span>
+                          {attached
+                            ? formatCursedAffixAttached(attached.id, attached.level)
+                            : '+ Жуткая'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        aria-label={`Удалить ${af.abilityName} (Ур.${lv})`}
+                        title="Убрать копию примочки"
+                        onClick={() => removeAffixCopy(af.id, idx)}
+                        className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] lg:min-w-[28px] lg:min-h-[28px] border-0 border-l cursor-pointer flex items-center justify-center shrink-0"
+                        style={{
+                          borderColor: 'var(--border-subtle)',
+                          background: 'var(--bg-page)',
+                          color: 'var(--text-muted)',
+                        }}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+
+              {activeCursedEntries.map((entry) => (
+                <div
+                  key={`cursed-chip-${entry.id}`}
+                  className="inline-flex flex-wrap items-center rounded border max-w-full overflow-hidden"
+                  style={{
+                    background: 'var(--danger-soft)',
+                    borderColor: 'var(--danger)',
+                  }}
+                >
+                  <div className="px-2 py-1 flex items-center gap-1.5 min-w-0">
+                    <Flame className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--danger)' }} />
+                    <span
+                      className="text-xs font-extrabold px-1.5 py-0.5 rounded leading-none shrink-0"
+                      style={{ background: 'var(--bg-page)', color: 'var(--danger)' }}
+                    >
+                      Жуткая
+                    </span>
+                    <span
+                      className="text-[13px] font-bold leading-tight break-words"
+                      style={{ color: 'var(--danger)' }}
+                    >
+                      {entry.label}
+                      {entry.count > 1 ? ` ×${entry.count}` : ''}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => adjustCursedEntry(entry.id, -1)}
+                    aria-label={`Уменьшить ${entry.label}`}
+                    title="Убрать 1 шт."
+                    className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] lg:min-w-[28px] lg:min-h-[28px] border-0 border-l cursor-pointer flex items-center justify-center shrink-0"
+                    style={{
+                      background: 'var(--bg-page)',
+                      borderColor: 'var(--danger)',
+                      color: 'var(--danger)',
+                    }}
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => adjustCursedEntry(entry.id, 1)}
+                    aria-label={`Увеличить ${entry.label}`}
+                    title="Добавить 1 шт."
+                    className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] lg:min-w-[28px] lg:min-h-[28px] border-0 border-l cursor-pointer flex items-center justify-center shrink-0"
+                    style={{
+                      background: 'var(--bg-page)',
+                      borderColor: 'var(--danger)',
+                      color: 'var(--danger)',
+                    }}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeCursedEntry(entry.id)}
+                    aria-label={`Удалить ${entry.label}`}
+                    title="Удалить проклятие"
+                    className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] lg:min-w-[28px] lg:min-h-[28px] border-0 border-l cursor-pointer flex items-center justify-center shrink-0"
+                    style={{
+                      background: 'var(--bg-page)',
+                      borderColor: 'var(--danger)',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+
+              {npcList.map((rawEntry, idx) => {
+                const npcMeta = NPC_AFFIX_BY_ID[rawEntry];
+                const displayText = npcMeta
+                  ? `${npcMeta.source} • ${npcMeta.shortName ?? npcMeta.name}`
+                  : rawEntry;
+                return (
+                  <div
+                    key={`npc-chip-${rawEntry}-${idx}`}
+                    className="inline-flex items-center rounded border max-w-full overflow-hidden"
+                    style={{
+                      background: 'var(--warn-soft)',
+                      borderColor: 'var(--warn)',
+                    }}
+                    title={npcMeta ? `${npcMeta.source}: ${npcMeta.stat}` : rawEntry}
+                  >
+                    <div className="px-2 py-1 flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="text-xs font-extrabold px-1.5 py-0.5 rounded leading-none shrink-0"
+                        style={{ background: 'var(--bg-page)', color: 'var(--warn)' }}
+                      >
+                        Древняя
+                      </span>
+                      <span
+                        className="text-[13px] font-bold leading-tight truncate max-w-[200px]"
+                        style={{ color: 'var(--text-main)' }}
+                      >
+                        {displayText}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeNpcAffix(idx)}
+                      aria-label={`Удалить древнюю примочку ${displayText}`}
+                      title="Убрать древнюю примочку"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] lg:min-w-[28px] lg:min-h-[28px] border-0 border-l cursor-pointer flex items-center justify-center shrink-0"
+                      style={{
+                        background: 'var(--bg-page)',
+                        borderColor: 'var(--warn)',
+                        color: 'var(--warn)',
+                      }}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Пока нет вставленных примочек — нажмите +, чтобы добавить.
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setAddAffixModalOpen(true)}
+          aria-label="Добавить примочку"
+          title="Добавить примочку"
+          className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg border cursor-pointer flex items-center justify-center shrink-0 transition hover:opacity-90"
+          style={{
+            background: 'var(--accent-soft)',
+            borderColor: 'var(--border-strong)',
+            color: 'var(--accent)',
+          }}
+        >
+          <Plus className="w-4 h-4 shrink-0" />
+        </button>
+      </div>
+
+      {ribbonCurseEditor &&
+        ribbonEditorAf &&
+        ribbonEditorParentLv !== undefined &&
+        renderAttachedCurseEditor(
+          'ribbon',
+          ribbonEditorAf,
+          ribbonCurseEditor.copyIndex,
+          ribbonEditorParentLv
+        )}
+    </div>
+  );
+
+  // ==================== UNIFIED SCREENSHOT IMPORT BAR ====================
+  const renderImportBar = (compact: boolean) => (
+    <div
+      className={`rounded-lg border ${compact ? 'p-2 space-y-1.5' : 'px-2.5 py-2 space-y-2'}`}
+      style={{
+        background: 'var(--bg-page)',
+        borderColor:
+          importStatus.kind === 'error'
+            ? 'var(--danger)'
+            : importStatus.kind === 'ok'
+              ? 'var(--ok)'
+              : 'var(--border-subtle)',
+      }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            disabled={importStatus.kind === 'scanning'}
+            onClick={() => void handleScreenshotClipboardClick()}
+            className="px-2.5 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[30px] text-xs font-bold t-pill border cursor-pointer inline-flex items-center gap-1.5 transition hover:opacity-90 disabled:opacity-60"
+            style={{
+              background: 'var(--accent-soft)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--accent)',
+            }}
+          >
+            {importStatus.kind === 'scanning' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <ClipboardPaste className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>Импорт по скрину (Ctrl+V)</span>
+          </button>
+
+          <label
+            htmlFor="hero-screenshot-import"
+            className="px-2.5 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[30px] text-xs font-bold t-pill border cursor-pointer inline-flex items-center gap-1.5 transition hover:opacity-90"
+            style={{
+              background: 'var(--surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-main)',
+            }}
+          >
+            <ImageUp className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+            <span>Из файла</span>
+          </label>
+          <input
+            id="hero-screenshot-import"
+            name="heroScreenshotImport"
+            type="file"
+            accept="image/*"
+            onChange={handleScreenshotFileChange}
+            className="sr-only"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 min-w-0">
+          {importStatus.kind === 'scanning' && (
+            <span className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+              Распознаём экран...
+            </span>
+          )}
+          {importStatus.kind === 'ok' && (
+            <span className="text-xs font-semibold" style={{ color: 'var(--ok)' }}>
+              ✓ {importStatus.message}
+            </span>
+          )}
+          {importStatus.kind === 'error' && (
+            <span
+              className="text-xs font-semibold inline-flex items-center gap-1"
+              style={{ color: 'var(--danger)' }}
+            >
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>{importStatus.message}</span>
+            </span>
+          )}
+          {importStatus.kind === 'idle' && showHints && !compact && (
+            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              HUD или окно примочек — перенесёт предметы, сувениры и грейды
+            </span>
+          )}
+        </div>
+      </div>
+
+      {lastImportMeta && (
+        <div
+          className="pt-1.5 border-t space-y-1.5"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="text-xs font-bold" style={{ color: 'var(--accent)' }}>
+              Перенесено ({lastImportMeta.kind === 'affixes' ? 'Окно примочек' : 'Игровой HUD'}):
+              {' '}предметов {lastImportMeta.items.length}, сув. {lastImportMeta.souvenirs.length}
+              {lastImportMeta.kind === 'affixes'
+                ? `, прим. ${lastImportMeta.affixes.length}, жутких ${lastImportMeta.cursedCount}${
+                    lastImportMeta.npcDetails.length > 0
+                      ? `, гостей ${lastImportMeta.npcDetails.length}`
+                      : ''
+                  }`
+                : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLastImportMeta(null)}
+              aria-label="Скрыть итоги импорта"
+              className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] lg:min-w-[24px] lg:min-h-[24px] t-pill border-0 cursor-pointer flex items-center justify-center"
+              style={{ background: 'transparent', color: 'var(--text-muted)' }}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {lastImportMeta.affixes.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {lastImportMeta.affixes.map((af) => (
+                <div
+                  key={`imp-af-${af.slotIdx}`}
+                  className="rounded-lg border px-2 py-1 flex flex-wrap items-center gap-1.5"
+                  style={{
+                    background: 'var(--surface)',
+                    borderColor: `${levelColor(af.level)}80`,
+                  }}
+                >
+                  <EntityIcon
+                    src={af.img}
+                    alt={af.abilityName}
+                    fallbackIcon="sparkles"
+                    glyphOnly
+                    className="w-4 h-4 rounded-sm shrink-0 object-cover"
+                  />
+                  {af.alternatives.length > 1 ? (
+                    <select
+                      id={`import-affix-swap-${af.slotIdx}`}
+                      name={`importAffixSwap_${af.slotIdx}`}
+                      aria-label={`Выбрать примочку для ${af.abilityName}`}
+                      value={af.id}
+                      onChange={(e) => swapImportedAffix(af.slotIdx, e.target.value)}
+                      className="min-h-[44px] sm:min-h-[32px] lg:min-h-[26px] px-1.5 text-xs font-semibold rounded border cursor-pointer max-w-[190px]"
+                      style={{
+                        background: 'var(--bg-page)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-main)',
+                      }}
+                    >
+                      {af.alternatives.map((alt) => (
+                        <option key={alt.id} value={alt.id}>
+                          {alt.abilityName}: {alt.stat}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span
+                      className="text-xs font-semibold max-w-[180px] truncate"
+                      style={{ color: 'var(--text-main)' }}
+                    >
+                      {af.abilityName}: {af.stat}
+                    </span>
+                  )}
+
+                  <span
+                    className="px-1.5 py-0.5 rounded font-mono font-bold text-xs leading-none"
+                    style={{ background: levelColor(af.level), color: '#0c0f15' }}
+                  >
+                    Ур.{af.level}
+                  </span>
+
+                  <button
+                    type="button"
+                    aria-label={`Понизить уровень ${af.abilityName}`}
+                    onClick={() => adjustImportedAffixLevel(af.slotIdx, -1)}
+                    className="min-w-[44px] min-h-[44px] sm:min-w-[28px] sm:min-h-[28px] lg:min-w-[24px] lg:min-h-[24px] rounded border cursor-pointer flex items-center justify-center"
+                    style={{
+                      background: 'var(--bg-page)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    <Minus className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Повысить уровень ${af.abilityName}`}
+                    onClick={() => adjustImportedAffixLevel(af.slotIdx, 1)}
+                    className="min-w-[44px] min-h-[44px] sm:min-w-[28px] sm:min-h-[28px] lg:min-w-[24px] lg:min-h-[24px] rounded border cursor-pointer flex items-center justify-center"
+                    style={{
+                      background: 'var(--bg-page)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--ok)',
+                    }}
+                  >
+                    <Plus className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Убрать импортированную примочку ${af.abilityName}`}
+                    onClick={() => removeImportedAffix(af.slotIdx)}
+                    className="min-w-[44px] min-h-[44px] sm:min-w-[28px] sm:min-h-[28px] lg:min-w-[24px] lg:min-h-[24px] rounded border cursor-pointer flex items-center justify-center"
+                    style={{
+                      background: 'var(--bg-page)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--danger)',
+                    }}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {lastImportMeta.cursedDetails.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {lastImportMeta.cursedDetails.map((c, cIdx) => {
+                const cMeta = c.id !== 'cursed' ? CURSED_AFFIX_BY_ID[c.id] : undefined;
+                const displayLabel = cMeta ? cMeta.stat : c.label;
+                return (
+                  <div
+                    key={`imp-cursed-${c.id}-${cIdx}`}
+                    className="rounded-lg border px-2 py-1 flex items-center gap-1.5"
+                    style={{
+                      background: 'var(--danger-soft)',
+                      borderColor: 'var(--danger)',
+                    }}
+                    title={c.attached ? `${displayLabel} (привязана к слоту)` : displayLabel}
+                  >
+                    <Flame className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--danger)' }} />
+                    <span className="text-xs font-semibold" style={{ color: 'var(--danger)' }}>
+                      {displayLabel}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Убрать импортированную жуткую примочку ${displayLabel}`}
+                      onClick={() => removeImportedCursedAt(cIdx)}
+                      className="min-w-[44px] min-h-[44px] sm:min-w-[28px] sm:min-h-[28px] lg:min-w-[24px] lg:min-h-[24px] rounded border cursor-pointer flex items-center justify-center"
+                      style={{
+                        background: 'var(--bg-page)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--danger)',
+                      }}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {lastImportMeta.npcDetails.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {lastImportMeta.npcDetails.map((n, nIdx) => {
+                const hasAlts = n.alternatives.length > 1;
+                const hasCurrentInAlts = n.alternatives.some((alt) => alt.id === n.id);
+                return (
+                  <div
+                    key={`imp-npc-${n.id}-${nIdx}`}
+                    className="rounded-lg border px-2 py-1 flex flex-wrap items-center gap-1.5"
+                    style={{
+                      background: 'var(--warn-soft)',
+                      borderColor: 'var(--warn)',
+                    }}
+                  >
+                    <span
+                      className="text-xs font-extrabold whitespace-nowrap"
+                      style={{ color: 'var(--warn)' }}
+                    >
+                      {n.source}
+                    </span>
+                    {hasAlts ? (
+                      <select
+                        id={`import-npc-swap-${nIdx}`}
+                        name={`importNpcSwap_${nIdx}`}
+                        aria-label={`Выбрать гостевую примочку (${n.source})`}
+                        value={n.id}
+                        onChange={(e) => swapImportedNpc(nIdx, e.target.value)}
+                        className="min-h-[44px] sm:min-h-[32px] lg:min-h-[26px] px-1.5 text-xs font-semibold rounded border cursor-pointer max-w-[220px]"
+                        style={{
+                          background: 'var(--bg-page)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-main)',
+                        }}
+                      >
+                        {!hasCurrentInAlts && <option value={n.id}>{n.label}</option>}
+                        {n.alternatives.map((alt) => (
+                          <option key={alt.id} value={alt.id}>
+                            {alt.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span
+                        className="text-xs font-semibold max-w-[240px] truncate"
+                        style={{ color: 'var(--text-main)' }}
+                        title={n.label}
+                      >
+                        {n.label}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`Убрать импортированную гостевую примочку ${n.label}`}
+                      onClick={() => removeNpcAffix(nIdx)}
+                      className="min-w-[44px] min-h-[44px] sm:min-w-[28px] sm:min-h-[28px] lg:min-w-[24px] lg:min-h-[24px] rounded border cursor-pointer flex items-center justify-center"
+                      style={{
+                        background: 'var(--bg-page)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--warn)',
+                      }}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -1699,6 +3265,9 @@ export function HeroAdvisor({
       </div>
 
       <div className={`${inventoryOpen ? 'block' : 'hidden lg:block'} space-y-2.5`}>
+        {/* 0. Единый импорт по скриншоту */}
+        {renderImportBar(true)}
+
         {/* 1. Личные сувениры — A6: grid-cols-1 sm:grid-cols-2 */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-1">
@@ -1808,6 +3377,9 @@ export function HeroAdvisor({
 
       {inventoryOpen && (
         <div className="space-y-1.5">
+          {/* Единый импорт по скриншоту */}
+          {renderImportBar(false)}
+
           {/* Личные сувениры — A6: grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 */}
           <div className="space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2520,6 +4092,19 @@ export function HeroAdvisor({
             }}
           >
             <span>Сравнить 3</span>
+            {showHints && (
+              <kbd
+                aria-hidden="true"
+                className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded border font-mono text-xs font-semibold leading-none shrink-0"
+                style={{
+                  background: 'var(--bg-page)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                A
+              </kbd>
+            )}
           </button>
         </div>
       </div>
@@ -2605,6 +4190,9 @@ export function HeroAdvisor({
           </div>
         </div>
       </div>
+
+      {/* СОВЕТ ПО ОЧИСТИТЕЛЮ ПРИМОЧЕК (отображается только при cursedCount > 0) */}
+      <PurifierBanner purifierAdvice={advisor.purifierAdvice} compact={isEsports} />
 
       {/* СТАБИЛЬНЫЙ СПИСОК ПРИМОЧЕК */}
       <div className={isEsports ? 'space-y-2' : 'space-y-2.5'}>
@@ -2788,49 +4376,108 @@ export function HeroAdvisor({
                     </div>
                   </div>
 
-                  {/* Вставленные копии: ↑ (апгрейд до maxLv: Ур.4 или Ур.7) и × (удалить) ТОЛЬКО здесь (B10) */}
+                  {/* Вставленные копии: ↑ (апгрейд до maxLv: Ур.4 или Ур.7), привязка жуткой и × (удалить) */}
                   {stacks.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-                        У вас ({stacks.length} шт.):
-                      </span>
-                      {stacks.map((lv, idx) => (
-                        <div
-                          key={`${af.id}-st-${idx}`}
-                          className="inline-flex items-center rounded overflow-hidden border"
-                          style={{ borderColor: levelColor(lv), background: 'var(--bg-page)' }}
-                        >
-                          <span
-                            className="px-2 py-1 font-mono text-xs font-extrabold leading-none"
-                            style={{ background: levelColor(lv), color: '#0c0f15' }}
-                            title={gradeLabel(lv)}
-                          >
-                            Ур.{lv}
-                          </span>
-                          {lv < maxLv && (
-                            <button
-                              type="button"
-                              aria-label={`Повысить до Ур.${lv + 1}`}
-                              title={`Апнуть Улучшалкой до ${gradeLabel(lv + 1)}`}
-                              onClick={() => upgradeAffixCopy(af.id, idx)}
-                              className="w-11 h-11 sm:w-9 sm:h-9 lg:w-7 lg:h-7 cursor-pointer border-0 flex items-center justify-center"
-                              style={{ background: 'var(--surface)', color: 'var(--ok)' }}
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                          У вас ({stacks.length} шт.):
+                        </span>
+                        {stacks.map((lv, idx) => {
+                          const attached = attachedCursedMap[af.id]?.[idx] ?? null;
+                          const isCardEditorOpen =
+                            cardCurseEditor?.affixId === af.id &&
+                            cardCurseEditor?.copyIndex === idx;
+                          return (
+                            <div
+                              key={`${af.id}-st-${idx}`}
+                              className="inline-flex flex-wrap items-center rounded overflow-hidden border max-w-full"
+                              style={{
+                                borderColor: attached ? 'var(--danger)' : levelColor(lv),
+                                background: 'var(--bg-page)',
+                              }}
                             >
-                              <ArrowUp className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            aria-label="Удалить копию"
-                            title="Убрать копию"
-                            onClick={() => removeAffixCopy(af.id, idx)}
-                            className="w-11 h-11 sm:w-9 sm:h-9 lg:w-7 lg:h-7 cursor-pointer border-0 flex items-center justify-center"
-                            style={{ background: 'var(--bg-page)', color: 'var(--text-muted)' }}
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ))}
+                              <span
+                                className="px-2 py-1 font-mono text-xs font-extrabold leading-none"
+                                style={{ background: levelColor(lv), color: '#0c0f15' }}
+                                title={gradeLabel(lv)}
+                              >
+                                Ур.{lv}
+                              </span>
+                              <button
+                                type="button"
+                                aria-expanded={isCardEditorOpen}
+                                onClick={() =>
+                                  handleToggleAttachedCurseEditor(
+                                    'card',
+                                    af.id,
+                                    idx,
+                                    lv,
+                                    attached
+                                  )
+                                }
+                                title={
+                                  attached
+                                    ? `${formatCursedAffixAttached(attached.id, attached.level)} — изменить или убрать`
+                                    : 'Добавить жуткую примочку к этой копии'
+                                }
+                                className="px-2 py-1 min-h-[44px] sm:min-h-[36px] lg:min-h-[28px] cursor-pointer border-0 border-l flex items-center gap-1 text-xs font-bold transition hover:opacity-90"
+                                style={{
+                                  borderColor: 'var(--border-subtle)',
+                                  background: attached ? 'var(--danger-soft)' : 'var(--surface)',
+                                  color: attached ? 'var(--danger)' : 'var(--text-muted)',
+                                }}
+                              >
+                                <Flame className="w-3 h-3 shrink-0" />
+                                <span>
+                                  {attached
+                                    ? formatCursedAffixAttached(attached.id, attached.level)
+                                    : '+ Жуткая'}
+                                </span>
+                              </button>
+                              {lv < maxLv && (
+                                <button
+                                  type="button"
+                                  aria-label={`Повысить до Ур.${lv + 1}`}
+                                  title={`Апнуть Улучшалкой до ${gradeLabel(lv + 1)}`}
+                                  onClick={() => upgradeAffixCopy(af.id, idx)}
+                                  className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] lg:min-w-[28px] lg:min-h-[28px] cursor-pointer border-0 border-l flex items-center justify-center"
+                                  style={{
+                                    borderColor: 'var(--border-subtle)',
+                                    background: 'var(--surface)',
+                                    color: 'var(--ok)',
+                                  }}
+                                >
+                                  <ArrowUp className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                aria-label="Удалить копию"
+                                title="Убрать копию"
+                                onClick={() => removeAffixCopy(af.id, idx)}
+                                className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] lg:min-w-[28px] lg:min-h-[28px] cursor-pointer border-0 border-l flex items-center justify-center"
+                                style={{
+                                  borderColor: 'var(--border-subtle)',
+                                  background: 'var(--bg-page)',
+                                  color: 'var(--text-muted)',
+                                }}
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {cardCurseEditor?.affixId === af.id &&
+                        stacks[cardCurseEditor.copyIndex] !== undefined &&
+                        renderAttachedCurseEditor(
+                          'card',
+                          af,
+                          cardCurseEditor.copyIndex,
+                          stacks[cardCurseEditor.copyIndex]
+                        )}
                     </div>
                   )}
 
@@ -3233,13 +4880,29 @@ export function HeroAdvisor({
               type="button"
               onClick={() => {
                 onUpdateLoadout(undoState.prev);
+                setLastImportMeta(null);
+                setImportStatus({ kind: 'idle' });
                 clearUndo();
               }}
+              title="Отменить последнее изменение (Ctrl+Z)"
               className="px-3 py-1.5 min-h-[44px] sm:min-h-[36px] lg:min-h-[34px] text-[13px] font-extrabold t-pill cursor-pointer flex items-center gap-1"
               style={{ background: 'var(--warn)', color: '#140c02' }}
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>Отменить</span>
+              {showHints && (
+                <kbd
+                  aria-hidden="true"
+                  className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded font-mono text-xs font-semibold leading-none shrink-0"
+                  style={{
+                    background: 'rgba(20, 12, 2, 0.16)',
+                    border: '1px solid rgba(20, 12, 2, 0.3)',
+                    color: '#140c02',
+                  }}
+                >
+                  Ctrl+Z
+                </kbd>
+              )}
             </button>
             <button
               type="button"
@@ -3309,7 +4972,7 @@ export function HeroAdvisor({
           disabled={!canCompare}
           title={
             canCompare
-              ? 'Сравнить до 3 предложенных сувениров'
+              ? 'Сравнить до 3 предложенных сувениров (клавиша C)'
               : 'Осталось меньше 2 некупленных сувениров для сравнения'
           }
           onClick={() => setChooserOpen(true)}
@@ -3323,6 +4986,19 @@ export function HeroAdvisor({
           <Gift className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden lg:inline">Сравнить 3 сувенира</span>
           <span className="lg:hidden">Сравнить 3</span>
+          {showHints && (
+            <kbd
+              aria-hidden="true"
+              className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded border font-mono text-xs font-semibold leading-none shrink-0"
+              style={{
+                background: 'var(--bg-page)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-muted)',
+              }}
+            >
+              C
+            </kbd>
+          )}
         </button>
       </div>
 
@@ -3331,6 +5007,7 @@ export function HeroAdvisor({
         <div className={`space-y-2 ${!inventoryInView ? 'pb-16 md:pb-0' : ''}`}>
           <StickyLoadoutBar
             visible={!inventoryInView}
+            showHints={showHints}
             heroName={hero.name}
             heroImg={hero.img}
             slotItems={slotItems}
@@ -3348,6 +5025,8 @@ export function HeroAdvisor({
               undoState
                 ? () => {
                     onUpdateLoadout(undoState.prev);
+                    setLastImportMeta(null);
+                    setImportStatus({ kind: 'idle' });
                     clearUndo();
                   }
                 : undefined
@@ -3676,6 +5355,16 @@ export function HeroAdvisor({
           onClose={() => setAffixChooserOpen(false)}
         />
       )}
+
+      <AddAffixModal
+        open={addAffixModalOpen}
+        heroName={hero.name}
+        allAffixes={advisor.allSelectableAffixes}
+        onAddRegularAffix={(affixId, level) => addAffixCopy(affixId, level)}
+        onAddCursedAffix={(cursedId) => adjustCursedEntry(cursedId, 1)}
+        onAddAncientAffix={(npcId) => addNpcAffix(npcId)}
+        onClose={() => setAddAffixModalOpen(false)}
+      />
     </div>
   );
 }

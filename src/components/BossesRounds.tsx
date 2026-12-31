@@ -575,7 +575,7 @@ export function BossesRounds({
                 className="text-xs font-mono font-bold px-2 py-0.5 t-pill"
                 style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
               >
-                N001–N020 • сборка 7041
+                Древние примочки • сборка 7041
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
@@ -584,12 +584,6 @@ export function BossesRounds({
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-xs font-bold" style={{ color: 'var(--accent)' }}>
                       {affix.source}
-                    </span>
-                    <span
-                      className="text-xs font-mono px-1.5 py-0.5 rounded"
-                      style={{ background: 'var(--bg-page)', color: 'var(--text-muted)' }}
-                    >
-                      {affix.id}
                     </span>
                   </div>
                   <div className="text-[13px] font-bold leading-snug" style={{ color: 'var(--text-main)' }}>

@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  analyzeFrameLiveness,
   classifyBoardFromRGBA,
   createDemoScenario,
   createEmptyBoard,
@@ -51,6 +52,85 @@ interface ShuffleHelperModalProps {
 
 type FilterMode = 'valuable' | 'top' | 'all';
 type ReplaySpeed = 0.1 | 0.25 | 0.5 | 1;
+
+type DisplayMediaConstraintsExtended = MediaTrackConstraints & {
+  displaySurface?: string;
+};
+
+type DisplayMediaOptionsExtended = DisplayMediaStreamOptions & {
+  selfBrowserSurface?: 'include' | 'exclude';
+  surfaceSwitching?: 'include' | 'exclude';
+};
+
+function formatBlackFrameDiagnostic(
+  displaySurface?: string,
+  reason: 'black' | 'muted' = 'black'
+): string {
+  const surfaceHint =
+    displaySurface === 'window'
+      ? 'Захват выбранного окна (режим «Окно»)'
+      : 'Видеопоток захвата';
+  const cause =
+    reason === 'muted'
+      ? 'приостановлен или отдаёт чёрный кадр (возможно, окно Dota 2 свёрнуто или перекрыто)'
+      : 'отдаёт сплошной чёрный кадр';
+  return `${surfaceHint} ${cause}. 1) Переключите Dota 2 в режим «В окне без рамки» (Borderless Window) и разверните окно. 2) Если при захвате «Окно» кадр остаётся чёрным (ограничение Vulkan/DX11/GPU в Windows), переключитесь в диалоге браузера на вкладку «Весь экран» (Entire Screen).`;
+}
+
+function formatCaptureError(err: unknown): string {
+  const name =
+    err && typeof err === 'object' && 'name' in err
+      ? String((err as { name?: unknown }).name)
+      : '';
+  switch (name) {
+    case 'NotAllowedError':
+      return 'Захват экрана отменён или запрещён. Выберите окно/экран в диалоге браузера и проверьте разрешение на запись экрана в настройках ОС.';
+    case 'NotFoundError':
+      return 'Не найдено доступных окон или экранов для захвата.';
+    case 'NotReadableError':
+    case 'AbortError':
+      return 'Аппаратный или системный конфликт при захвате окна. Попробуйте переключиться на вкладку «Весь экран» (Entire Screen) в диалоге браузера.';
+    case 'OverconstrainedError':
+      return 'Параметры видеопотока не поддерживаются выбранным источником. Попробуйте выбрать «Весь экран» или другое окно.';
+    default:
+      return 'Не удалось запустить захват экрана. Убедитесь, что окно Dota 2 открыто (режим «В окне без рамки») и браузеру разрешена запись экрана.';
+  }
+}
+
+function waitForVideoReady(video: HTMLVideoElement, timeoutMs = 2200): Promise<boolean> {
+  if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+    void video.play().catch(() => {});
+    return Promise.resolve(true);
+  }
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    let timerId: number | null = null;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+      video.removeEventListener('loadeddata', checkReady);
+      video.removeEventListener('loadedmetadata', checkReady);
+      video.removeEventListener('canplay', checkReady);
+      video.removeEventListener('resize', checkReady);
+      resolve(ok);
+    };
+    const checkReady = () => {
+      if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+        finish(true);
+      }
+    };
+    video.addEventListener('loadeddata', checkReady);
+    video.addEventListener('loadedmetadata', checkReady);
+    video.addEventListener('canplay', checkReady);
+    video.addEventListener('resize', checkReady);
+    timerId = window.setTimeout(() => {
+      finish(video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0);
+    }, timeoutMs);
+    void video.play().catch(() => {});
+    checkReady();
+  });
+}
 
 const ROI_STORAGE_KEY = 'bb_shuffle_roi_v2';
 
@@ -246,6 +326,16 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
   const prevGrayRef = useRef<Uint8Array | null>(null);
   const pipWinRef = useRef<Window | null>(null);
 
+  const isOpenRef = useRef<boolean>(open);
+  isOpenRef.current = open;
+  const mountedRef = useRef<boolean>(true);
+  const trackCleanupRef = useRef<(() => void) | null>(null);
+  const displaySurfaceRef = useRef<string | undefined>(undefined);
+  const trackMutedRef = useRef<boolean>(false);
+  const blackFrameStreakRef = useRef<number>(0);
+  const blackFrameBannerActiveRef = useRef<boolean>(false);
+  const captureSeqRef = useRef<number>(0);
+
   // ROI drag state
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -266,7 +356,12 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
   }, []);
 
   const stopStream = useCallback(() => {
+    captureSeqRef.current += 1;
     stopLiveLoop();
+    if (trackCleanupRef.current) {
+      trackCleanupRef.current();
+      trackCleanupRef.current = null;
+    }
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
       try {
         recorderRef.current.stop();
@@ -279,6 +374,13 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
+    if (liveVideoRef.current) {
+      liveVideoRef.current.srcObject = null;
+    }
+    displaySurfaceRef.current = undefined;
+    trackMutedRef.current = false;
+    blackFrameStreakRef.current = 0;
+    blackFrameBannerActiveRef.current = false;
     setStreamActive(false);
     setRecording(false);
     setTrackingLive(false);
@@ -298,22 +400,30 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
 
   // Cleanup when modal closes or unmounts
   useEffect(() => {
+    isOpenRef.current = open;
     if (!open) {
       stopDemoLoop();
-      stopLiveLoop();
+      stopStream();
     }
-  }, [open, stopDemoLoop, stopLiveLoop]);
+  }, [open, stopDemoLoop, stopStream]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       stopDemoLoop();
       stopStream();
       if (pipWinRef.current && !pipWinRef.current.closed) {
         pipWinRef.current.close();
       }
+    };
+  }, [stopDemoLoop, stopStream]);
+
+  useEffect(() => {
+    return () => {
       if (replayUrl) URL.revokeObjectURL(replayUrl);
     };
-  }, [stopDemoLoop, stopStream, replayUrl]);
+  }, [replayUrl]);
 
   // Escape to close modal
   useEffect(() => {
@@ -486,7 +596,24 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
       return;
     }
     const img = captureSourceImageData(source);
-    if (!img) return;
+    if (!img) {
+      setErrorMsg('Видеопоток ещё не готов (пустой кадр). Подождите секунду или переключитесь на «Весь экран».');
+      return;
+    }
+
+    const liveness = analyzeFrameLiveness(img.data, img.width, img.height);
+    if (liveness.status !== 'ok') {
+      blackFrameBannerActiveRef.current = true;
+      setErrorMsg(
+        formatBlackFrameDiagnostic(
+          displaySurfaceRef.current,
+          trackMutedRef.current ? 'muted' : 'black'
+        )
+      );
+      return;
+    }
+    blackFrameStreakRef.current = 0;
+    blackFrameBannerActiveRef.current = false;
 
     const detected = classifyBoardFromRGBA(img.data, img.width, img.height, roi);
     const gray = rgbaToGrayscaleROI(img.data, img.width, img.height, roi);
@@ -504,32 +631,158 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
       URL.revokeObjectURL(replayUrl);
       setReplayUrl(null);
     }
+
+    if (!window.isSecureContext) {
+      setErrorMsg(
+        'Захват экрана недоступен в небезопасном контексте (нужен HTTPS или localhost). Откройте сайт по HTTPS или локально.'
+      );
+      return;
+    }
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      setErrorMsg(
+        'Ваш браузер не поддерживает захват экрана (getDisplayMedia). Откройте сайт в современном Chrome или Edge.'
+      );
+      return;
+    }
+
+    const seq = ++captureSeqRef.current;
+
+    const preferredOptions: DisplayMediaOptionsExtended = {
+      video: {
+        frameRate: { ideal: 60 },
+        displaySurface: 'window',
+      } as DisplayMediaConstraintsExtended,
+      audio: false,
+      selfBrowserSurface: 'exclude',
+      surfaceSwitching: 'include',
+    };
+
+    let stream: MediaStream;
     try {
-      if (!navigator.mediaDevices?.getDisplayMedia) {
-        setErrorMsg('Ваш браузер не поддерживает захват экрана (getDisplayMedia). Откройте сайт в Chrome или Edge.');
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia(preferredOptions);
+      } catch (err) {
+        const errName =
+          err && typeof err === 'object' && 'name' in err
+            ? String((err as { name?: unknown }).name)
+            : '';
+        if (errName === 'OverconstrainedError' || errName === 'TypeError') {
+          stream = await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: false,
+          });
+        } else {
+          throw err;
+        }
+      }
+    } catch (err) {
+      if (!mountedRef.current || !isOpenRef.current || captureSeqRef.current !== seq) return;
+      setErrorMsg(formatCaptureError(err));
+      return;
+    }
+
+    if (!mountedRef.current || !isOpenRef.current || captureSeqRef.current !== seq) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+
+    stopStream();
+    captureSeqRef.current = seq;
+    streamRef.current = stream;
+
+    const videoTracks = stream.getVideoTracks();
+    const primaryTrack = videoTracks[0];
+    const surface = primaryTrack?.getSettings?.().displaySurface;
+    displaySurfaceRef.current = surface;
+    trackMutedRef.current = Boolean(primaryTrack?.muted);
+    blackFrameStreakRef.current = 0;
+    blackFrameBannerActiveRef.current = false;
+
+    const onTrackMute = () => {
+      if (!mountedRef.current || streamRef.current !== stream) return;
+      trackMutedRef.current = true;
+      blackFrameBannerActiveRef.current = true;
+      setErrorMsg(formatBlackFrameDiagnostic(displaySurfaceRef.current, 'muted'));
+    };
+    const onTrackUnmute = () => {
+      if (!mountedRef.current || streamRef.current !== stream) return;
+      trackMutedRef.current = false;
+      blackFrameStreakRef.current = 0;
+      if (blackFrameBannerActiveRef.current) {
+        blackFrameBannerActiveRef.current = false;
+        setErrorMsg(null);
+        setStatusMsg(
+          'Видеопоток восстановлен! Выровняйте рамку 4×6 по ящикам (кнопка «Калибровка») и жмите «Старт записи» перед показом наград.'
+        );
+      }
+    };
+    const onTrackEnded = () => {
+      if (!mountedRef.current || streamRef.current !== stream) return;
+      stopStream();
+      setStatusMsg('Захват окна завершён.');
+    };
+
+    for (const track of videoTracks) {
+      track.addEventListener('mute', onTrackMute);
+      track.addEventListener('unmute', onTrackUnmute);
+      track.addEventListener('ended', onTrackEnded);
+    }
+    trackCleanupRef.current = () => {
+      for (const track of videoTracks) {
+        track.removeEventListener('mute', onTrackMute);
+        track.removeEventListener('unmute', onTrackUnmute);
+        track.removeEventListener('ended', onTrackEnded);
+      }
+    };
+
+    setStreamActive(true);
+
+    const videoEl = liveVideoRef.current;
+    if (videoEl) {
+      videoEl.srcObject = stream;
+      const ready = await waitForVideoReady(videoEl, 2200);
+      if (!mountedRef.current || !isOpenRef.current || streamRef.current !== stream) {
         return;
       }
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 60, max: 60 } },
-        audio: false,
-      });
-      stopStream();
-      streamRef.current = stream;
-      setStreamActive(true);
-      if (liveVideoRef.current) {
-        liveVideoRef.current.srcObject = stream;
-        await liveVideoRef.current.play();
+      if (!ready) {
+        blackFrameBannerActiveRef.current = true;
+        setErrorMsg(
+          formatBlackFrameDiagnostic(surface, primaryTrack?.muted ? 'muted' : 'black')
+        );
+        setStatusMsg('Окно подключено, но видеокадр не поступил вовремя.');
+        return;
       }
-      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
-        stopStream();
-        setStatusMsg('Захват окна завершён.');
-      });
-      setStatusMsg(
-        'Окно подключено! Выровняйте рамку 4×6 по ящикам (кнопка «Калибровка») и жмите «Старт записи» перед показом наград.'
-      );
-    } catch {
-      setErrorMsg('Захват экрана отменён или запрещён браузером.');
+
+      const probeStart = performance.now();
+      let initialStatus: 'ok' | 'empty' | 'black' = 'empty';
+      while (mountedRef.current && isOpenRef.current && streamRef.current === stream) {
+        const sample = captureSourceImageData(videoEl);
+        if (sample) {
+          const liveness = analyzeFrameLiveness(sample.data, sample.width, sample.height);
+          initialStatus = liveness.status;
+          if (initialStatus === 'ok') break;
+        }
+        if (performance.now() - probeStart >= 780) break;
+        await new Promise<void>((r) => window.requestAnimationFrame(() => r()));
+      }
+
+      if (!mountedRef.current || !isOpenRef.current || streamRef.current !== stream) {
+        return;
+      }
+
+      if (initialStatus !== 'ok' || primaryTrack?.muted) {
+        blackFrameBannerActiveRef.current = true;
+        setErrorMsg(
+          formatBlackFrameDiagnostic(surface, primaryTrack?.muted ? 'muted' : 'black')
+        );
+        setStatusMsg('Захват подключён, но поступает пустой или чёрный кадр.');
+        return;
+      }
     }
+
+    setStatusMsg(
+      'Окно подключено! Выровняйте рамку 4×6 по ящикам (кнопка «Калибровка») и жмите «Старт записи» перед показом наград.'
+    );
   };
 
   const handleStartRecordingAndTrack = () => {
@@ -543,14 +796,29 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
       setReplayUrl(null);
     }
 
-    // 1. Сразу пробуем распознать стартовый кадр с наградами
+    // 1. Сразу пробуем распознать стартовый кадр с наградами (только если кадр живой)
     const img = captureSourceImageData(liveVideoRef.current);
     if (img) {
-      const detected = classifyBoardFromRGBA(img.data, img.width, img.height, roi);
-      const gray = rgbaToGrayscaleROI(img.data, img.width, img.height, roi);
-      prevGrayRef.current = gray;
-      markersRef.current = initMarkersFromBoard(detected, gray);
-      setBoard(detected);
+      const liveness = analyzeFrameLiveness(img.data, img.width, img.height);
+      if (liveness.status === 'ok') {
+        blackFrameStreakRef.current = 0;
+        blackFrameBannerActiveRef.current = false;
+        const detected = classifyBoardFromRGBA(img.data, img.width, img.height, roi);
+        const gray = rgbaToGrayscaleROI(img.data, img.width, img.height, roi);
+        prevGrayRef.current = gray;
+        markersRef.current = initMarkersFromBoard(detected, gray);
+        setBoard(detected);
+      } else {
+        blackFrameStreakRef.current = 1;
+        blackFrameBannerActiveRef.current = true;
+        prevGrayRef.current = null;
+        setErrorMsg(
+          formatBlackFrameDiagnostic(
+            displaySurfaceRef.current,
+            trackMutedRef.current ? 'muted' : 'black'
+          )
+        );
+      }
     }
 
     // 2. Запускаем MediaRecorder для замедленного повтора
@@ -588,22 +856,41 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
       if (!liveVideoRef.current || !streamRef.current) return;
       const frame = captureSourceImageData(liveVideoRef.current);
       if (frame) {
-        const gray = rgbaToGrayscaleROI(frame.data, frame.width, frame.height, roi);
-        if (prevGrayRef.current && markersRef.current.length > 0) {
-          const { markers, motionLevel } = stepTrackMarkers(
-            markersRef.current,
-            prevGrayRef.current,
-            gray
-          );
-          markersRef.current = markers;
-          drawOverlay(markers, roi, filterMode);
-          const now = performance.now();
-          if (motionLevel < 0.012 && now - lastSnapTime > 220) {
-            lastSnapTime = now;
-            setBoard(snapMarkersToGrid(markers));
+        const liveness = analyzeFrameLiveness(frame.data, frame.width, frame.height);
+        if (liveness.status !== 'ok') {
+          blackFrameStreakRef.current += 1;
+          if (blackFrameStreakRef.current >= 12 && !blackFrameBannerActiveRef.current) {
+            blackFrameBannerActiveRef.current = true;
+            setErrorMsg(
+              formatBlackFrameDiagnostic(
+                displaySurfaceRef.current,
+                trackMutedRef.current ? 'muted' : 'black'
+              )
+            );
           }
+        } else {
+          blackFrameStreakRef.current = 0;
+          if (blackFrameBannerActiveRef.current && !trackMutedRef.current) {
+            blackFrameBannerActiveRef.current = false;
+            setErrorMsg(null);
+          }
+          const gray = rgbaToGrayscaleROI(frame.data, frame.width, frame.height, roi);
+          if (prevGrayRef.current && markersRef.current.length > 0) {
+            const { markers, motionLevel } = stepTrackMarkers(
+              markersRef.current,
+              prevGrayRef.current,
+              gray
+            );
+            markersRef.current = markers;
+            drawOverlay(markers, roi, filterMode);
+            const now = performance.now();
+            if (motionLevel < 0.012 && now - lastSnapTime > 220) {
+              lastSnapTime = now;
+              setBoard(snapMarkersToGrid(markers));
+            }
+          }
+          prevGrayRef.current = gray;
         }
-        prevGrayRef.current = gray;
       }
       rafRef.current = window.requestAnimationFrame(tick);
     };
@@ -635,12 +922,18 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
     const startImg = captureSourceImageData(vid);
     if (!startImg) return;
 
-    // Если доска пустая — сначала авто-распознаём; если уже размечена пользователем — сохраняем разметку!
+    // Если доска пустая — сначала авто-распознаём (только если кадр не чёрный/пустой); если уже размечена пользователем — сохраняем разметку!
     const hasAnyMarked = board.some((c) => c.reward !== 'unknown');
-    const baseBoard = hasAnyMarked
-      ? board
-      : classifyBoardFromRGBA(startImg.data, startImg.width, startImg.height, roi);
-    if (!hasAnyMarked) setBoard(baseBoard);
+    let baseBoard = board;
+    if (!hasAnyMarked) {
+      const liveness = analyzeFrameLiveness(startImg.data, startImg.width, startImg.height);
+      if (liveness.status !== 'ok') {
+        setErrorMsg(formatBlackFrameDiagnostic(displaySurfaceRef.current, 'black'));
+        return;
+      }
+      baseBoard = classifyBoardFromRGBA(startImg.data, startImg.width, startImg.height, roi);
+      setBoard(baseBoard);
+    }
 
     const startGray = rgbaToGrayscaleROI(startImg.data, startImg.width, startImg.height, roi);
     prevGrayRef.current = startGray;
@@ -1361,9 +1654,14 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
               {/* Live screen video */}
               <video
                 ref={liveVideoRef}
+                autoPlay
                 muted
                 playsInline
-                className={`w-full h-full object-contain ${streamActive && !replayUrl && !demoRunning ? 'block' : 'hidden'}`}
+                className={`w-full h-full object-contain ${
+                  streamActive && !replayUrl && !demoRunning
+                    ? 'opacity-100 relative'
+                    : 'opacity-0 pointer-events-none absolute inset-0'
+                }`}
               />
 
               {/* Recorded replay video */}
@@ -1395,7 +1693,7 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
               {!streamActive && !replayUrl && !demoRunning && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center space-y-2 pointer-events-none">
                   <Monitor className="w-10 h-10" style={{ color: 'var(--accent)', opacity: 0.7 }} />
-                  <div className="text-[14px] font-bold" style={{ color: 'var(--text-main)' }}>
+                  <div className="text-[15px] font-bold" style={{ color: 'var(--text-main)' }}>
                     Здесь появится экран Dota 2 или запись перетасовки
                   </div>
                   <div className="text-[13px] max-w-md" style={{ color: 'var(--text-muted)' }}>
@@ -1450,7 +1748,7 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
                     saveROI(nextRoi);
                   }}
                   aria-label="Перспектива сетки 4×6"
-                  className="flex-1 min-w-[100px] accent-[#f4be4f]"
+                  className="flex-1 min-w-[100px] min-h-[44px] sm:min-h-0 accent-[#f4be4f]"
                 />
                 <span className="text-xs font-mono w-10 text-right shrink-0" style={{ color: 'var(--text-main)' }}>
                   {((roi.topInset ?? 0) * 100).toFixed(0)}%
@@ -1591,7 +1889,7 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
                       if (replayVideoRef.current) replayVideoRef.current.currentTime = t;
                     }}
                     aria-label="Позиция записи"
-                    className="flex-1 accent-[#f4be4f]"
+                    className="flex-1 min-h-[44px] sm:min-h-0 accent-[#f4be4f]"
                   />
                   <span className="text-xs font-mono shrink-0" style={{ color: 'var(--text-muted)' }}>
                     {replayDuration.toFixed(1)}с
@@ -1604,7 +1902,7 @@ export function ShuffleHelperModal({ open, onClose }: ShuffleHelperModalProps) {
           {/* Right: 4x6 Final Reward Map + Filters + Manual Brush */}
           <div className="lg:col-span-5 t-panel p-3 space-y-3 border" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[14px] font-bold" style={{ color: 'var(--text-main)' }}>
+              <div className="text-[15px] font-bold" style={{ color: 'var(--text-main)' }}>
                 Итоговая карта ящиков (4×6)
               </div>
               <button

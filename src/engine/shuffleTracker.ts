@@ -53,6 +53,73 @@ export interface ShuffleFrameSnapshot {
   }>;
 }
 
+export interface FrameLivenessResult {
+  status: 'ok' | 'empty' | 'black';
+  meanLuma: number;
+  maxLuma: number;
+  lumaRange: number;
+}
+
+/**
+ * Проверяет «живость» RGBA-кадра (не пустой и не сплошной чёрный кадр от WGC/Exclusive Fullscreen).
+ * Использует детерминированную страйдированную сетку ~24×16 точек без DOM-зависимостей.
+ */
+export function analyzeFrameLiveness(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number
+): FrameLivenessResult {
+  const w = Number.isFinite(width) ? Math.floor(width) : 0;
+  const h = Number.isFinite(height) ? Math.floor(height) : 0;
+  if (w <= 0 || h <= 0 || data.length < w * h * 4) {
+    return { status: 'empty', meanLuma: 0, maxLuma: 0, lumaRange: 0 };
+  }
+
+  const sampleCols = Math.min(24, w);
+  const sampleRows = Math.min(16, h);
+  let sumLuma = 0;
+  let minLuma = Infinity;
+  let maxLuma = 0;
+  let darkCount = 0;
+  let count = 0;
+
+  for (let r = 0; r < sampleRows; r++) {
+    const y = Math.min(h - 1, Math.floor(((r + 0.5) * h) / sampleRows));
+    for (let c = 0; c < sampleCols; c++) {
+      const x = Math.min(w - 1, Math.floor(((c + 0.5) * w) / sampleCols));
+      const off = (y * w + x) * 4;
+      const alpha = data[off + 3];
+      const luma =
+        alpha === 0
+          ? 0
+          : 0.299 * data[off] + 0.587 * data[off + 1] + 0.114 * data[off + 2];
+      sumLuma += luma;
+      if (luma <= 10) darkCount++;
+      if (luma < minLuma) minLuma = luma;
+      if (luma > maxLuma) maxLuma = luma;
+      count++;
+    }
+  }
+
+  if (count === 0) {
+    return { status: 'empty', meanLuma: 0, maxLuma: 0, lumaRange: 0 };
+  }
+
+  const meanLuma = sumLuma / count;
+  const lumaRange = maxLuma - (Number.isFinite(minLuma) ? minLuma : 0);
+  const darkFraction = darkCount / count;
+
+  if (
+    (maxLuma <= 10 && lumaRange <= 4) ||
+    (meanLuma <= 3 && lumaRange <= 5) ||
+    (darkFraction > 0.98 && meanLuma < 3)
+  ) {
+    return { status: 'black', meanLuma, maxLuma, lumaRange };
+  }
+
+  return { status: 'ok', meanLuma, maxLuma, lumaRange };
+}
+
 export const GRID_ROWS = 4;
 export const GRID_COLS = 6;
 export const GRID_TOTAL = GRID_ROWS * GRID_COLS; // 24

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Coins, Eye, Gem, RotateCcw, Search, Shield, Skull, Sparkles, Tag, X } from 'lucide-react';
 import { ITEMS } from '../data/items';
 import { HEROES } from '../data/heroes';
+import { CURSED_AFFIXES } from '../data/guests';
 import type { ItemCategory } from '../types/game';
 import { matchDotaQuery } from '../utils/search';
 
@@ -98,26 +99,6 @@ const AFFIX_GRADES: AffixGradeRow[] = [
     source: 'Со сложности «Шут» и выше',
     note: 'Негативный штраф на примочке. Снимается Очистителем примочек (625 з., 500 со скидкой).',
   },
-];
-
-interface CursedAffixRef {
-  id: string;
-  stat: string;
-}
-
-/** Все 11 жутких (проклятых) примочек (C001–C011) из audit/truth_7041.json */
-const CURSED_AFFIXES: CursedAffixRef[] = [
-  { id: 'C001', stat: '−4 к скорости передвижения' },
-  { id: 'C002', stat: '−5 к урону' },
-  { id: 'C003', stat: '−1% к усилению заклинаний' },
-  { id: 'C004', stat: '−5 к скорости атаки' },
-  { id: 'C005', stat: '−30 к здоровью' },
-  { id: 'C006', stat: '−30 к мане' },
-  { id: 'C007', stat: '+1% к ценам в лавке' },
-  { id: 'C008', stat: '−3 к силе' },
-  { id: 'C009', stat: '−3 к ловкости' },
-  { id: 'C010', stat: '−3 к интеллекту' },
-  { id: 'C011', stat: '−2 ко всем атрибутам' },
 ];
 
 interface ItemAffixRef {
@@ -497,7 +478,7 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                   <span>Жуткие (проклятые) примочки ({CURSED_AFFIXES.length} шт.)</span>
                 </div>
                 <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-                  C001–C011 • снимаются Очистителем (625 / 500 з.)
+                  Снимаются Очистителем (625 / 500 з.)
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
@@ -509,9 +490,6 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                   >
                     <span className="text-[13px] font-semibold" style={{ color: 'var(--text-main)' }}>
                       {c.stat}
-                    </span>
-                    <span className="text-xs font-mono shrink-0" style={{ color: 'var(--danger)' }}>
-                      {c.id}
                     </span>
                   </div>
                 ))}
@@ -526,7 +504,7 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                   <span>Предметные примочки ({ITEM_AFFIXES.length} шт.)</span>
                 </div>
                 <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-                  I001–I006 • Ур. 1 / Ур. 2 / Ур. 3 / Ур. 4
+                  Ур. 1 / Ур. 2 / Ур. 3 / Ур. 4
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -540,16 +518,11 @@ export function ItemsCatalog({ showHints, openGradesInitially = false }: ItemsCa
                       <span className="text-[13px] font-bold" style={{ color: 'var(--text-main)' }}>
                         {ia.stat}
                       </span>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {ia.pickRate !== null && (
-                          <span className="text-xs font-mono" style={{ color: 'var(--ok)' }}>
-                            {ia.pickRate}%
-                          </span>
-                        )}
-                        <span className="text-xs font-mono" style={{ color: 'var(--accent)' }}>
-                          {ia.id}
+                      {ia.pickRate !== null && (
+                        <span className="text-xs font-mono shrink-0" style={{ color: 'var(--ok)' }}>
+                          {ia.pickRate}%
                         </span>
-                      </div>
+                      )}
                     </div>
                     <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
                       {ia.description}

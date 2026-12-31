@@ -11,6 +11,7 @@ import { ItemsCatalog } from './components/ItemsCatalog';
 import { BossesRounds } from './components/BossesRounds';
 import { DataSourcesModal } from './components/DataSourcesModal';
 import { HotkeysModal } from './components/HotkeysModal';
+import { getAttachedCursedAffixes } from './engine/advisor';
 import type { AppTab, FontPreset, RunLoadout, ThemeMode, Wave1HeroGuide } from './types/game';
 
 const ShuffleHelperModal = lazy(() =>
@@ -21,11 +22,36 @@ const EMPTY_LOADOUT: RunLoadout = { souvenirs: [], items: [], components: {}, af
 
 function normalizeLoadout(raw?: RunLoadout): RunLoadout {
   if (!raw) return EMPTY_LOADOUT;
-  return {
+  const rawCursed = raw.cursedAffixes;
+  let cursedAffixes: Record<string, number> | undefined;
+  if (rawCursed && typeof rawCursed === 'object' && !Array.isArray(rawCursed)) {
+    const cleaned: Record<string, number> = {};
+    for (const [k, v] of Object.entries(rawCursed)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+        cleaned[k] = Math.floor(v);
+      }
+    }
+    if (Object.keys(cleaned).length > 0) cursedAffixes = cleaned;
+  }
+  const npcAffixes = Array.isArray(raw.npcAffixes)
+    ? raw.npcAffixes.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+    : undefined;
+
+  const baseNormalized: RunLoadout = {
     ...raw,
     souvenirs: Array.isArray(raw.souvenirs) ? raw.souvenirs : [],
     items: Array.isArray(raw.items) ? raw.items : [],
     components: raw.components && typeof raw.components === 'object' ? raw.components : {},
+    cursedAffixes,
+    npcAffixes: npcAffixes && npcAffixes.length > 0 ? npcAffixes : undefined,
+  };
+
+  const sanitizedAttached = getAttachedCursedAffixes(baseNormalized);
+
+  return {
+    ...baseNormalized,
+    attachedCursedAffixes:
+      Object.keys(sanitizedAttached).length > 0 ? sanitizedAttached : undefined,
   };
 }
 
